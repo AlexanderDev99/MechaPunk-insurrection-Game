@@ -1,0 +1,773 @@
+extends Control
+class_name BrawlhallaPedestal
+
+## Pedestal Táctico Animado Estilo Brawlhalla — MECHA ESCAPE
+## - Columna blindada 3D-estilizada con emisor holográfico rotatorio Azul (Fugitivos) o Rojo (Seguridad)
+## - Sprite completo del luchador EN VIVO 100% sin tintar y animación característica al confirmar
+## - Placa inferior blindada con medidores segmentados de atributos (VEL / BLI / POD)
+
+var slot_idx: int = 0
+var tag_text: String = "P1"
+var device_type: String = "empty"
+var device_label: String = ""
+var character_id: String = ""
+var is_picked: bool = false
+var is_random_hover: bool = false
+var face_left: bool = false
+var player_color: Color = Color(0.18, 0.58, 1.0, 1.0)
+var team_color: Color = Color(0.18, 0.58, 1.0, 1.0)
+var char_data: Dictionary = {}
+
+var _sprite_frames: SpriteFrames = null
+var _loaded_frames_cid: String = ""
+var _anim_name: String = "idle"
+var _anim_frame: int = 0
+var _anim_accum: float = 0.0
+var _anim_hold_timer: float = 0.0
+var _lock_phase: String = ""
+var _lock_fx_timer: float = 0.0
+var _summon_flash: float = 0.0
+var _time: float = 0.0
+var _ambient_spark_cd: float = 0.0
+var _sparks: Array[Dictionary] = []
+
+var _nameplate: PanelContainer = null
+var _accent_left: ColorRect = null
+var _top_glow_bar: ColorRect = null
+var _slot_dev_lbl: Label = null
+var _faction_lbl: Label = null
+var _fighter_name_lbl: Label = null
+var _ready_chip: Label = null
+var _subtitle_lbl: Label = null
+var _stat_vel_fill: ColorRect = null
+var _stat_bli_fill: ColorRect = null
+var _stat_pod_fill: ColorRect = null
+var _stats_box: HBoxContainer = null
+var _empty_hint_lbl: Label = null
+
+var _head_badge: PanelContainer = null
+var _head_badge_lbl: Label = null
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	clip_contents = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_ui()
+
+
+func _build_ui() -> void:
+	# 1. Insignia flotante sobre la cabeza
+	_head_badge = PanelContainer.new()
+	_head_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head_badge.z_index = 4
+	add_child(_head_badge)
+
+	_head_badge_lbl = Label.new()
+	_head_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_head_badge_lbl.add_theme_font_size_override("font_size", 11)
+	_head_badge_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_head_badge_lbl.add_theme_constant_override("outline_size", 3)
+	_head_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head_badge.add_child(_head_badge_lbl)
+
+	# 2. Placa inferior blindada estilo Brawlhalla
+	_nameplate = PanelContainer.new()
+	_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nameplate.anchor_left = 0.0
+	_nameplate.anchor_right = 1.0
+	_nameplate.anchor_top = 1.0
+	_nameplate.anchor_bottom = 1.0
+	_nameplate.offset_left = 4.0
+	_nameplate.offset_right = -4.0
+	_nameplate.offset_top = -102.0
+	_nameplate.offset_bottom = -2.0
+	_nameplate.z_index = 5
+	add_child(_nameplate)
+
+	var inner := Control.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nameplate.add_child(inner)
+
+	_top_glow_bar = ColorRect.new()
+	_top_glow_bar.anchor_left = 0.0
+	_top_glow_bar.anchor_right = 1.0
+	_top_glow_bar.anchor_top = 0.0
+	_top_glow_bar.anchor_bottom = 0.0
+	_top_glow_bar.offset_bottom = 3.0
+	_top_glow_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(_top_glow_bar)
+
+	_accent_left = ColorRect.new()
+	_accent_left.anchor_left = 0.0
+	_accent_left.anchor_right = 0.0
+	_accent_left.anchor_top = 0.0
+	_accent_left.anchor_bottom = 1.0
+	_accent_left.offset_top = 3.0
+	_accent_left.offset_right = 5.0
+	_accent_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(_accent_left)
+
+	var vb := VBoxContainer.new()
+	vb.anchor_left = 0.0
+	vb.anchor_right = 1.0
+	vb.anchor_top = 0.0
+	vb.anchor_bottom = 1.0
+	vb.offset_left = 12.0
+	vb.offset_top = 7.0
+	vb.offset_right = -9.0
+	vb.offset_bottom = -5.0
+	vb.add_theme_constant_override("separation", 3)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(vb)
+
+	# Fila 1: Dispositivo + Facción
+	var row1 := HBoxContainer.new()
+	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(row1)
+
+	_slot_dev_lbl = Label.new()
+	_slot_dev_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slot_dev_lbl.clip_text = true
+	_slot_dev_lbl.add_theme_font_size_override("font_size", 9)
+	_slot_dev_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row1.add_child(_slot_dev_lbl)
+
+	_faction_lbl = Label.new()
+	_faction_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_faction_lbl.add_theme_font_size_override("font_size", 9)
+	_faction_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row1.add_child(_faction_lbl)
+
+	# Fila 2: Nombre del Luchador + Estado LISTO
+	var row2 := HBoxContainer.new()
+	row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(row2)
+
+	_fighter_name_lbl = Label.new()
+	_fighter_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fighter_name_lbl.clip_text = true
+	_fighter_name_lbl.add_theme_font_size_override("font_size", 15)
+	_fighter_name_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	_fighter_name_lbl.add_theme_constant_override("outline_size", 3)
+	_fighter_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row2.add_child(_fighter_name_lbl)
+
+	_ready_chip = Label.new()
+	_ready_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ready_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_ready_chip.add_theme_font_size_override("font_size", 10)
+	_ready_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row2.add_child(_ready_chip)
+
+	# Fila 3: Subtítulo
+	_subtitle_lbl = Label.new()
+	_subtitle_lbl.clip_text = true
+	_subtitle_lbl.add_theme_font_size_override("font_size", 9)
+	_subtitle_lbl.modulate = Color(0.76, 0.85, 0.94, 0.94)
+	_subtitle_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_subtitle_lbl)
+
+	# Fila 4: Barras segmentadas de estadísticas (VEL / BLI / POD)
+	_stats_box = HBoxContainer.new()
+	_stats_box.add_theme_constant_override("separation", 6)
+	_stats_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_stats_box)
+
+	_stat_vel_fill = _add_stat_meter(_stats_box, "VEL", Color(0.24, 0.90, 1.0, 1.0))
+	_stat_bli_fill = _add_stat_meter(_stats_box, "BLI", Color(1.0, 0.82, 0.24, 1.0))
+	_stat_pod_fill = _add_stat_meter(_stats_box, "POD", Color(1.0, 0.32, 0.40, 1.0))
+
+	_empty_hint_lbl = Label.new()
+	_empty_hint_lbl.visible = false
+	_empty_hint_lbl.text = "CONECTA UN MANDO PARA UNIRSE"
+	_empty_hint_lbl.clip_text = true
+	_empty_hint_lbl.add_theme_font_size_override("font_size", 9)
+	_empty_hint_lbl.modulate = Color(0.66, 0.76, 0.88, 0.88)
+	_empty_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_empty_hint_lbl)
+
+
+func _add_stat_meter(parent: HBoxContainer, code: String, bar_col: Color) -> ColorRect:
+	var cell := HBoxContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.add_theme_constant_override("separation", 3)
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(cell)
+
+	var lbl := Label.new()
+	lbl.text = code
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.modulate = Color(0.82, 0.90, 0.98, 0.95)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(lbl)
+
+	var track := Control.new()
+	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	track.custom_minimum_size = Vector2(30, 9)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(track)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.05, 0.08, 0.13, 0.96)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(bg)
+
+	var fill := ColorRect.new()
+	fill.anchor_left = 0.0
+	fill.anchor_top = 0.0
+	fill.anchor_bottom = 1.0
+	fill.anchor_right = 0.7
+	fill.offset_left = 1.0
+	fill.offset_top = 1.0
+	fill.offset_bottom = -1.0
+	fill.color = bar_col
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(fill)
+
+	# Divisiones tácticas (5 segmentos estilo pips de Brawlhalla)
+	for seg_i in range(1, 5):
+		var tick := ColorRect.new()
+		var frac: float = float(seg_i) * 0.20
+		tick.anchor_left = frac
+		tick.anchor_right = frac
+		tick.anchor_top = 0.0
+		tick.anchor_bottom = 1.0
+		tick.offset_right = 1.0
+		tick.color = Color(0.03, 0.05, 0.09, 0.85)
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		track.add_child(tick)
+
+	return fill
+
+
+func update_state(
+	p_slot_idx: int,
+	p_tag: String,
+	p_device_type: String,
+	p_device_label: String,
+	p_char_id: String,
+	p_is_picked: bool,
+	p_is_random_hover: bool,
+	p_face_left: bool,
+	p_player_color: Color
+) -> void:
+	var prev_cid: String = character_id
+	var prev_random: bool = is_random_hover
+	var prev_picked: bool = is_picked
+
+	slot_idx = p_slot_idx
+	tag_text = p_tag
+	device_type = p_device_type
+	device_label = p_device_label
+	character_id = p_char_id
+	is_picked = p_is_picked
+	is_random_hover = p_is_random_hover
+	face_left = p_face_left
+	player_color = p_player_color
+
+	var is_empty: bool = (device_type == "empty")
+
+	if is_empty:
+		char_data = {}
+		team_color = Color(0.42, 0.50, 0.62, 1.0)
+		_sprite_frames = null
+		_loaded_frames_cid = ""
+		_lock_phase = ""
+	elif is_random_hover and not is_picked:
+		char_data = {}
+		team_color = Color(1.0, 0.84, 0.24, 1.0)
+		if not prev_random:
+			_summon_flash = 0.30
+			_lock_phase = ""
+	else:
+		char_data = GameConfig.get_character(character_id)
+		team_color = GameConfig.get_faction_color(String(char_data.get("faction", "fugitives")))
+		if _loaded_frames_cid != character_id:
+			_loaded_frames_cid = character_id
+			_sprite_frames = load(String(char_data["sprite_frames"])) as SpriteFrames
+			_anim_name = "idle"
+			_anim_frame = 0
+			_anim_accum = 0.0
+			_anim_hold_timer = 0.0
+			if _lock_phase == "":
+				_summon_flash = 0.34
+		if prev_cid != character_id and not is_picked:
+			_lock_phase = ""
+		if prev_picked and not is_picked:
+			_lock_phase = ""
+			_anim_name = "idle"
+			_anim_frame = 0
+			_anim_accum = 0.0
+			_anim_hold_timer = 0.0
+
+	_refresh_plate_ui()
+	queue_redraw()
+
+
+func play_lock_in_animation() -> void:
+	if device_type == "empty" or _sprite_frames == null:
+		return
+	_lock_fx_timer = 0.88
+	_summon_flash = 0.42
+	_anim_frame = 0
+	_anim_accum = 0.0
+	_anim_hold_timer = 0.0
+
+	if character_id == "fugitivo_03":
+		_lock_phase = "flip"
+		_anim_name = "front_flip" if _sprite_frames.has_animation("front_flip") else "attack_kick"
+		AudioManager.play_sfx("double_jump", -4.0, 0.05)
+	elif character_id == "fugitivo_01" or character_id == "centinela_03":
+		_lock_phase = "kick"
+		_anim_name = "attack_kick" if _sprite_frames.has_animation("attack_kick") else "attack_heavy"
+		AudioManager.play_sfx("dash", -5.5, 0.06)
+		AudioManager.play_sfx("punch_swing", -3.0, 0.05)
+	else:
+		_lock_phase = "heavy"
+		_anim_name = "attack_heavy" if _sprite_frames.has_animation("attack_heavy") else "attack_kick"
+		AudioManager.play_sfx("punch_swing", -2.5, 0.05)
+
+	_spawn_burst_sparks(20)
+	queue_redraw()
+
+
+func _spawn_burst_sparks(count: int) -> void:
+	var w: float = maxf(size.x, 220.0)
+	var h: float = maxf(size.y, 320.0)
+	var cx: float = w * 0.5
+	var top_y: float = h - 152.0
+	var rx: float = clampf(w * 0.34, 68.0, 102.0)
+
+	for i in range(count):
+		var ang: float = randf() * TAU
+		var r_frac: float = randf_range(0.35, 1.05)
+		var sx: float = cx + cos(ang) * rx * r_frac
+		var sy: float = top_y + sin(ang) * rx * 0.24 * r_frac
+		_sparks.append({
+			"pos": Vector2(sx, sy),
+			"vel": Vector2(cos(ang) * randf_range(18.0, 62.0), -randf_range(75.0, 210.0)),
+			"size": randf_range(3.5, 7.0),
+			"life": 0.0,
+			"max_life": randf_range(0.38, 0.78),
+			"col": Color(1.0, 0.96, 0.72, 1.0) if (i % 3 == 0) else player_color,
+		})
+
+
+func _refresh_plate_ui() -> void:
+	if _nameplate == null:
+		return
+
+	var is_empty: bool = (device_type == "empty")
+	var sb := StyleBoxFlat.new()
+	sb.content_margin_left = 0
+	sb.content_margin_right = 0
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	if is_empty:
+		sb.bg_color = Color(0.032, 0.046, 0.078, 0.82)
+		sb.border_color = Color(0.26, 0.34, 0.44, 0.72)
+	elif is_picked:
+		sb.bg_color = Color(0.04 + player_color.r * 0.10, 0.055 + player_color.g * 0.09, 0.095 + player_color.b * 0.11, 0.96)
+		sb.border_color = player_color
+	else:
+		sb.bg_color = Color(0.04, 0.058, 0.098, 0.92)
+		sb.border_color = Color(player_color.r, player_color.g, player_color.b, 0.62)
+	sb.border_width_left = 2
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	_nameplate.add_theme_stylebox_override("panel", sb)
+
+	_top_glow_bar.color = Color(0.32, 0.40, 0.52, 0.7) if is_empty else (player_color if is_picked else Color(player_color.r, player_color.g, player_color.b, 0.68))
+	_accent_left.color = team_color
+
+	var hsb := StyleBoxFlat.new()
+	hsb.content_margin_left = 9
+	hsb.content_margin_right = 9
+	hsb.content_margin_top = 2
+	hsb.content_margin_bottom = 2
+	hsb.border_width_left = 2
+	hsb.border_width_right = 2
+	hsb.border_width_top = 2
+	hsb.border_width_bottom = 2
+	if is_empty:
+		hsb.bg_color = Color(0.05, 0.07, 0.11, 0.84)
+		hsb.border_color = Color(0.42, 0.50, 0.62, 0.78)
+		_head_badge_lbl.text = "%s · LIBRE" % tag_text
+		_head_badge_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92, 0.9))
+	elif is_picked:
+		hsb.bg_color = player_color
+		hsb.border_color = Color(1.0, 1.0, 1.0, 0.95)
+		_head_badge_lbl.text = "%s · LISTO ✓" % ("IA" if device_type == "ai" else tag_text)
+		_head_badge_lbl.add_theme_color_override("font_color", Color.WHITE)
+	else:
+		hsb.bg_color = Color(0.045, 0.068, 0.115, 0.94)
+		hsb.border_color = player_color
+		_head_badge_lbl.text = "▼ %s" % tag_text
+		_head_badge_lbl.add_theme_color_override("font_color", player_color.lerp(Color.WHITE, 0.25))
+	_head_badge.add_theme_stylebox_override("panel", hsb)
+
+	if is_empty:
+		_slot_dev_lbl.text = "%s · SIN CONECTAR" % tag_text
+		_slot_dev_lbl.modulate = Color(0.74, 0.80, 0.88, 0.9)
+		_faction_lbl.text = "ESPERA"
+		_faction_lbl.modulate = Color(0.55, 0.64, 0.76, 0.85)
+		_fighter_name_lbl.text = "ESPACIO LIBRE"
+		_fighter_name_lbl.modulate = Color(0.68, 0.76, 0.86, 0.9)
+		_ready_chip.text = ""
+		_subtitle_lbl.text = "Pulsa un botón o conecta mando"
+		_stats_box.visible = false
+		_empty_hint_lbl.visible = true
+		return
+
+	_empty_hint_lbl.visible = false
+	_slot_dev_lbl.text = "%s · %s" % [tag_text, device_label]
+	_slot_dev_lbl.modulate = player_color.lerp(Color.WHITE, 0.22)
+
+	if is_random_hover and not is_picked:
+		_faction_lbl.text = "SORPRESA"
+		_faction_lbl.modulate = Color(1.0, 0.86, 0.28, 1.0)
+		_fighter_name_lbl.text = "ALEATORIO [?]"
+		_fighter_name_lbl.modulate = Color(1.0, 0.94, 0.56, 1.0)
+		_ready_chip.text = "PULSA [A]"
+		_ready_chip.modulate = Color(1.0, 0.86, 0.28, 1.0)
+		_subtitle_lbl.text = "Asigna un luchador válido al azar"
+		_stats_box.visible = false
+		return
+
+	_stats_box.visible = true
+	_faction_lbl.text = String(char_data.get("faction_label", ""))
+	_faction_lbl.modulate = team_color.lerp(Color.WHITE, 0.18)
+	_fighter_name_lbl.text = String(char_data.get("name", ""))
+	_fighter_name_lbl.modulate = Color.WHITE if is_picked else Color(0.90, 0.95, 1.0, 0.94)
+	_ready_chip.text = "✓ LISTO" if is_picked else "ELIGE..."
+	_ready_chip.modulate = Color(0.28, 0.98, 0.58, 1.0) if is_picked else Color(1.0, 0.86, 0.30, 0.95)
+	_subtitle_lbl.text = String(char_data.get("subtitle", ""))
+
+	_stat_vel_fill.anchor_right = clampf(float(char_data.get("stat_speed", 70)) / 100.0, 0.1, 1.0)
+	_stat_bli_fill.anchor_right = clampf(float(char_data.get("stat_weight", 70)) / 100.0, 0.1, 1.0)
+	_stat_pod_fill.anchor_right = clampf(float(char_data.get("stat_power", 70)) / 100.0, 0.1, 1.0)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+
+	if _summon_flash > 0.0:
+		_summon_flash = maxf(0.0, _summon_flash - delta * 1.9)
+	if _lock_fx_timer > 0.0:
+		_lock_fx_timer = maxf(0.0, _lock_fx_timer - delta)
+
+	if is_picked and device_type != "empty":
+		_ambient_spark_cd -= delta
+		if _ambient_spark_cd <= 0.0:
+			_ambient_spark_cd = randf_range(0.16, 0.32)
+			var w: float = maxf(size.x, 200.0)
+			var h: float = maxf(size.y, 300.0)
+			var rx: float = clampf(w * 0.32, 64.0, 96.0)
+			var ang: float = randf() * TAU
+			_sparks.append({
+				"pos": Vector2(w * 0.5 + cos(ang) * rx * randf_range(0.55, 1.02), h - 152.0 + sin(ang) * rx * 0.22),
+				"vel": Vector2(randf_range(-8.0, 8.0), -randf_range(38.0, 84.0)),
+				"size": randf_range(2.5, 4.2),
+				"life": 0.0,
+				"max_life": randf_range(0.55, 0.92),
+				"col": player_color,
+			})
+
+	for i in range(_sparks.size() - 1, -1, -1):
+		var sp: Dictionary = _sparks[i]
+		sp["life"] = float(sp["life"]) + delta
+		if float(sp["life"]) >= float(sp["max_life"]):
+			_sparks.remove_at(i)
+			continue
+		var v: Vector2 = sp["vel"]
+		v.x *= maxf(0.0, 1.0 - delta * 2.5)
+		sp["vel"] = v
+		sp["pos"] = (sp["pos"] as Vector2) + v * delta
+
+	if _sprite_frames != null and _sprite_frames.has_animation(_anim_name):
+		var frame_count: int = _sprite_frames.get_frame_count(_anim_name)
+		if frame_count > 0:
+			if _anim_hold_timer > 0.0:
+				_anim_hold_timer = maxf(0.0, _anim_hold_timer - delta)
+			else:
+				var fps: float = _get_playback_fps()
+				_anim_accum += delta * fps
+				while _anim_accum >= 1.0:
+					_anim_accum -= 1.0
+					_advance_frame(frame_count)
+
+	if _head_badge != null:
+		var bw: float = _head_badge.get_combined_minimum_size().x
+		var bh: float = _head_badge.get_combined_minimum_size().y
+		var bob: float = sin(_time * 4.2 + float(slot_idx) * 1.4) * (2.5 if not is_picked else 1.2)
+		var top_pad: float = maxf(4.0, (size.y - 152.0) - 214.0)
+		_head_badge.position = Vector2((size.x - bw) * 0.5, top_pad + bob)
+		_head_badge.size = Vector2(bw, bh)
+
+	queue_redraw()
+
+
+func _get_playback_fps() -> float:
+	if _lock_phase == "kick":
+		return 12.5
+	if _lock_phase == "heavy":
+		return 11.5
+	if _lock_phase == "flip":
+		return 13.5
+	if _lock_phase == "flip_land":
+		return 11.0
+	if _sprite_frames != null and _sprite_frames.has_animation(_anim_name):
+		return maxf(6.0, float(_sprite_frames.get_animation_speed(_anim_name)))
+	return 9.0
+
+
+func _advance_frame(frame_count: int) -> void:
+	if _lock_phase == "":
+		_anim_frame = (_anim_frame + 1) % frame_count
+		return
+
+	if _anim_frame + 1 < frame_count:
+		_anim_frame += 1
+		if _lock_phase == "kick" and _anim_frame == 3:
+			_anim_hold_timer = 0.14
+			_spawn_burst_sparks(10)
+		elif _lock_phase == "heavy" and _anim_frame == 4:
+			_anim_hold_timer = 0.16
+			_spawn_burst_sparks(12)
+	else:
+		if _lock_phase == "flip" and _sprite_frames != null and _sprite_frames.has_animation("land"):
+			_lock_phase = "flip_land"
+			_anim_name = "land"
+			_anim_frame = 0
+			_anim_accum = 0.0
+			_spawn_burst_sparks(14)
+		else:
+			_lock_phase = ""
+			_anim_name = "idle"
+			_anim_frame = 0
+			_anim_accum = 0.0
+
+
+func _draw() -> void:
+	var w: float = size.x
+	var h: float = size.y
+	if w < 40.0 or h < 120.0:
+		return
+
+	var cx: float = w * 0.5
+	var plate_top: float = h - 102.0
+	var pedestal_top_y: float = plate_top - 50.0
+	var rx: float = clampf(w * 0.35, 70.0, 110.0)
+	var ry: float = clampf(rx * 0.24, 17.0, 26.0)
+	var is_empty: bool = (device_type == "empty")
+	var accent: Color = Color(0.36, 0.44, 0.56, 1.0) if is_empty else (Color(1.0, 0.84, 0.24, 1.0) if (is_random_hover and not is_picked) else player_color)
+	var pulse: float = 0.5 + 0.5 * sin(_time * 3.8 + float(slot_idx) * 1.1)
+
+	# 1. Cono holográfico vertical detrás del luchador
+	if not is_empty:
+		var beam_h: float = minf(212.0, pedestal_top_y - 10.0)
+		var beam_alpha: float = (0.17 if is_picked else 0.075) + _lock_fx_timer * 0.20 + _summon_flash * 0.12
+		var beam_pts := PackedVector2Array([
+			Vector2(cx - rx * 0.80, pedestal_top_y),
+			Vector2(cx + rx * 0.80, pedestal_top_y),
+			Vector2(cx + rx * 1.04, pedestal_top_y - beam_h),
+			Vector2(cx - rx * 1.04, pedestal_top_y - beam_h),
+		])
+		var beam_cols := PackedColorArray([
+			Color(accent.r, accent.g, accent.b, beam_alpha),
+			Color(accent.r, accent.g, accent.b, beam_alpha),
+			Color(accent.r, accent.g, accent.b, 0.0),
+			Color(accent.r, accent.g, accent.b, 0.0),
+		])
+		draw_polygon(beam_pts, beam_cols)
+
+	# 2. Columna blindada 3D-estilizada
+	var col_bot_y: float = plate_top + 10.0
+	var top_w: float = rx * 0.95
+	var bot_w: float = rx * 0.83
+
+	var col_pts := PackedVector2Array([
+		Vector2(cx - top_w, pedestal_top_y + 4.0),
+		Vector2(cx + top_w, pedestal_top_y + 4.0),
+		Vector2(cx + bot_w, col_bot_y),
+		Vector2(cx - bot_w, col_bot_y),
+	])
+	draw_colored_polygon(col_pts, Color(0.075, 0.10, 0.15, 0.97))
+
+	var left_bevel := PackedVector2Array([
+		Vector2(cx - top_w, pedestal_top_y + 4.0),
+		Vector2(cx - top_w * 0.42, pedestal_top_y + 8.0),
+		Vector2(cx - bot_w * 0.42, col_bot_y),
+		Vector2(cx - bot_w, col_bot_y),
+	])
+	draw_colored_polygon(left_bevel, Color(0.15, 0.20, 0.29, 0.94))
+
+	var center_spec := PackedVector2Array([
+		Vector2(cx - top_w * 0.20, pedestal_top_y + 10.0),
+		Vector2(cx + top_w * 0.16, pedestal_top_y + 10.0),
+		Vector2(cx + bot_w * 0.16, col_bot_y),
+		Vector2(cx - bot_w * 0.20, col_bot_y),
+	])
+	draw_colored_polygon(center_spec, Color(0.115, 0.155, 0.225, 0.90))
+
+	var right_shade := PackedVector2Array([
+		Vector2(cx + top_w * 0.42, pedestal_top_y + 8.0),
+		Vector2(cx + top_w, pedestal_top_y + 4.0),
+		Vector2(cx + bot_w, col_bot_y),
+		Vector2(cx + bot_w * 0.42, col_bot_y),
+	])
+	draw_colored_polygon(right_shade, Color(0.04, 0.055, 0.09, 0.95))
+
+	# Rendijas luminosas del color de equipo (Azul / Rojo)
+	var slit_alpha: float = 0.24 if is_empty else (0.90 if is_picked else 0.48)
+	var slit_col := Color(accent.r, accent.g, accent.b, slit_alpha)
+	draw_rect(Rect2(cx - bot_w * 0.64, pedestal_top_y + 22.0, 5.0, col_bot_y - pedestal_top_y - 28.0), slit_col)
+	draw_rect(Rect2(cx, pedestal_top_y + 24.0, 3.0, col_bot_y - pedestal_top_y - 30.0), Color(accent.r, accent.g, accent.b, slit_alpha * 0.65))
+	draw_rect(Rect2(cx + bot_w * 0.64 - 5.0, pedestal_top_y + 22.0, 5.0, col_bot_y - pedestal_top_y - 28.0), slit_col)
+	draw_line(Vector2(cx - top_w, pedestal_top_y + 4.0), Vector2(cx - bot_w, col_bot_y), Color(0.34, 0.44, 0.58, 0.88), 2.0)
+	draw_line(Vector2(cx + top_w, pedestal_top_y + 4.0), Vector2(cx + bot_w, col_bot_y), Color(0.16, 0.22, 0.32, 0.92), 2.0)
+
+	# 3. Disco emisor holográfico superior con segmentos tecnológicos rotatorios
+	_draw_filled_ellipse(Vector2(cx, pedestal_top_y + 9.0), rx * 1.04, ry * 1.08, Color(0.10, 0.14, 0.21, 1.0))
+	_draw_filled_ellipse(Vector2(cx, pedestal_top_y + 4.5), rx * 1.04, ry * 1.04, Color(0.24, 0.32, 0.44, 1.0))
+	_draw_filled_ellipse(Vector2(cx, pedestal_top_y), rx * 0.95, ry * 0.92, Color(0.045, 0.075, 0.125, 1.0))
+
+	var glow_a: float = 0.15 if is_empty else ((0.54 + 0.14 * pulse) if is_picked else (0.30 + 0.08 * pulse))
+	glow_a = minf(0.95, glow_a + _lock_fx_timer * 0.45)
+	_draw_filled_ellipse(Vector2(cx, pedestal_top_y), rx * 0.86, ry * 0.82, Color(accent.r, accent.g, accent.b, glow_a))
+	_draw_filled_ellipse(Vector2(cx, pedestal_top_y), rx * 0.50, ry * 0.46, Color(1.0, 1.0, 1.0, glow_a * 0.36))
+
+	_draw_ellipse_outline(Vector2(cx, pedestal_top_y), rx * 0.95, ry * 0.93, Color(accent.r, accent.g, accent.b, 0.94 if is_picked else 0.65), 3.0 if is_picked else 2.0)
+
+	if not is_empty:
+		for seg_k in range(4):
+			var a0: float = _time * 1.15 + float(seg_k) * PI * 0.5
+			_draw_ellipse_arc(Vector2(cx, pedestal_top_y), rx * 0.72, ry * 0.68, a0, a0 + 0.65, Color(1.0, 1.0, 1.0, 0.58 if is_picked else 0.28), 2.0)
+
+	if _lock_fx_timer > 0.0:
+		var prog: float = 1.0 - clampf(_lock_fx_timer / 0.88, 0.0, 1.0)
+		var ring1_s: float = lerpf(0.85, 1.55, prog)
+		_draw_ellipse_outline(Vector2(cx, pedestal_top_y), rx * ring1_s, ry * ring1_s, Color(accent.r, accent.g, accent.b, (1.0 - prog) * 0.95), 4.0 * (1.0 - prog * 0.5))
+		if prog < 0.72:
+			var p2: float = prog / 0.72
+			var ring2_s: float = lerpf(0.60, 1.32, p2)
+			_draw_ellipse_outline(Vector2(cx, pedestal_top_y), rx * ring2_s, ry * ring2_s, Color(1.0, 0.98, 0.85, (1.0 - p2) * 0.85), 2.5)
+
+	# 4. Sombra de contacto + Personaje animado sobre el pedestal
+	if is_empty:
+		var q_bob: float = sin(_time * 2.8 + float(slot_idx)) * 5.0
+		_draw_filled_ellipse(Vector2(cx, pedestal_top_y), rx * 0.34, ry * 0.32, Color(0.02, 0.04, 0.07, 0.48))
+		draw_arc(Vector2(cx, pedestal_top_y - 76.0 + q_bob), 34.0, 0.0, TAU, 24, Color(0.45, 0.58, 0.74, 0.38 + 0.14 * pulse), 2.5)
+		draw_line(Vector2(cx - 14.0, pedestal_top_y - 76.0 + q_bob), Vector2(cx + 14.0, pedestal_top_y - 76.0 + q_bob), Color(0.55, 0.68, 0.84, 0.45), 3.0)
+		draw_line(Vector2(cx, pedestal_top_y - 90.0 + q_bob), Vector2(cx, pedestal_top_y - 62.0 + q_bob), Color(0.55, 0.68, 0.84, 0.45), 3.0)
+	elif is_random_hover and not is_picked:
+		var bob_r: float = sin(_time * 4.5) * 7.0
+		var center_r := Vector2(cx, pedestal_top_y - 84.0 + bob_r)
+		_draw_filled_ellipse(Vector2(cx, pedestal_top_y), rx * 0.40, ry * 0.36, Color(0.02, 0.03, 0.05, 0.55))
+		var rot_a: float = _time * 1.4
+		var oct_pts := PackedVector2Array()
+		for k in range(6):
+			var a: float = rot_a + float(k) * TAU / 6.0
+			oct_pts.append(center_r + Vector2(cos(a) * 46.0, sin(a) * 46.0))
+		draw_colored_polygon(oct_pts, Color(0.12, 0.10, 0.04, 0.72))
+		oct_pts.append(oct_pts[0])
+		draw_polyline(oct_pts, Color(1.0, 0.86, 0.28, 0.92), 3.0)
+		var font: Font = get_theme_default_font()
+		if font:
+			draw_string(font, center_r + Vector2(-18.0, 18.0), "?", HORIZONTAL_ALIGNMENT_CENTER, 36.0, 44, Color(1.0, 0.94, 0.52, 1.0))
+	elif _sprite_frames != null and _sprite_frames.has_animation(_anim_name):
+		var f_count: int = _sprite_frames.get_frame_count(_anim_name)
+		if f_count > 0:
+			var safe_f: int = clampi(_anim_frame, 0, f_count - 1)
+			var tex: Texture2D = _sprite_frames.get_frame_texture(_anim_name, safe_f)
+			if tex != null:
+				var offsets := _get_lock_motion_offsets(safe_f, f_count)
+				var hop_y: float = offsets.x
+				var lunge_x: float = offsets.y
+				var sq_scale: Vector2 = _get_lock_squash(safe_f, f_count)
+
+				var sh_s: float = clampf(1.0 + hop_y / 110.0, 0.55, 1.05)
+				_draw_filled_ellipse(Vector2(cx + lunge_x * 0.45, pedestal_top_y + 1.0), rx * 0.44 * sh_s, ry * 0.36 * sh_s, Color(0.01, 0.02, 0.04, 0.62))
+
+				var sp_size: float = clampf(minf(w * 0.82, pedestal_top_y + 14.0), 152.0, 214.0)
+				var sprite_center_y: float = pedestal_top_y - sp_size * 0.335 + hop_y
+				var dir_sign: float = -1.0 if face_left else 1.0
+				var draw_pos := Vector2(cx + lunge_x * dir_sign, sprite_center_y)
+
+				var sprite_tint := Color.WHITE if is_picked else Color(1.0, 1.0, 1.0, 0.82)
+				if _anim_hold_timer > 0.0:
+					sprite_tint = Color(1.24, 1.24, 1.24, 1.0)
+				elif _summon_flash > 0.0:
+					var sf: float = 1.0 + _summon_flash * 0.55
+					sprite_tint = Color(sf, sf, sf, sprite_tint.a)
+
+				draw_set_transform(draw_pos, 0.0, Vector2(dir_sign * sq_scale.x, sq_scale.y))
+				draw_texture_rect(tex, Rect2(-sp_size * 0.5, -sp_size * 0.5, sp_size, sp_size), false, sprite_tint)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# 5. Chispas ascendentes
+	for sp in _sparks:
+		var life: float = float(sp["life"])
+		var max_l: float = float(sp["max_life"])
+		var a: float = clampf(1.0 - (life / max_l), 0.0, 1.0)
+		var c: Color = sp["col"]
+		var sz: float = float(sp["size"]) * (0.55 + 0.45 * a)
+		var p: Vector2 = sp["pos"]
+		draw_rect(Rect2(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz), Color(c.r, c.g, c.b, a))
+
+
+func _get_lock_motion_offsets(frame_idx: int, frame_count: int) -> Vector2:
+	if _lock_phase == "":
+		return Vector2.ZERO
+	var t: float = float(frame_idx) / maxf(1.0, float(frame_count - 1))
+	if _lock_phase == "kick":
+		return Vector2(-sin(t * PI) * 26.0, sin(t * PI) * 14.0)
+	if _lock_phase == "heavy":
+		return Vector2(0.0, 14.0 * sin(clampf((t - 0.15) / 0.85, 0.0, 1.0) * PI))
+	if _lock_phase == "flip":
+		return Vector2(-sin(t * PI) * 44.0, 0.0)
+	return Vector2.ZERO
+
+
+func _get_lock_squash(frame_idx: int, _frame_count: int) -> Vector2:
+	if _lock_phase == "flip_land":
+		return Vector2(1.12, 0.88) if frame_idx == 0 else Vector2(1.04, 0.96)
+	if _anim_hold_timer > 0.0:
+		return Vector2(1.08, 1.06)
+	if _summon_flash > 0.0:
+		var pop: float = 1.0 + _summon_flash * 0.14
+		return Vector2(pop, pop)
+	return Vector2.ONE
+
+
+func _draw_filled_ellipse(center: Vector2, rx: float, ry: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	var segs: int = 32
+	for i in range(segs):
+		var a: float = float(i) * TAU / float(segs)
+		pts.append(Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry))
+	draw_colored_polygon(pts, col)
+
+
+func _draw_ellipse_outline(center: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	var segs: int = 32
+	for i in range(segs + 1):
+		var a: float = float(i) * TAU / float(segs)
+		pts.append(Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry))
+	draw_polyline(pts, col, width, false)
+
+
+func _draw_ellipse_arc(center: Vector2, rx: float, ry: float, a_start: float, a_end: float, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	var segs: int = 10
+	for i in range(segs + 1):
+		var a: float = lerpf(a_start, a_end, float(i) / float(segs))
+		pts.append(Vector2(center.x + cos(a) * rx, center.y + sin(a) * ry))
+	draw_polyline(pts, col, width, false)
