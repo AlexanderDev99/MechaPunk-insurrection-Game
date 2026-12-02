@@ -16,7 +16,7 @@ texture_margin_left = 10.0
 texture_margin_top = 10.0
 texture_margin_right = 10.0
 texture_margin_bottom = 10.0
-modulate_color = Color(0.50, 0.48, 0.62, 0.60)
+modulate_color = Color(0.5, 0.48, 0.62, 0.6)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_focus"]
 content_margin_left = 16.0
@@ -63,7 +63,7 @@ texture_margin_right = 24.0
 texture_margin_bottom = 22.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
-bg_color = Color(0.04, 0.03, 0.10, 0.96)
+bg_color = Color(0.04, 0.03, 0.1, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -71,9 +71,9 @@ border_width_bottom = 2
 border_color = Color(0.02, 0.015, 0.05, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_fill"]
-bg_color = Color(0.0, 0.94, 1.0, 1)
+bg_color = Color(0, 0.94, 1, 1)
 border_width_right = 2
-border_color = Color(1.0, 0.09, 0.41, 1)
+border_color = Color(1, 0.09, 0.41, 1)
 
 [resource]
 default_font = ExtResource("1_font")
@@ -82,7 +82,7 @@ Button/colors/font_color = Color(0.92, 0.97, 1, 1)
 Button/colors/font_focus_color = Color(1, 0.92, 0.28, 1)
 Button/colors/font_hover_color = Color(1, 0.95, 0.52, 1)
 Button/colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
-Button/colors/font_pressed_color = Color(0.0, 0.96, 1.0, 1)
+Button/colors/font_pressed_color = Color(0, 0.96, 1, 1)
 Button/constants/outline_size = 3
 Button/styles/disabled = SubResource("StyleBoxTexture_btn_disabled")
 Button/styles/focus = SubResource("StyleBoxTexture_btn_focus")
@@ -92,8 +92,8 @@ Button/styles/pressed = SubResource("StyleBoxTexture_btn_focus")
 Label/colors/font_color = Color(0.95, 0.97, 1, 1)
 Label/colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 Label/constants/outline_size = 3
+LineEdit/colors/caret_color = Color(0, 0.94, 1, 1)
 LineEdit/colors/font_color = Color(0.95, 0.98, 1, 1)
-LineEdit/colors/caret_color = Color(0.0, 0.94, 1.0, 1)
 LineEdit/styles/focus = SubResource("StyleBoxTexture_btn_focus")
 LineEdit/styles/normal = SubResource("StyleBoxTexture_input_normal")
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel_cyan")

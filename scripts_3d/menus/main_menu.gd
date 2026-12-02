@@ -27,6 +27,7 @@ var _profile_body_lbl: Label = null
 var _profile_status_lbl: Label = null
 var _profile_save_btn: Button = null
 var _profile_close_btn: Button = null
+var _fps_toggle_btn: Button = null
 
 
 func _ready() -> void:
@@ -97,6 +98,21 @@ func _ready() -> void:
 	GameConfig.display_mode_changed.connect(func(_fs: bool) -> void:
 		if is_instance_valid(fullscreen_btn):
 			fullscreen_btn.text = GameConfig.get_display_mode_label()
+	)
+
+	# Botón para activar / desactivar el contador de FPS desde Opciones/Controles
+	var ctrl_vb := fullscreen_btn.get_parent() as VBoxContainer
+	_fps_toggle_btn = fullscreen_btn.duplicate() as Button
+	_fps_toggle_btn.name = "FpsToggleBtn"
+	_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
+	_fps_toggle_btn.pressed.connect(func() -> void:
+		_fps_toggle_btn.text = GameConfig.toggle_fps_counter()
+	)
+	ctrl_vb.add_child(_fps_toggle_btn)
+	ctrl_vb.move_child(_fps_toggle_btn, fullscreen_btn.get_index() + 1)
+	GameConfig.fps_counter_changed.connect(func(_en: bool) -> void:
+		if is_instance_valid(_fps_toggle_btn):
+			_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
 	)
 
 	devices_label.text = "MECHAPUNK INSURRECTION  //  [A] Aceptar  |  [B] Atrás  |  [F11] Pantalla"
@@ -261,6 +277,8 @@ func _on_online_pressed() -> void:
 func _on_open_controls() -> void:
 	vib_val_btn.text = GameConfig.get_vibration_label()
 	fullscreen_btn.text = GameConfig.get_display_mode_label()
+	if is_instance_valid(_fps_toggle_btn):
+		_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
 	controls_modal.visible = true
 	vib_val_btn.grab_focus()
 

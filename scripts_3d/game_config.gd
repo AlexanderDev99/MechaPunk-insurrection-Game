@@ -8,6 +8,7 @@ extends Node
 signal devices_changed(message: String)
 signal slots_changed()
 signal display_mode_changed(is_fullscreen: bool)
+signal fps_counter_changed(enabled: bool)
 
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -346,6 +347,7 @@ var return_select_scene: String = "res://scenes_3d/menus/fighter_select.tscn"
 var in_match: bool = false
 var vs_intro_active: bool = false
 var vibration_intensity: float = 1.0
+var show_fps_counter: bool = false
 var slot_color_order: Array[int] = [0, 1, 0, 1]
 
 # Formato de partida: 2 (1v1) o 4 (2v2)
@@ -374,6 +376,9 @@ func _input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if k.physical_keycode == KEY_F11 or ((k.physical_keycode == KEY_ENTER or k.physical_keycode == KEY_KP_ENTER) and k.alt_pressed):
 			toggle_fullscreen()
+			get_viewport().set_input_as_handled()
+		elif k.physical_keycode == KEY_F3:
+			toggle_fps_counter()
 			get_viewport().set_input_as_handled()
 
 
@@ -408,6 +413,22 @@ func toggle_fullscreen() -> String:
 
 func get_display_mode_label() -> String:
 	return "PANTALLA: COMPLETA [F11]" if is_fullscreen() else "PANTALLA: VENTANA 720p [F11]"
+
+
+func set_fps_counter(enabled: bool, emit_save_event: bool = true) -> String:
+	show_fps_counter = enabled
+	fps_counter_changed.emit(show_fps_counter)
+	if emit_save_event and is_instance_valid(EventManager):
+		EventManager.emit_settings_changed("show_fps_counter", show_fps_counter)
+	return get_fps_counter_label()
+
+
+func toggle_fps_counter() -> String:
+	return set_fps_counter(not show_fps_counter, true)
+
+
+func get_fps_counter_label() -> String:
+	return "CONTADOR FPS: ACTIVADO [F3]" if show_fps_counter else "CONTADOR FPS: OCULTO [F3]"
 
 
 func randomize_match_colors() -> void:
@@ -1240,7 +1261,7 @@ func get_event_action(event: InputEvent, device_type: String, joypad_id: int) ->
 					return "jump"
 				KEY_J, KEY_Z:
 					return "attack_basic"
-				KEY_I, KEY_V:
+				KEY_I, KEY_E:
 					return "attack_kick"
 				KEY_K, KEY_X:
 					return "attack_heavy"
