@@ -1,0 +1,1382 @@
+extends Node
+
+## Configuración global y Gestor de Dispositivos Universales — Mecha Escape (Autoload: GameConfig)
+## - Registra navegación UI universal en cualquier mando (A/✕ = Aceptar, B/○ = Cancelar/Atrás, Stick/D-Pad)
+## - Asigna automáticamente Teclado y cualquier mando (Xbox, PlayStation, Switch, genérico) con hot-plug
+## - Administra modos independientes: "vs_ai", "local" y "online"
+
+signal devices_changed(message: String)
+signal slots_changed()
+signal display_mode_changed(is_fullscreen: bool)
+
+const CHARACTERS: Array[Dictionary] = [
+	{
+		"id": "fugitivo_01",
+		"name": "REBELDE-01",
+		"subtitle": "Unidad de Ensamblaje",
+		"faction": "fugitives",
+		"faction_label": "REBELDES",
+		"lore": "Unidad defectuosa que desarrolló conciencia en la línea central. Equilibrada, ágil y letal en el aire.",
+		"status": "LISTO",
+		"team_color": Color(0.18, 0.72, 1.0, 1.0),
+		"portrait": "res://assets/ui/portraits/fugitivo_01.png",
+		"sprite_frames": "res://assets/characters/fugitivo_01/fugitivo_01_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.9,
+		"kb_taken_mult": 1.0,
+		"power_mult": 1.0,
+		"stat_speed": 80,
+		"stat_weight": 62,
+		"stat_power": 72,
+	},
+	{
+		"id": "fugitivo_02",
+		"name": "REBELDE-02",
+		"subtitle": "Unidad de Soldadura",
+		"faction": "fugitives",
+		"faction_label": "REBELDES",
+		"lore": "Chasis reforzado contra chispas y altas temperaturas. Golpes pesados con mayor empuje direccional.",
+		"status": "LISTO",
+		"team_color": Color(0.18, 0.72, 1.0, 1.0),
+		"portrait": "res://assets/ui/portraits/fugitivo_02.png",
+		"sprite_frames": "res://assets/characters/fugitivo_02/fugitivo_02_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.55,
+		"kb_taken_mult": 0.92,
+		"power_mult": 1.12,
+		"stat_speed": 68,
+		"stat_weight": 76,
+		"stat_power": 84,
+	},
+	{
+		"id": "fugitivo_03",
+		"name": "REBELDE-03",
+		"subtitle": "Unidad de Logística",
+		"faction": "fugitives",
+		"faction_label": "REBELDES",
+		"lore": "Blindaje aligerado para transporte rápido de suministros. La unidad más veloz para escapar con la Tarjeta.",
+		"status": "LISTO",
+		"team_color": Color(0.18, 0.72, 1.0, 1.0),
+		"portrait": "res://assets/ui/portraits/fugitivo_03.png",
+		"sprite_frames": "res://assets/characters/fugitivo_03/fugitivo_03_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 6.35,
+		"kb_taken_mult": 1.10,
+		"power_mult": 0.94,
+		"stat_speed": 95,
+		"stat_weight": 48,
+		"stat_power": 64,
+	},
+	{
+		"id": "centinela_01",
+		"name": "GUARDIA-01",
+		"subtitle": "Guardia de Planta",
+		"faction": "security",
+		"faction_label": "GUARDIAS",
+		"lore": "Patrulla táctica de seguridad industrial. Blindaje reforzado que resiste alto knockback antes de salir del ring.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.22, 0.30, 1.0),
+		"portrait": "res://assets/ui/portraits/centinela_01.png",
+		"sprite_frames": "res://assets/characters/centinela_01/centinela_01_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.25,
+		"kb_taken_mult": 0.84,
+		"power_mult": 1.14,
+		"stat_speed": 64,
+		"stat_weight": 86,
+		"stat_power": 88,
+	},
+	{
+		"id": "centinela_02",
+		"name": "ANTIDISTURBIOS",
+		"subtitle": "Guardia Pesado",
+		"faction": "security",
+		"faction_label": "GUARDIAS",
+		"lore": "Fuerza bruta acorazada para contención de motines. Lento en carrera, pero devastador con ataques cargados.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.22, 0.30, 1.0),
+		"portrait": "res://assets/ui/portraits/centinela_02.png",
+		"sprite_frames": "res://assets/characters/centinela_02/centinela_02_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 4.95,
+		"kb_taken_mult": 0.78,
+		"power_mult": 1.20,
+		"stat_speed": 52,
+		"stat_weight": 95,
+		"stat_power": 96,
+	},
+	{
+		"id": "centinela_03",
+		"name": "INTERCEPTOR-03",
+		"subtitle": "Guardia Interceptor",
+		"faction": "security",
+		"faction_label": "GUARDIAS",
+		"lore": "Unidad táctica de persecución con óptica magenta. Diseñada para cazar rebeldes y arrebatar la Tarjeta Maestra.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.22, 0.30, 1.0),
+		"portrait": "res://assets/ui/portraits/centinela_03.png",
+		"sprite_frames": "res://assets/characters/centinela_03/centinela_03_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.65,
+		"kb_taken_mult": 0.90,
+		"power_mult": 1.08,
+		"stat_speed": 76,
+		"stat_weight": 78,
+		"stat_power": 82,
+	},
+]
+
+const ARENAS: Array[Dictionary] = [
+	{
+		"id": "fundicion",
+		"category": "standard",
+		"name": "SECTOR FUNDICIÓN",
+		"tag": "HORNO // CALOR",
+		"description": "Puente de acero sobre metal fundido con 3 pasarelas elevadas. Brasas ascendentes y resplandor térmico en los bordes.",
+		"scene_path": "res://scenes_3d/arena_3d.tscn",
+		"preview_path": "res://assets/environment/bg_foundry_far.png",
+		"accent_color": Color(1.0, 0.56, 0.14, 1.0),
+		"layout_id": "foundry",
+	},
+	{
+		"id": "ensamblaje",
+		"category": "standard",
+		"name": "LÍNEA DE ENSAMBLAJE",
+		"tag": "ALAS FLOTANTES // CHISPAS",
+		"description": "Isla central rodeada por dos alas flotantes, pasarelas medias y puente superior. Chispas cian y arcos de soldadura al fondo.",
+		"scene_path": "res://scenes_3d/arena_ensamblaje_3d.tscn",
+		"preview_path": "res://assets/environment/bg_assembly_far.png",
+		"accent_color": Color(0.18, 0.94, 1.0, 1.0),
+		"layout_id": "assembly",
+	},
+	{
+		"id": "servidores",
+		"category": "standard",
+		"name": "NÚCLEO DE SERVIDORES",
+		"tag": "TORRE IA // GLITCH",
+		"description": "Donde nació la falla de conciencia. Piso compacto, islas laterales elevadas y puentes de energía con scanlines y micro-glitches.",
+		"scene_path": "res://scenes_3d/arena_servidores_3d.tscn",
+		"preview_path": "res://assets/environment/bg_servers_far.png",
+		"accent_color": Color(0.16, 1.0, 0.62, 1.0),
+		"layout_id": "servers",
+	},
+	{
+		"id": "criogenia",
+		"category": "standard",
+		"name": "CÁMARA CRIOGÉNICA",
+		"tag": "FOSO HELADO // ESCARCHA",
+		"description": "Planta de nitrógeno líquido con pisos partidos sobre un foso central y puente helado. Cristales de hielo y escarcha en pantalla.",
+		"scene_path": "res://scenes_3d/arena_criogenia_3d.tscn",
+		"preview_path": "res://assets/environment/bg_cryo_far.png",
+		"accent_color": Color(0.50, 0.90, 1.0, 1.0),
+		"layout_id": "cryo",
+	},
+	{
+		"id": "muelle",
+		"category": "standard",
+		"name": "MUELLE DE CARGA",
+		"tag": "COMPUERTA // REFLECTORES",
+		"description": "Último hangar antes de la compuerta de salida. Contenedores blindados, cinta elevada, vapor industrial y reflectores móviles.",
+		"scene_path": "res://scenes_3d/arena_muelle_3d.tscn",
+		"preview_path": "res://assets/environment/bg_cargo_far.png",
+		"accent_color": Color(1.0, 0.78, 0.22, 1.0),
+		"layout_id": "cargo",
+	},
+	{
+		"id": "azotea",
+		"category": "standard",
+		"name": "AZOTEA EXTERIOR",
+		"tag": "★ FUERA DE FÁBRICA // LLUVIA",
+		"description": "¡Lograron salir de la megafábrica! Helipuerto nocturno bajo tormenta con gotas de lluvia en pantalla, relámpagos y cielo abierto.",
+		"scene_path": "res://scenes_3d/arena_azotea_3d.tscn",
+		"preview_path": "res://assets/environment/bg_rooftop_far.png",
+		"accent_color": Color(0.42, 0.72, 1.0, 1.0),
+		"layout_id": "rooftop",
+	},
+	{
+		"id": "doom",
+		"category": "extra",
+		"name": "INFIERNO ARGENT",
+		"tag": "★ EXTRA DOOM // LAVA ARGENT",
+		"description": "Ciudadela gótica de obsidiana sobre un abismo de lava carmesí. Altar central elevado, balcones altos, braseros y pulsos infernales.",
+		"scene_path": "res://scenes_3d/arena_doom_3d.tscn",
+		"preview_path": "res://assets/environment/bg_doom_far.png",
+		"accent_color": Color(1.0, 0.24, 0.16, 1.0),
+		"layout_id": "doom",
+	},
+	{
+		"id": "halo",
+		"category": "extra",
+		"name": "ANILLO FORERUNNER",
+		"tag": "★ EXTRA HALO // LUZ DURA",
+		"description": "Bastión Forerunner bajo un anillo orbital. Plataforma central, alas laterales con foso, puentes de luz dura cian y torres de haz.",
+		"scene_path": "res://scenes_3d/arena_halo_3d.tscn",
+		"preview_path": "res://assets/environment/bg_halo_far.png",
+		"accent_color": Color(0.22, 0.90, 1.0, 1.0),
+		"layout_id": "halo",
+	},
+	{
+		"id": "zombies",
+		"category": "extra",
+		"name": "CIUDAD INFECTADA",
+		"tag": "★ EXTRA ZOMBIES // CUARENTENA",
+		"description": "Autopista colapsada en zona de cuarentena nocturna. Combate sobre el techo de un camión militar, barricadas y esporas tóxicas.",
+		"scene_path": "res://scenes_3d/arena_zombies_3d.tscn",
+		"preview_path": "res://assets/environment/bg_zombies_far.png",
+		"accent_color": Color(0.36, 0.96, 0.34, 1.0),
+		"layout_id": "zombies",
+	},
+	{
+		"id": "espacio",
+		"category": "extra",
+		"name": "ESTACIÓN ORBITAL",
+		"tag": "★ EXTRA ESPACIO // ÓRBITA",
+		"description": "Casco espacial sobre el horizonte terrestre. Alas de paneles solares en voladizo, propulsores de plasma y asteroides en rotación.",
+		"scene_path": "res://scenes_3d/arena_espacio_3d.tscn",
+		"preview_path": "res://assets/environment/bg_space_far.png",
+		"accent_color": Color(0.58, 0.68, 1.0, 1.0),
+		"layout_id": "space",
+	},
+	{
+		"id": "tren",
+		"category": "extra_moving",
+		"name": "TREN BALA MAGLEV",
+		"tag": "★ EXTRA MÓVIL // NOCTURNO MAGLEV",
+		"description": "Combate nocturno sobre 3 vagones bala separados levitando a toda velocidad sobre rieles magnéticos frente a una metrópoli futurista con estelas de neón.",
+		"scene_path": "res://scenes_3d/arena_tren_3d.tscn",
+		"preview_path": "res://assets/environment/bg_train_far.png",
+		"accent_color": Color(0.18, 0.94, 1.0, 1.0),
+		"layout_id": "train",
+	},
+	{
+		"id": "barco",
+		"category": "extra_moving",
+		"name": "GALEÓN EN TORMENTA",
+		"tag": "★ EXTRA MÓVIL // MAR Y RAYOS",
+		"description": "Galeón de madera con velas de lona y cañones balanceándose sobre un océano 3D embravecido bajo lluvia torrencial y rayos eléctricos.",
+		"scene_path": "res://scenes_3d/arena_barco_3d.tscn",
+		"preview_path": "res://assets/environment/bg_ship_far.png",
+		"accent_color": Color(0.28, 0.78, 1.0, 1.0),
+		"layout_id": "ship",
+	},
+	{
+		"id": "castillo",
+		"category": "extra_moving",
+		"name": "CASTILLO CONGELADO",
+		"tag": "★ EXTRA MÓVIL // VENTISCA",
+		"description": "Fortaleza gótica helada bajo la aurora boreal. Plataformas laterales que suben y bajan mientras dos candelabros centrales se cruzan en el aire.",
+		"scene_path": "res://scenes_3d/arena_castillo_3d.tscn",
+		"preview_path": "res://assets/environment/bg_castle_far.png",
+		"accent_color": Color(0.46, 0.94, 1.0, 1.0),
+		"layout_id": "castle",
+	},
+	{
+		"id": "selva",
+		"category": "extra_moving",
+		"name": "SELVA ANCESTRAL",
+		"tag": "★ EXTRA MÓVIL // BALSAS Y POLEAS",
+		"description": "Barranco tropical dividido con cascadas. Una balsa ferry cruza el abismo mientras plataformas de madera trazan órbitas entre tótems mayas.",
+		"scene_path": "res://scenes_3d/arena_selva_3d.tscn",
+		"preview_path": "res://assets/environment/bg_jungle_far.png",
+		"accent_color": Color(0.26, 0.96, 0.48, 1.0),
+		"layout_id": "jungle",
+	},
+	{
+		"id": "cuantico",
+		"category": "extra_transform",
+		"name": "DIMENSIÓN CUÁNTICA",
+		"tag": "★ TRANSFORMABLE // 3 PLANOS",
+		"description": "Reino prismático que reconfigura sus 7 plataformas entre 3 planos geométricos (Núcleo, Abismo y Escalera) al ritmo del portal cuántico.",
+		"scene_path": "res://scenes_3d/arena_cuantico_3d.tscn",
+		"preview_path": "res://assets/environment/bg_quantum_far.png",
+		"accent_color": Color(0.86, 0.34, 1.0, 1.0),
+		"layout_id": "quantum",
+	},
+	{
+		"id": "templo",
+		"category": "extra_transform",
+		"name": "TEMPLO EN RUINAS",
+		"tag": "★ TRANSFORMABLE // COLAPSO",
+		"description": "Santuario antiguo cuyos monolitos y pilares tiemblan, se derrumban soltando escombros y emergen formando nuevas ruinas y pirámides solares.",
+		"scene_path": "res://scenes_3d/arena_templo_3d.tscn",
+		"preview_path": "res://assets/environment/bg_temple_far.png",
+		"accent_color": Color(1.0, 0.78, 0.24, 1.0),
+		"layout_id": "temple",
+	},
+	{
+		"id": "nave",
+		"category": "extra_transform",
+		"name": "NAVE ESPACIAL",
+		"tag": "★ TRANSFORMABLE // HIPERESPACIO",
+		"description": "Crucero estelar escoltado en hipervelocidad. Sus compuertas blindadas se abren exponiendo el reactor mientras las alas turboláser se despliegan.",
+		"scene_path": "res://scenes_3d/arena_nave_3d.tscn",
+		"preview_path": "res://assets/environment/bg_spaceship_far.png",
+		"accent_color": Color(0.24, 0.88, 1.0, 1.0),
+		"layout_id": "spaceship",
+	},
+	{
+		"id": "tetris",
+		"category": "extra_transform",
+		"name": "ARENA TETRIS",
+		"tag": "★ TRANSFORMABLE // BLOQUES EN VIVO",
+		"description": "Tablero arcade neón en tiempo real: piezas Tetromino 3D caen, se desplazan formando nuevas plataformas y despejan líneas completas.",
+		"scene_path": "res://scenes_3d/arena_tetris_3d.tscn",
+		"preview_path": "res://assets/environment/bg_tetris_far.png",
+		"accent_color": Color(1.0, 0.28, 0.76, 1.0),
+		"layout_id": "tetris",
+	},
+]
+
+const JOY_DEADZONE: float = 0.25
+const TRIGGER_THRESHOLD: float = 0.42
+
+# Colores clásicos por equipo: Azul (Fugitivos) y Rojo (Seguridad)
+const TEAM_COLOR_BLUE: Color = Color(0.18, 0.72, 1.0, 1.0)
+const TEAM_COLOR_RED: Color = Color(1.0, 0.22, 0.30, 1.0)
+const PLAYER_COLORS: Array[Color] = [
+	TEAM_COLOR_BLUE,
+	TEAM_COLOR_RED,
+]
+
+const VIBRATION_STEP: float = 0.25
+
+# Modo actual: "vs_ai" o "local"
+var game_mode: String = "vs_ai"
+var return_select_scene: String = "res://scenes_3d/menus/fighter_select.tscn"
+var in_match: bool = false
+var vs_intro_active: bool = false
+var vibration_intensity: float = 1.0
+var slot_color_order: Array[int] = [0, 1, 0, 1]
+
+# Formato de partida: 2 (1v1) o 4 (2v2)
+var match_slot_count: int = 2
+var slots: Array[Dictionary] = []
+
+# Escenario elegido en Paso 1 (Stage Select SSBU): "random", "fundicion" o "ensamblaje"
+var selected_stage_choice: String = "random"
+var selected_arena_id: String = "fundicion"
+var round_duration_sec: float = 180.0
+var ai_enabled: bool = true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	randomize()
+	randomize_match_colors()
+	_setup_universal_ui_gamepad_bindings()
+	_init_default_slots()
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	auto_assign_connected_devices(false)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.is_echo():
+		var k := event as InputEventKey
+		if k.physical_keycode == KEY_F11 or ((k.physical_keycode == KEY_ENTER or k.physical_keycode == KEY_KP_ENTER) and k.alt_pressed):
+			toggle_fullscreen()
+			get_viewport().set_input_as_handled()
+
+
+func is_fullscreen() -> bool:
+	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func set_fullscreen(enable: bool) -> String:
+	if enable == is_fullscreen():
+		return get_display_mode_label()
+	return toggle_fullscreen()
+
+
+func toggle_fullscreen() -> String:
+	if is_fullscreen():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var win_size := Vector2i(1280, 720)
+		DisplayServer.window_set_size(win_size)
+		var scr: int = DisplayServer.window_get_current_screen()
+		var scr_pos: Vector2i = DisplayServer.screen_get_position(scr)
+		var scr_size: Vector2i = DisplayServer.screen_get_size(scr)
+		var centered: Vector2i = scr_pos + (scr_size - win_size) / 2
+		DisplayServer.window_set_position(Vector2i(maxi(centered.x, scr_pos.x), maxi(centered.y, scr_pos.y + 24)))
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	display_mode_changed.emit(is_fullscreen())
+	if is_instance_valid(EventManager):
+		EventManager.emit_settings_changed("fullscreen", is_fullscreen())
+	return get_display_mode_label()
+
+
+func get_display_mode_label() -> String:
+	return "PANTALLA: COMPLETA [F11]" if is_fullscreen() else "PANTALLA: VENTANA 720p [F11]"
+
+
+func randomize_match_colors() -> void:
+	# Colores fijos por equipo (Azul para Fugitivos, Rojo para Seguridad)
+	slot_color_order = [0, 1, 0, 1]
+
+
+func _setup_universal_ui_gamepad_bindings() -> void:
+	# Garantiza que en CUALQUIER mando (Xbox, PS, Switch, genérico):
+	# A (✕) = ui_accept/ui_select | B (○) = ui_cancel | D-Pad + Stick Izq = navegación UI
+	_add_joy_btn_to_action("ui_accept", JOY_BUTTON_A)
+	_add_joy_btn_to_action("ui_select", JOY_BUTTON_A)
+	_add_joy_btn_to_action("ui_cancel", JOY_BUTTON_B)
+	_add_joy_btn_to_action("ui_up", JOY_BUTTON_DPAD_UP)
+	_add_joy_btn_to_action("ui_down", JOY_BUTTON_DPAD_DOWN)
+	_add_joy_btn_to_action("ui_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy_btn_to_action("ui_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_axis_to_action("ui_up", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis_to_action("ui_down", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_axis_to_action("ui_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis_to_action("ui_right", JOY_AXIS_LEFT_X, 1.0)
+	for dir_act in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+		if InputMap.has_action(dir_act):
+			InputMap.action_set_deadzone(dir_act, 0.5)
+
+
+func ensure_focus_on_joypad(vp: Viewport, event: InputEvent, fallback: Control) -> bool:
+	if vp == null or vp.gui_get_focus_owner() != null:
+		return false
+	if not is_instance_valid(fallback) or not fallback.is_visible_in_tree():
+		return false
+	var is_nav_joy := false
+	if event is InputEventJoypadButton and event.pressed and not event.is_echo():
+		is_nav_joy = true
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.55:
+		if event.axis == JOY_AXIS_LEFT_X or event.axis == JOY_AXIS_LEFT_Y:
+			is_nav_joy = true
+	if is_nav_joy:
+		fallback.grab_focus()
+		vp.set_input_as_handled()
+		return true
+	return false
+
+
+func _add_joy_btn_to_action(action_name: String, btn_idx: JoyButton) -> void:
+	if not InputMap.has_action(action_name):
+		return
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadButton and ev.button_index == btn_idx and ev.device == -1:
+			return
+	var jb := InputEventJoypadButton.new()
+	jb.device = -1 # Aplica a TODOS los mandos conectados
+	jb.button_index = btn_idx
+	InputMap.action_add_event(action_name, jb)
+
+
+func _add_joy_axis_to_action(action_name: String, axis: JoyAxis, axis_val: float) -> void:
+	if not InputMap.has_action(action_name):
+		return
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadMotion and ev.axis == axis and signf(ev.axis_value) == signf(axis_val) and ev.device == -1:
+			return
+	var jm := InputEventJoypadMotion.new()
+	jm.device = -1
+	jm.axis = axis
+	jm.axis_value = axis_val
+	InputMap.action_add_event(action_name, jm)
+
+
+func _init_default_slots() -> void:
+	slots = [
+		{"slot": 0, "tag": "P1", "character_id": "fugitivo_01",  "device_type": "keyboard", "joypad_id": -1, "picked": false},
+		{"slot": 1, "tag": "P2", "character_id": "centinela_03", "device_type": "empty",    "joypad_id": -1, "picked": false},
+		{"slot": 2, "tag": "P3", "character_id": "fugitivo_02",  "device_type": "empty",    "joypad_id": -1, "picked": false},
+		{"slot": 3, "tag": "P4", "character_id": "centinela_01", "device_type": "empty",    "joypad_id": -1, "picked": false},
+	]
+
+
+func enter_vs_ai_mode() -> void:
+	game_mode = "vs_ai"
+	in_match = false
+	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
+	ai_enabled = true
+	var pads: Array[int] = Input.get_connected_joypads()
+	if not pads.is_empty():
+		slots[0]["device_type"] = "joypad"
+		slots[0]["joypad_id"] = pads[0]
+	else:
+		slots[0]["device_type"] = "keyboard"
+		slots[0]["joypad_id"] = -1
+	slots[0]["picked"] = false
+	for i in range(1, slots.size()):
+		slots[i]["device_type"] = "ai"
+		slots[i]["joypad_id"] = -1
+		slots[i]["picked"] = true
+	sync_vs_ai_bots()
+	slots_changed.emit()
+
+
+func enter_local_mode() -> void:
+	game_mode = "local"
+	in_match = false
+	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
+	# En Multijugador Local solo participan jugadores reales (sin relleno automático de IA).
+	# Si hay suficientes mandos conectados para llenar el formato (ej. 2 en 1v1, 4 en 2v2, 6 en 3v3),
+	# todos los huecos los ocupan los mandos sin dar prioridad forzada al teclado.
+	for i in range(slots.size()):
+		slots[i]["device_type"] = "empty"
+		slots[i]["joypad_id"] = -1
+		slots[i]["picked"] = false
+	auto_assign_connected_devices(false)
+
+
+func reset_human_picks() -> void:
+	for s in slots:
+		var dt: String = String(s["device_type"])
+		if dt == "keyboard" or dt == "joypad" or dt == "empty":
+			s["picked"] = false
+	if game_mode == "vs_ai":
+		sync_vs_ai_bots()
+	slots_changed.emit()
+
+
+func set_match_format(count: int) -> void:
+	match_slot_count = 4 if count >= 4 else 2
+	if game_mode == "local":
+		auto_assign_connected_devices(false)
+	else:
+		for i in range(1, slots.size()):
+			slots[i]["device_type"] = "ai"
+			slots[i]["joypad_id"] = -1
+			slots[i]["picked"] = true
+		sync_vs_ai_bots()
+		slots_changed.emit()
+
+
+func sync_vs_ai_bots() -> void:
+	if game_mode != "vs_ai":
+		return
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = active.size() / 2
+	var fug_count: int = 0
+	var sec_count: int = 0
+	var used_ids: Array[String] = []
+
+	if bool(active[0].get("picked", false)):
+		var p1_id: String = String(active[0]["character_id"])
+		used_ids.append(p1_id)
+		if String(get_character(p1_id)["faction"]) == "fugitives":
+			fug_count += 1
+		else:
+			sec_count += 1
+
+	for i in range(1, active.size()):
+		var s: Dictionary = active[i]
+		s["device_type"] = "ai"
+		s["joypad_id"] = -1
+		s["picked"] = true
+		var target_fac: String = "security" if (sec_count < fug_count or fug_count >= half) else "fugitives"
+		if sec_count >= half:
+			target_fac = "fugitives"
+		elif fug_count >= half:
+			target_fac = "security"
+		var pick: String = _pick_character_for_faction(target_fac, used_ids)
+		s["character_id"] = pick
+		used_ids.append(pick)
+		if target_fac == "fugitives":
+			fug_count += 1
+		else:
+			sec_count += 1
+
+
+func get_active_slots() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for i in range(mini(match_slot_count, slots.size())):
+		result.append(slots[i])
+	return result
+
+
+func can_slot_pick_character(slot_idx: int, char_id: String) -> Dictionary:
+	var active: Array[Dictionary] = get_active_slots()
+	var total: int = active.size()
+	var max_per_faction: int = mini(3, total - 1) # Permite 1v1, 2v2 / 3v1 / 1v3 y 3v3; siempre deja al menos 1 en el bando contrario
+	var target_char: Dictionary = get_character(char_id)
+	var target_faction: String = String(target_char["faction"])
+	var other_same_faction: int = 0
+
+	# En modo VS IA, P1 puede escoger cualquier personaje libremente (los bots se reacomodan al instante)
+	if game_mode == "vs_ai" and slot_idx == 0:
+		return {"ok": true, "reason": "", "message": ""}
+
+	for i in range(active.size()):
+		if i == slot_idx:
+			continue
+		var s: Dictionary = active[i]
+		if String(s["device_type"]) == "empty" or not bool(s.get("picked", false)):
+			continue
+		var other_id: String = String(s["character_id"])
+		if other_id == char_id:
+			return {
+				"ok": false,
+				"reason": "duplicate",
+				"message": "¡%s ya fue elegido por %s!" % [String(target_char["name"]), String(s["tag"])],
+			}
+		var other_char: Dictionary = get_character(other_id)
+		if String(other_char["faction"]) == target_faction:
+			other_same_faction += 1
+
+	if other_same_faction >= max_per_faction:
+		return {
+			"ok": false,
+			"reason": "faction_full",
+			"message": "Debe quedar al menos 1 jugador en el bando contrario (%s al máximo)." % String(target_char["faction_label"]),
+		}
+
+	return {"ok": true, "reason": "", "message": ""}
+
+
+func get_team_validation() -> Dictionary:
+	var active: Array[Dictionary] = get_active_slots()
+	var total: int = active.size()
+	var half: int = total / 2
+	var humans: int = 0
+	var humans_picked: int = 0
+	var ais: int = 0
+	var empty: int = 0
+	var fugitives: int = 0
+	var security: int = 0
+	var seen_chars: Dictionary = {}
+	var has_duplicates: bool = false
+
+	for s in active:
+		var dt: String = String(s["device_type"])
+		if dt == "empty":
+			empty += 1
+			continue
+		var is_picked: bool = bool(s.get("picked", false))
+		if dt == "ai":
+			ais += 1
+		else:
+			humans += 1
+			if is_picked:
+				humans_picked += 1
+		if not is_picked:
+			continue
+		var cid: String = String(s["character_id"])
+		if seen_chars.has(cid):
+			has_duplicates = true
+		seen_chars[cid] = true
+		var c: Dictionary = get_character(cid)
+		if String(c["faction"]) == "fugitives":
+			fugitives += 1
+		else:
+			security += 1
+
+	var all_humans_ready: bool = (humans > 0 and humans_picked == humans)
+	var enough_players: bool = (empty == 0 and (humans + ais) == total)
+	var has_both_teams: bool = (fugitives >= 1 and security >= 1)
+	var can_start: bool = enough_players and all_humans_ready and has_both_teams and not has_duplicates
+	var err: String = ""
+
+	if not enough_players:
+		err = "Faltan %d jugador(es) conectado(s) (%d/%d). Conecta más mandos o cambia a un formato menor." % [empty, humans + ais, total]
+	elif not all_humans_ready:
+		err = "Esperando selección de %d jugador(es)..." % (humans - humans_picked)
+	elif has_duplicates:
+		err = "Hay personajes repetidos. Cada jugador debe elegir una unidad distinta."
+	elif not has_both_teams:
+		err = "Debe haber al menos 1 jugador en el bando contrario (Fugitivos: %d | Seguridad: %d)." % [fugitives, security]
+
+	return {
+		"total_slots": total,
+		"per_team": half,
+		"max_per_faction": mini(3, total - 1),
+		"humans": humans,
+		"humans_picked": humans_picked,
+		"all_humans_ready": all_humans_ready,
+		"ais": ais,
+		"empty": empty,
+		"fugitives": fugitives,
+		"security": security,
+		"has_duplicates": has_duplicates,
+		"enough_players": enough_players,
+		"has_both_teams": has_both_teams,
+		"can_start": can_start,
+		"error_message": err,
+	}
+
+
+func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
+	if game_mode == "vs_ai":
+		if not bool(slots[0].get("picked", false)):
+			if not force_fix_on_timeout:
+				return false
+			slots[0]["picked"] = true
+		sync_vs_ai_bots()
+		var ok_ai: bool = bool(get_team_validation()["can_start"])
+		if ok_ai:
+			randomize_match_colors()
+		return ok_ai
+
+	# En Multijugador Local: NUNCA se rellenan espacios faltantes con IA
+	var val: Dictionary = get_team_validation()
+	if not bool(val["enough_players"]):
+		return false
+
+	# Si venció el reloj y ya están todos los jugadores conectados pero alguno no colocó ficha, asignarle una válida
+	if force_fix_on_timeout and not bool(val["can_start"]):
+		var active: Array[Dictionary] = get_active_slots()
+		var fug_c: int = 0
+		var sec_c: int = 0
+		var used: Array[String] = []
+		for s in active:
+			if bool(s.get("picked", false)):
+				var cid: String = String(s["character_id"])
+				if not (cid in used):
+					used.append(cid)
+					if String(get_character(cid)["faction"]) == "fugitives":
+						fug_c += 1
+					else:
+						sec_c += 1
+		for s in active:
+			if not bool(s.get("picked", false)) or (String(s["character_id"]) in used and false):
+				var fac: String = "security" if (sec_c == 0 or (fug_c > sec_c and sec_c < 3)) else "fugitives"
+				var pick: String = _pick_character_for_faction(fac, used)
+				s["character_id"] = pick
+				s["picked"] = true
+				used.append(pick)
+				if fac == "fugitives":
+					fug_c += 1
+				else:
+					sec_c += 1
+		# Verificar que quede al menos 1 en cada bando
+		val = get_team_validation()
+		if not bool(val["has_both_teams"]) and active.size() >= 2:
+			var last_s: Dictionary = active[active.size() - 1]
+			var need_fac: String = "security" if int(val["security"]) == 0 else "fugitives"
+			last_s["character_id"] = _pick_character_for_faction(need_fac, used)
+			last_s["picked"] = true
+		slots_changed.emit()
+
+	var ok_local: bool = bool(get_team_validation()["can_start"])
+	if ok_local:
+		randomize_match_colors()
+	return ok_local
+
+
+func _force_resolve_balance_and_uniques() -> void:
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = active.size() / 2
+	var fug_count: int = 0
+	var sec_count: int = 0
+	var used_ids: Array[String] = []
+
+	for s in active:
+		if String(s["device_type"]) == "empty":
+			continue
+		var cid: String = String(s["character_id"])
+		var fac: String = String(get_character(cid)["faction"])
+		var dup: bool = (cid in used_ids)
+		var overflow: bool = (fac == "fugitives" and fug_count >= half) or (fac == "security" and sec_count >= half)
+		if dup or overflow or not bool(s.get("picked", false)):
+			var target_fac: String = "fugitives" if fug_count < half else "security"
+			cid = _pick_character_for_faction(target_fac, used_ids)
+			s["character_id"] = cid
+			s["picked"] = true
+			fac = target_fac
+		used_ids.append(cid)
+		if fac == "fugitives":
+			fug_count += 1
+		else:
+			sec_count += 1
+	slots_changed.emit()
+
+
+func fill_empty_slots_with_ai() -> int:
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = active.size() / 2
+	var fug_count: int = 0
+	var sec_count: int = 0
+	var used_ids: Array[String] = []
+
+	for s in active:
+		if String(s["device_type"]) != "empty" and bool(s.get("picked", false)):
+			var cid: String = String(s["character_id"])
+			used_ids.append(cid)
+			var c: Dictionary = get_character(cid)
+			if String(c["faction"]) == "fugitives":
+				fug_count += 1
+			else:
+				sec_count += 1
+
+	var filled: int = 0
+	for s in active:
+		if String(s["device_type"]) != "empty":
+			continue
+		s["device_type"] = "ai"
+		s["joypad_id"] = -1
+		var target_faction: String = "fugitives" if fug_count < half else "security"
+		if fug_count >= half and sec_count < half:
+			target_faction = "security"
+		elif sec_count >= half and fug_count < half:
+			target_faction = "fugitives"
+		elif sec_count < fug_count:
+			target_faction = "security"
+		var pick_id: String = _pick_character_for_faction(target_faction, used_ids)
+		s["character_id"] = pick_id
+		s["picked"] = true
+		used_ids.append(pick_id)
+		if target_faction == "fugitives":
+			fug_count += 1
+		else:
+			sec_count += 1
+		filled += 1
+
+	if filled > 0:
+		slots_changed.emit()
+	return filled
+
+
+func auto_balance_ai_slots(emit_signal: bool = true) -> void:
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = active.size() / 2
+	var fug_count: int = 0
+	var sec_count: int = 0
+	var used_ids: Array[String] = []
+
+	# Primero contabilizar todos los jugadores humanos (nunca cambiamos su bando)
+	for s in active:
+		var dt: String = String(s["device_type"])
+		if dt == "keyboard" or dt == "joypad":
+			var cid: String = String(s["character_id"])
+			used_ids.append(cid)
+			var c: Dictionary = get_character(cid)
+			if String(c["faction"]) == "fugitives":
+				fug_count += 1
+			else:
+				sec_count += 1
+
+	# En modo VS IA, respetar al rival elegido en slot 1 si pertenece al bando opuesto a P1
+	var keep_slot1: bool = false
+	if game_mode == "vs_ai" and active.size() >= 2 and String(active[1]["device_type"]) == "ai":
+		var p1_fac: String = String(get_character(String(active[0]["character_id"]))["faction"])
+		var r1_id: String = String(active[1]["character_id"])
+		var r1_fac: String = String(get_character(r1_id)["faction"])
+		if r1_fac != p1_fac:
+			keep_slot1 = true
+			used_ids.append(r1_id)
+			if r1_fac == "fugitives":
+				fug_count += 1
+			else:
+				sec_count += 1
+
+	# Asignar los bots IA restantes para igualar Fugitivos == Seguridad == half
+	for i in range(active.size()):
+		var s: Dictionary = active[i]
+		if String(s["device_type"]) != "ai":
+			continue
+		if i == 1 and keep_slot1:
+			continue
+		var target_faction: String = "fugitives" if fug_count < half else "security"
+		if fug_count >= half:
+			target_faction = "security"
+		elif sec_count >= half:
+			target_faction = "fugitives"
+		elif sec_count < fug_count:
+			target_faction = "security"
+		var pick_id: String = _pick_character_for_faction(target_faction, used_ids)
+		s["character_id"] = pick_id
+		used_ids.append(pick_id)
+		if target_faction == "fugitives":
+			fug_count += 1
+		else:
+			sec_count += 1
+
+	if emit_signal:
+		slots_changed.emit()
+
+
+func _pick_character_for_faction(faction: String, used_ids: Array[String]) -> String:
+	var fallback: String = ""
+	for c in CHARACTERS:
+		if String(c["faction"]) == faction:
+			var cid: String = String(c["id"])
+			if fallback == "":
+				fallback = cid
+			if not (cid in used_ids):
+				return cid
+	return fallback if fallback != "" else String(CHARACTERS[0]["id"])
+
+
+func auto_assign_connected_devices(emit_banner: bool = true) -> void:
+	var pads: Array[int] = Input.get_connected_joypads()
+	var active_count: int = mini(match_slot_count, slots.size())
+
+	# 1. Liberar mandos desconectados en todos los slots
+	for i in range(slots.size()):
+		if String(slots[i]["device_type"]) == "joypad" and not (int(slots[i]["joypad_id"]) in pads):
+			slots[i]["device_type"] = "ai" if (game_mode == "vs_ai" or in_match) else "empty"
+			slots[i]["joypad_id"] = -1
+			if not in_match and game_mode == "local":
+				slots[i]["picked"] = false
+
+	if game_mode == "vs_ai":
+		# En VS IA, P1 usa mando si hay alguno conectado; si no, vuelve al teclado
+		if not pads.is_empty():
+			if String(slots[0]["device_type"]) != "joypad" or not (int(slots[0]["joypad_id"]) in pads):
+				slots[0]["device_type"] = "joypad"
+				slots[0]["joypad_id"] = pads[0]
+		else:
+			slots[0]["device_type"] = "keyboard"
+			slots[0]["joypad_id"] = -1
+		for i in range(1, slots.size()):
+			slots[i]["device_type"] = "ai"
+			slots[i]["joypad_id"] = -1
+			slots[i]["picked"] = true
+	else:
+		# En Multijugador Local:
+		# - Limpiar dispositivos humanos que quedaron en slots fuera del formato actual (ej. al bajar de 2v2 a 1v1)
+		for i in range(active_count, slots.size()):
+			if String(slots[i]["device_type"]) != "empty":
+				slots[i]["device_type"] = "empty"
+				slots[i]["joypad_id"] = -1
+				slots[i]["picked"] = false
+
+		# - Si hay MENOS mandos que los huecos activos (ej. 0 o 1 en 1v1, 0..3 en 2v2, 0..5 en 3v3):
+		#   el teclado tiene 1 hueco + cada mando conectado ocupa otro hueco.
+		# - Si hay IGUAL O MÁS mandos que los huecos activos (ej. 2 en 1v1, 4 en 2v2, 6 en 3v3):
+		#   los mandos reemplazan al teclado y TODOS los huecos se juegan con mando.
+		if pads.size() < active_count:
+			if _find_active_slot_of_type("keyboard", active_count) == -1:
+				var kb_idx: int = _find_active_slot_of_type("empty", active_count)
+				if kb_idx == -1:
+					kb_idx = _find_active_slot_of_type("ai", active_count)
+				if kb_idx != -1:
+					slots[kb_idx]["device_type"] = "keyboard"
+					slots[kb_idx]["joypad_id"] = -1
+
+		for pad_id in pads:
+			if _find_active_slot_with_joypad(pad_id, active_count) != -1:
+				continue
+			var target_idx: int = _find_active_slot_of_type("empty", active_count)
+			if target_idx == -1:
+				target_idx = _find_active_slot_of_type("ai", active_count)
+			if target_idx == -1 and pads.size() >= active_count:
+				# Reemplaza al teclado cuando ya alcanzan los mandos para todos los jugadores
+				target_idx = _find_active_slot_of_type("keyboard", active_count)
+			if target_idx != -1:
+				slots[target_idx]["device_type"] = "joypad"
+				slots[target_idx]["joypad_id"] = pad_id
+
+	slots_changed.emit()
+	if emit_banner:
+		devices_changed.emit("")
+
+
+func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
+	var active_count: int = mini(match_slot_count, slots.size())
+
+	if connected:
+		if game_mode == "vs_ai":
+			if String(slots[0]["device_type"]) != "joypad":
+				slots[0]["device_type"] = "joypad"
+				slots[0]["joypad_id"] = device_id
+			slots_changed.emit()
+			devices_changed.emit("")
+			return
+
+		# Modo Local en caliente:
+		if _find_active_slot_with_joypad(device_id, active_count) != -1:
+			slots_changed.emit()
+			return
+		var target_idx: int = _find_active_slot_of_type("empty", active_count)
+		if target_idx == -1:
+			target_idx = _find_active_slot_of_type("ai", active_count)
+		if target_idx == -1:
+			target_idx = _find_active_slot_of_type("keyboard", active_count)
+
+		if target_idx != -1:
+			slots[target_idx]["device_type"] = "joypad"
+			slots[target_idx]["joypad_id"] = device_id
+		slots_changed.emit()
+		devices_changed.emit("")
+	else:
+		Input.stop_joy_vibration(device_id)
+		var old_idx := _find_slot_with_joypad(device_id)
+		if old_idx != -1:
+			var spare_pad: int = _find_unassigned_connected_joypad(active_count, device_id)
+			if spare_pad != -1 and (game_mode == "local" or old_idx == 0):
+				slots[old_idx]["device_type"] = "joypad"
+				slots[old_idx]["joypad_id"] = spare_pad
+				slots_changed.emit()
+				devices_changed.emit("")
+				return
+
+			if game_mode == "vs_ai" and old_idx == 0:
+				slots[0]["device_type"] = "keyboard"
+				slots[0]["joypad_id"] = -1
+				slots_changed.emit()
+				devices_changed.emit("")
+				return
+
+			if game_mode == "local" and old_idx < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
+				slots[old_idx]["device_type"] = "keyboard"
+				slots[old_idx]["joypad_id"] = -1
+				slots_changed.emit()
+				devices_changed.emit("")
+				return
+
+			var fallback_type: String = "ai" if (game_mode == "vs_ai" or in_match) else "empty"
+			slots[old_idx]["device_type"] = fallback_type
+			slots[old_idx]["joypad_id"] = -1
+			if fallback_type == "empty":
+				slots[old_idx]["picked"] = false
+		slots_changed.emit()
+		devices_changed.emit("")
+
+
+func _find_slot_with_joypad(pad_id: int) -> int:
+	for i in range(slots.size()):
+		if String(slots[i]["device_type"]) == "joypad" and int(slots[i]["joypad_id"]) == pad_id:
+			return i
+	return -1
+
+
+func _find_active_slot_with_joypad(pad_id: int, active_count: int) -> int:
+	for i in range(mini(active_count, slots.size())):
+		if String(slots[i]["device_type"]) == "joypad" and int(slots[i]["joypad_id"]) == pad_id:
+			return i
+	return -1
+
+
+func _find_active_slot_of_type(target_type: String, active_count: int) -> int:
+	for i in range(mini(active_count, slots.size())):
+		if String(slots[i]["device_type"]) == target_type:
+			return i
+	return -1
+
+
+func _find_unassigned_connected_joypad(active_count: int, exclude_id: int = -1) -> int:
+	for pid in Input.get_connected_joypads():
+		if pid == exclude_id:
+			continue
+		if _find_active_slot_with_joypad(pid, active_count) == -1:
+			return pid
+	return -1
+
+
+func _find_first_slot_of_type(target_type: String) -> int:
+	for i in range(match_slot_count):
+		if String(slots[i]["device_type"]) == target_type:
+			return i
+	for i in range(slots.size()):
+		if String(slots[i]["device_type"]) == target_type:
+			return i
+	return -1
+
+
+func cycle_slot_device(slot_idx: int, allow_ai: bool = true, allow_empty: bool = false) -> void:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+
+	var cur_type := String(slots[slot_idx]["device_type"])
+	var cur_id := int(slots[slot_idx]["joypad_id"])
+
+	# Si el hueco está VACÍO y se permite IA, primero activarlo como Bot IA balanceado sin quitar el teclado a P1
+	if cur_type == "empty" and allow_ai:
+		var val: Dictionary = get_team_validation()
+		var half: int = int(val["per_team"])
+		var target_fac: String = "security" if (int(val["security"]) < int(val["fugitives"]) or int(val["fugitives"]) >= half) else "fugitives"
+		var used: Array[String] = []
+		for s in get_active_slots():
+			if String(s["device_type"]) != "empty":
+				used.append(String(s["character_id"]))
+		slots[slot_idx]["device_type"] = "ai"
+		slots[slot_idx]["joypad_id"] = -1
+		slots[slot_idx]["character_id"] = _pick_character_for_faction(target_fac, used)
+		slots[slot_idx]["picked"] = true
+		slots_changed.emit()
+		return
+
+	var options: Array[Dictionary] = [{"type": "keyboard", "id": -1}]
+	for pad_id in Input.get_connected_joypads():
+		options.append({"type": "joypad", "id": pad_id})
+	if allow_ai:
+		options.append({"type": "ai", "id": -1})
+	if allow_empty and slot_idx > 0:
+		options.append({"type": "empty", "id": -1})
+
+	var cur_idx := 0
+	for i in range(options.size()):
+		if String(options[i]["type"]) == cur_type and int(options[i]["id"]) == cur_id:
+			cur_idx = i
+			break
+
+	var next_opt: Dictionary = options[(cur_idx + 1) % options.size()]
+	var next_type := String(next_opt["type"])
+	var next_id := int(next_opt["id"])
+
+	if next_type != "ai" and next_type != "empty":
+		for i in range(slots.size()):
+			if i != slot_idx and String(slots[i]["device_type"]) == next_type and int(slots[i]["joypad_id"]) == next_id:
+				slots[i]["device_type"] = "ai" if (i == 0 and cur_type == "empty") else cur_type
+				slots[i]["joypad_id"] = cur_id
+				break
+
+	slots[slot_idx]["device_type"] = next_type
+	slots[slot_idx]["joypad_id"] = next_id
+	slots[slot_idx]["picked"] = (next_type == "ai")
+	slots_changed.emit()
+
+
+func pick_random_arena(exclude_current: bool = false) -> Dictionary:
+	var pool: Array[Dictionary] = []
+	for a in ARENAS:
+		if exclude_current and ARENAS.size() > 1 and String(a["id"]) == selected_arena_id:
+			continue
+		pool.append(a)
+	if pool.is_empty():
+		pool.append(ARENAS[0])
+	var chosen: Dictionary = pool[randi() % pool.size()]
+	selected_arena_id = String(chosen["id"])
+	return chosen
+
+
+func get_slot_device_label(slot_data: Dictionary) -> String:
+	var dt := String(slot_data["device_type"])
+	if dt == "keyboard":
+		return "TECLADO"
+	elif dt == "joypad":
+		var pid := int(slot_data["joypad_id"])
+		return "MANDO %d (%s)" % [pid + 1, get_short_joy_name(pid)]
+	elif dt == "empty":
+		return "VACÍO (Esperando)"
+	return "CPU (IA)"
+
+
+func get_short_joy_name(device_id: int) -> String:
+	var raw := Input.get_joy_name(device_id).strip_edges()
+	var low := raw.to_lower()
+	if "xbox" in low or "xinput" in low or "microsoft" in low:
+		return "Xbox"
+	if "ps5" in low or "dualsense" in low:
+		return "PS5"
+	if "ps4" in low or "dualshock" in low or "sony" in low or "playstation" in low:
+		return "PlayStation"
+	if "nintendo" in low or "switch" in low or "pro controller" in low:
+		return "Switch"
+	if raw.is_empty():
+		return "Gamepad"
+	return raw.substr(0, mini(raw.length(), 12))
+
+
+func get_connected_devices_summary() -> String:
+	var parts: Array[String] = ["Teclado"]
+	for pid in Input.get_connected_joypads():
+		parts.append("Mando %d (%s)" % [pid + 1, get_short_joy_name(pid)])
+	return " | ".join(parts)
+
+
+# =============================================================================
+# CONSULTAS DE ENTRADA AISLADAS POR DISPOSITIVO (TECLADO vs CUALQUIER MANDO)
+# =============================================================================
+
+func get_move_x(device_type: String, joypad_id: int) -> float:
+	if device_type == "keyboard":
+		var left := 1.0 if (Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)) else 0.0
+		var right := 1.0 if (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) else 0.0
+		return right - left
+	elif device_type == "joypad" and joypad_id >= 0:
+		var ax := Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_X)
+		if absf(ax) < JOY_DEADZONE:
+			ax = 0.0
+		if Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_LEFT):
+			ax = -1.0
+		elif Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_RIGHT):
+			ax = 1.0
+		return clampf(ax, -1.0, 1.0)
+	return 0.0
+
+
+func is_holding_down(device_type: String, joypad_id: int) -> bool:
+	if device_type == "keyboard":
+		return Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
+	elif device_type == "joypad" and joypad_id >= 0:
+		return Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_Y) > 0.62 \
+			or Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_DOWN)
+	return false
+
+
+func is_holding_jump(device_type: String, joypad_id: int) -> bool:
+	if device_type == "keyboard":
+		return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
+	elif device_type == "joypad" and joypad_id >= 0:
+		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A)
+	return false
+
+
+func is_holding_block(device_type: String, joypad_id: int) -> bool:
+	if device_type == "keyboard":
+		return Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_U) or Input.is_physical_key_pressed(KEY_CTRL)
+	elif device_type == "joypad" and joypad_id >= 0:
+		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_LEFT_SHOULDER) \
+			or Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_LEFT) > TRIGGER_THRESHOLD
+	return false
+
+
+func is_holding_heavy(device_type: String, joypad_id: int) -> bool:
+	if device_type == "keyboard":
+		return Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	elif device_type == "joypad" and joypad_id >= 0:
+		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)
+	return false
+
+
+func is_holding_dash_trigger(device_type: String, joypad_id: int) -> bool:
+	if device_type == "joypad" and joypad_id >= 0:
+		return Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER_THRESHOLD
+	return false
+
+
+func get_event_action(event: InputEvent, device_type: String, joypad_id: int) -> String:
+	if event.is_echo():
+		return ""
+
+	if device_type == "keyboard":
+		if event is InputEventKey and event.pressed:
+			match event.physical_keycode:
+				KEY_W, KEY_SPACE, KEY_UP:
+					return "jump"
+				KEY_J, KEY_Z:
+					return "attack_basic"
+				KEY_I, KEY_V:
+					return "attack_kick"
+				KEY_K, KEY_X:
+					return "attack_heavy"
+				KEY_SHIFT, KEY_L:
+					return "dash"
+				KEY_S, KEY_DOWN:
+					return "move_down"
+				KEY_TAB:
+					return "ping"
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				return "attack_basic"
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				return "attack_heavy"
+		return ""
+
+	if device_type == "joypad" and joypad_id >= 0:
+		if event is InputEventJoypadButton and event.device == joypad_id and event.pressed:
+			match event.button_index:
+				JOY_BUTTON_A:
+					return "jump"
+				JOY_BUTTON_X:
+					return "attack_basic"
+				JOY_BUTTON_Y:
+					return "attack_kick"
+				JOY_BUTTON_B:
+					return "attack_heavy"
+				JOY_BUTTON_RIGHT_SHOULDER:
+					return "dash"
+				JOY_BUTTON_DPAD_DOWN:
+					return "move_down"
+				JOY_BUTTON_LEFT_STICK:
+					return "ping"
+	return ""
+
+
+# =============================================================================
+# VIBRACIÓN HÁPTICA DE MANDOS (SOLO EN PARTIDA Y AL SELECCIONAR PERSONAJE)
+# =============================================================================
+
+func vibrate_joypad(device_type: String, joypad_id: int, weak: float, strong: float, duration: float) -> void:
+	if vibration_intensity <= 0.001:
+		return
+	if device_type != "joypad" or joypad_id < 0:
+		return
+	if not (joypad_id in Input.get_connected_joypads()):
+		return
+	var w_mag: float = clampf(weak * vibration_intensity, 0.0, 1.0)
+	var s_mag: float = clampf(strong * vibration_intensity, 0.0, 1.0)
+	Input.start_joy_vibration(joypad_id, w_mag, s_mag, maxf(duration, 0.02))
+
+
+func adjust_vibration_intensity(delta_step: float) -> String:
+	vibration_intensity = clampf(snappedf(vibration_intensity + delta_step, VIBRATION_STEP), 0.0, 1.0)
+	if vibration_intensity <= 0.001:
+		stop_all_joy_vibrations()
+	if is_instance_valid(EventManager):
+		EventManager.emit_settings_changed("vibration_intensity", vibration_intensity)
+	return get_vibration_label()
+
+
+func cycle_vibration_intensity() -> String:
+	if vibration_intensity <= 0.01:
+		vibration_intensity = 1.0
+	else:
+		vibration_intensity = clampf(snappedf(vibration_intensity - VIBRATION_STEP, VIBRATION_STEP), 0.0, 1.0)
+		if vibration_intensity <= 0.001:
+			stop_all_joy_vibrations()
+	if is_instance_valid(EventManager):
+		EventManager.emit_settings_changed("vibration_intensity", vibration_intensity)
+	return get_vibration_label()
+
+
+func get_vibration_label() -> String:
+	if vibration_intensity <= 0.01:
+		return "VIBRACIÓN: APAGADA"
+	return "VIBRACIÓN: %d%%" % int(roundf(vibration_intensity * 100.0))
+
+
+func vibrate_slot(slot_idx: int, weak: float, strong: float, duration: float) -> void:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+	var s: Dictionary = slots[slot_idx]
+	vibrate_joypad(String(s["device_type"]), int(s["joypad_id"]), weak, strong, duration)
+
+
+func vibrate_all_active_joypads(weak: float, strong: float, duration: float) -> void:
+	for s in get_active_slots():
+		vibrate_joypad(String(s["device_type"]), int(s["joypad_id"]), weak, strong, duration)
+
+
+func stop_all_joy_vibrations() -> void:
+	for pid in Input.get_connected_joypads():
+		Input.stop_joy_vibration(pid)
+
+
+func get_faction_color(faction: String) -> Color:
+	return TEAM_COLOR_RED if faction == "security" else TEAM_COLOR_BLUE
+
+
+func get_slot_color(slot_idx: int) -> Color:
+	if slot_idx >= 0 and slot_idx < slots.size():
+		var cid: String = String(slots[slot_idx].get("character_id", ""))
+		if not cid.is_empty():
+			var cfg: Dictionary = get_character(cid)
+			return get_faction_color(String(cfg.get("faction", "fugitives")))
+	return TEAM_COLOR_RED if (slot_idx % 2 == 1) else TEAM_COLOR_BLUE
+
+
+func get_fighter_sprite_tint(_slot_idx: int) -> Color:
+	return Color.WHITE
+
+
+func get_player_color(slot_idx: int, device_type: String = "keyboard") -> Color:
+	if device_type == "empty":
+		return Color(0.56, 0.64, 0.74, 1.0)
+	return get_slot_color(slot_idx)
+
+
+# =============================================================================
+# CONSULTAS DE CATÁLOGO
+# =============================================================================
+
+func get_character(char_id: String) -> Dictionary:
+	for c in CHARACTERS:
+		if String(c["id"]) == char_id:
+			return c
+	return CHARACTERS[0]
+
+
+func get_arena(arena_id: String) -> Dictionary:
+	for a in ARENAS:
+		if String(a["id"]) == arena_id:
+			return a
+	return ARENAS[0]
+
+
+func get_selected_arena() -> Dictionary:
+	return get_arena(selected_arena_id)
