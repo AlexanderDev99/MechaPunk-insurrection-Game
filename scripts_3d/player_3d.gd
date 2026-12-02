@@ -599,7 +599,7 @@ func _process_ai_control(delta: float) -> void:
 		if absf(desired_dir) > 0.05:
 			if current_attack == AttackKind.NONE:
 				_update_facing(int(sign(desired_dir)))
-			var accel := ground_accel * 0.85 if is_on_floor() else air_accel * 0.80
+			var accel := ground_accel * 0.90 if is_on_floor() else air_accel * 0.85
 			velocity.x = move_toward(velocity.x, desired_dir * effective_speed * speed_mult, accel * delta)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, (ground_friction if is_on_floor() else air_drag) * delta)

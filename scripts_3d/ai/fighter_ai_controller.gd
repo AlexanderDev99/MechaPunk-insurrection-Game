@@ -173,7 +173,7 @@ func _try_ai_dash(dir_x: float) -> bool:
 		return false
 	if bool(fighter.get("is_charging_heavy")) or int(fighter.get("current_attack")) != 0:
 		return false
-	_ai_dash_decision_cd = 2.4
+	_ai_dash_decision_cd = 1.8
 	fighter.call("_start_dash", signf(dir_x))
 	return true
 
@@ -198,7 +198,7 @@ func act(delta: float) -> float:
 		AIState.SEEK_KEYCARD:
 			var kdx: float = perception.keycard_pos.x - fighter.global_position.x
 			var kdy: float = absf(perception.keycard_pos.y - fighter.global_position.y)
-			if absf(kdx) > 5.5 and kdy < 1.3:
+			if absf(kdx) > 4.6 and kdy < 1.4:
 				_try_ai_dash(kdx)
 			return _navigate_toward(perception.keycard_pos)
 
@@ -226,22 +226,25 @@ func act(delta: float) -> float:
 			var dir_face: int = int(sign(pdx)) if absf(pdx) > 0.05 else int(fighter.get("facing_dir"))
 			fighter.call("_update_facing", dir_face)
 
-			if absf(pdx) < 2.15 and absf(pdy) < 1.05 and float(fighter.get("ai_attack_cd")) <= 0.0:
-				fighter.set("ai_attack_cd", randf_range(0.58, 0.96))
+			if absf(pdx) < 2.25 and absf(pdy) < 1.10 and float(fighter.get("ai_attack_cd")) <= 0.0:
+				fighter.set("ai_attack_cd", randf_range(0.45, 0.76))
 				var target_has_card: bool = bool(perception.visible_enemy.get("has_keycard"))
-				if target_has_card and absf(pdx) < 1.35 and randf() < 0.50 and fighter.is_on_floor():
+				var target_pct: float = float(perception.visible_enemy.get("instability"))
+				var want_heavy: bool = (target_has_card and absf(pdx) < 1.40 and randf() < 0.62) \
+					or (target_pct >= 105.0 and absf(pdx) < 1.45 and randf() < 0.24)
+				if want_heavy and fighter.is_on_floor():
 					fighter.set("is_charging_heavy", true)
 					fighter.set("charge_time", 0.0)
-					fighter.set("ai_charge_goal", randf_range(0.32, 0.52))
+					fighter.set("ai_charge_goal", randf_range(0.30, 0.48))
 					var sp := fighter.get("sprite") as AnimatedSprite3D
 					if is_instance_valid(sp):
 						sp.play("attack_heavy")
 						sp.pause()
 						sp.frame = 2
-				elif absf(pdx) >= 1.15:
+				elif absf(pdx) >= 1.12:
 					fighter.call("_start_attack", 2, not fighter.is_on_floor()) # AttackKind.KICK = 2
 				else:
-					fighter.set("queued_kick_followup", randf() < 0.60)
+					fighter.set("queued_kick_followup", randf() < 0.72)
 					fighter.call("_start_attack", 1, not fighter.is_on_floor()) # AttackKind.JAB = 1
 				return 0.0
 			return _navigate_toward(perception.visible_enemy.global_position)
@@ -250,7 +253,7 @@ func act(delta: float) -> float:
 			if perception.visible_enemy != null:
 				var edx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
 				var edy: float = absf(perception.visible_enemy.global_position.y - fighter.global_position.y)
-				if absf(edx) > 6.2 and edy < 1.3:
+				if absf(edx) > 4.8 and edy < 1.4:
 					_try_ai_dash(edx)
 				return _navigate_toward(perception.visible_enemy.global_position)
 			if perception.has_heard_stimulus:

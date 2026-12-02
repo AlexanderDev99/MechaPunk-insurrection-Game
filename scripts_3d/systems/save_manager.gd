@@ -28,6 +28,7 @@ func _init_defaults() -> void:
 		"sfx_volume": 1.0,
 		"vibration_intensity": 1.0,
 		"fullscreen": true,
+		"show_fps_counter": false,
 		"round_duration_sec": 180.0,
 		"match_format": "1v1",
 		"selected_arena_id": "fundicion",
@@ -73,6 +74,7 @@ func _capture_live_settings() -> void:
 	if is_instance_valid(GameConfig):
 		settings["vibration_intensity"] = GameConfig.vibration_intensity
 		settings["fullscreen"] = GameConfig.is_fullscreen()
+		settings["show_fps_counter"] = GameConfig.show_fps_counter
 		settings["round_duration_sec"] = GameConfig.round_duration_sec
 		settings["match_format"] = "2v2" if GameConfig.match_slot_count >= 4 else "1v1"
 		settings["selected_arena_id"] = GameConfig.selected_arena_id
@@ -88,6 +90,7 @@ func _apply_loaded_settings() -> void:
 			AudioManager.call("_apply_bus_volumes")
 	if is_instance_valid(GameConfig):
 		GameConfig.vibration_intensity = clampf(float(settings.get("vibration_intensity", 1.0)), 0.0, 1.0)
+		GameConfig.set_fps_counter(bool(settings.get("show_fps_counter", false)), false)
 		var saved_dur: float = float(settings.get("round_duration_sec", 180.0))
 		if saved_dur >= 30.0 and saved_dur <= 600.0:
 			GameConfig.round_duration_sec = saved_dur

@@ -75,7 +75,11 @@ var _pause_music_btn: Button = null
 var _pause_sfx_btn: Button = null
 var _pause_vib_btn: Button = null
 var _pause_screen_btn: Button = null
+var _pause_fps_btn: Button = null
 var _victory_rematch_btn: Button = null
+var _fps_panel: PanelContainer = null
+var _fps_label: Label = null
+var _fps_update_accum: float = 0.0
 var _is_paused: bool = false
 var _ai_bots_active: bool = true
 var _overtime_music_started: bool = false
@@ -151,15 +155,96 @@ func _ready() -> void:
 
 	controls_panel.visible = false
 	help_pill.visible = true
-	help_pill.text = "[ESC/Start] Pausa | [H] Controles | [Tab/L3] Ubicar | [T] 00:10"
+	help_pill.text = "[ESC/Start] Pausa | [H] Controles | [F3] FPS | [Tab/L3] Ubicar | [T] 00:10"
 	_update_controls_help_text()
 
 	_setup_final_alert_system()
 	_setup_arena_ambient_fx()
 	_setup_alpha_systems()
+	_setup_fps_counter_hud()
 	_setup_player_trackers()
 	_build_pause_and_victory_buttons()
 	_start_new_round()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(GameConfig) and GameConfig.fps_counter_changed.is_connected(_on_fps_counter_changed):
+		GameConfig.fps_counter_changed.disconnect(_on_fps_counter_changed)
+
+
+func _setup_fps_counter_hud() -> void:
+	var hud := get_node_or_null("HUD") as CanvasLayer
+	if not hud:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "FpsCounterOverlay"
+	panel.z_index = 55
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.offset_left = -168.0
+	panel.offset_top = 12.0
+	panel.offset_right = -14.0
+	panel.offset_bottom = 44.0
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.04, 0.14, 0.84)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color(0.0, 0.90, 1.0, 0.92)
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var lbl := Label.new()
+	lbl.name = "FpsLabel"
+	lbl.text = "FPS: 60"
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(lbl)
+
+	hud.add_child(panel)
+	_fps_panel = panel
+	_fps_label = lbl
+	_fps_panel.visible = GameConfig.show_fps_counter
+	if not GameConfig.fps_counter_changed.is_connected(_on_fps_counter_changed):
+		GameConfig.fps_counter_changed.connect(_on_fps_counter_changed)
+
+
+func _on_fps_counter_changed(enabled: bool) -> void:
+	if is_instance_valid(_fps_panel):
+		_fps_panel.visible = enabled
+	if is_instance_valid(_pause_fps_btn):
+		_pause_fps_btn.text = GameConfig.get_fps_counter_label()
+
+
+func _update_fps_counter(delta: float) -> void:
+	if not is_instance_valid(_fps_panel) or not _fps_panel.visible or not is_instance_valid(_fps_label):
+		return
+	_fps_update_accum += delta
+	if _fps_update_accum < 0.20:
+		return
+	_fps_update_accum = 0.0
+	var fps: int = int(roundf(Engine.get_frames_per_second()))
+	var frame_ms: float = (1000.0 / float(maxi(fps, 1)))
+	_fps_label.text = "%d FPS  (%.1f ms)" % [fps, frame_ms]
+	if fps >= 55:
+		_fps_label.add_theme_color_override("font_color", Color(0.18, 0.96, 0.62, 1.0))
+	elif fps >= 35:
+		_fps_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.20, 1.0))
+	else:
+		_fps_label.add_theme_color_override("font_color", Color(1.0, 0.28, 0.36, 1.0))
 
 
 func _setup_alpha_systems() -> void:
@@ -268,7 +353,7 @@ func _update_controls_help_text() -> void:
 		lbl.text = "MECHAPUNK INSURRECTION — CONTROLES (TECLADO Y CUALQUIER MANDO)\n" \
 			+ "TECLADO: [A/D] Mover | [W/Espacio] Salto/Doble Salto | [S] Bajar\n" \
 			+ "         [Shift/L] Slide Dash | [C/Ctrl] Escudo | [J/Clic Izq] Lead Jab\n" \
-			+ "         [I/V] Flying Kick | [K/Clic Der] Cross Punch | [Tab] Ubicar\n" \
+			+ "         [I/E] Flying Kick | [K/Clic Der] Cross Punch | [Tab] Ubicar\n" \
 			+ "MANDO (Xbox / PlayStation / Switch):\n" \
 			+ "         [Stick Izq / D-Pad] Mover | [A / X] Salto y Doble Salto\n" \
 			+ "         [X] Lead Jab | [Y] Flying Kick | [B] Cross Punch\n" \
@@ -349,9 +434,9 @@ func _build_pause_and_victory_buttons() -> void:
 	panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = -245
-	panel.offset_top = -270
+	panel.offset_top = -315
 	panel.offset_right = 245
-	panel.offset_bottom = 270
+	panel.offset_bottom = 315
 	var sb := StyleBoxTexture.new()
 	sb.texture = TEX_PANEL_CYAN
 	sb.texture_margin_left = 24
@@ -465,6 +550,15 @@ func _build_pause_and_victory_buttons() -> void:
 		if is_instance_valid(_pause_screen_btn):
 			_pause_screen_btn.text = GameConfig.get_display_mode_label()
 	)
+
+	var b_fps := Button.new()
+	b_fps.text = GameConfig.get_fps_counter_label()
+	b_fps.pressed.connect(func() -> void:
+		b_fps.text = GameConfig.toggle_fps_counter()
+	)
+	_style_overlay_btn(b_fps, false)
+	_pause_fps_btn = b_fps
+	vb.add_child(b_fps)
 
 	var b_save := Button.new()
 	b_save.text = "GUARDAR PROGRESO [SAVE]"
@@ -704,6 +798,7 @@ func _begin_keycard_spawn(duration: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_fps_counter(delta)
 	if _is_paused:
 		return
 

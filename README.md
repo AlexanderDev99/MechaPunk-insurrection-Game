@@ -44,4 +44,4 @@
 1. Abrir **Godot Engine 4.7**.
 2. Importar el archivo `project.godot` de este repositorio.
 3. Pulsar **F5** para iniciar desde `scenes_3d/menus/main_menu.tscn`.
-4. Controles base: `A/D` mover, `W/Espacio` salto, `S` bajar plataforma, `J` *Lead Jab*, `I` *Flying Kick*, `K` *Cross Punch* (mantener para cargar), `Shift/L` *Slide Dash*, `C/Ctrl` Escudo, `Tab` ubicar personaje, `H` ayuda, `Esc` pausa, `F11` pantalla completa. También soporta mandos Xbox, PlayStation y Switch con detección *hot-plug*.
+4. Controles base: `A/D` mover, `W/Espacio` salto, `S` bajar plataforma, `J` *Lead Jab*, `I/E` *Flying Kick*, `K` *Cross Punch* (mantener para cargar), `Shift/L` *Slide Dash*, `C/Ctrl` Escudo, `Tab` ubicar personaje, `F3` contador de FPS, `H` ayuda, `Esc` pausa, `F11` pantalla completa. También soporta mandos Xbox, PlayStation y Switch con detección *hot-plug*.
