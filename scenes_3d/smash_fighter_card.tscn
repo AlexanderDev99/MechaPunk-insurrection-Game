@@ -1,0 +1,195 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/smash_fighter_card.gd" id="1_card_script"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_01/idle/frame_000.png" id="2_portrait"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_carrier_glow"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.9, 0.35, 1)
+shadow_color = Color(1, 0.85, 0.25, 0.45)
+shadow_size = 4
+
+[node name="SmashFighterCard" type="Control"]
+custom_minimum_size = Vector2(265, 110)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 265.0
+offset_bottom = 110.0
+mouse_filter = 2
+script = ExtResource("1_card_script")
+
+[node name="CardRoot" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ShadowBg" type="Polygon2D" parent="CardRoot"]
+position = Vector2(4, 5)
+color = Color(0, 0, 0, 0.65)
+polygon = PackedVector2Array(14, 4, 262, 4, 248, 88, 2, 88)
+
+[node name="SlashBg" type="Polygon2D" parent="CardRoot"]
+color = Color(0.06, 0.1, 0.14, 0.92)
+polygon = PackedVector2Array(14, 4, 262, 4, 248, 88, 2, 88)
+
+[node name="AccentBar" type="Polygon2D" parent="CardRoot"]
+color = Color(0.18, 0.94, 1, 1)
+polygon = PackedVector2Array(14, 4, 26, 4, 14, 88, 2, 88)
+
+[node name="BottomAccent" type="Polygon2D" parent="CardRoot"]
+color = Color(0.03, 0.04, 0.06, 0.92)
+polygon = PackedVector2Array(8, 65, 252, 65, 248, 88, 2, 88)
+
+[node name="BarsBackdrop" type="ColorRect" parent="CardRoot"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 91.0
+offset_right = 248.0
+offset_bottom = 108.0
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.05, 0.88)
+
+[node name="CarrierGlow" type="Panel" parent="CardRoot"]
+visible = false
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 262.0
+offset_bottom = 90.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_carrier_glow")
+
+[node name="PortraitMask" type="Control" parent="CardRoot"]
+clip_contents = true
+layout_mode = 0
+offset_left = 18.0
+offset_top = 4.0
+offset_right = 92.0
+offset_bottom = 65.0
+mouse_filter = 2
+
+[node name="Portrait" type="TextureRect" parent="CardRoot/PortraitMask"]
+texture_filter = 1
+layout_mode = 0
+offset_left = -16.0
+offset_top = -12.0
+offset_right = 92.0
+offset_bottom = 96.0
+mouse_filter = 2
+texture = ExtResource("2_portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FactionLabel" type="Label" parent="CardRoot"]
+layout_mode = 0
+offset_left = 92.0
+offset_top = 7.0
+offset_right = 246.0
+offset_bottom = 22.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "FUGITIVOS"
+clip_text = true
+
+[node name="NameLabel" type="Label" parent="CardRoot"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 67.0
+offset_right = 244.0
+offset_bottom = 86.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 13
+text = "FUGITIVO-01"
+clip_text = true
+
+[node name="PctBox" type="HBoxContainer" parent="CardRoot"]
+layout_mode = 0
+offset_left = 112.0
+offset_top = 18.0
+offset_right = 250.0
+offset_bottom = 66.0
+mouse_filter = 2
+alignment = 2
+
+[node name="PctDigits" type="Label" parent="CardRoot/PctBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 40
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="PctSymbol" type="Label" parent="CardRoot/PctBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "%"
+vertical_alignment = 2
+
+[node name="BottomStrips" type="VBoxContainer" parent="CardRoot"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 93.0
+offset_right = 244.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="ShieldTrack" type="ColorRect" parent="CardRoot/BottomStrips"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.12, 0.15, 0.2, 1)
+
+[node name="ShieldFill" type="ColorRect" parent="CardRoot/BottomStrips/ShieldTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.94, 1, 1)
+
+[node name="DashTrack" type="ColorRect" parent="CardRoot/BottomStrips"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.12, 0.15, 0.2, 1)
+
+[node name="DashFill" type="ColorRect" parent="CardRoot/BottomStrips/DashTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.25, 0.96, 1, 1)
+
+[node name="MetaLabel" type="Label" parent="CardRoot"]
+layout_mode = 0
+offset_left = 92.0
+offset_top = 48.0
+offset_right = 178.0
+offset_bottom = 64.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "DASH LISTO"
+clip_text = true
