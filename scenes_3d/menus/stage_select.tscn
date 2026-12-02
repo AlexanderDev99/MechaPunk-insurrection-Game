@@ -1,0 +1,316 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/menus/stage_select.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/portada_mechapunk.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_cyan.png" id="3_panel_cyan"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_steel.png" id="4_btn_steel"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_gold.png" id="5_btn_gold"]
+[ext_resource type="Script" path="res://scripts_3d/menus/mechapunk_menu_fx.gd" id="6_fx_script"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_preview"]
+content_margin_left = 22.0
+content_margin_top = 20.0
+content_margin_right = 22.0
+content_margin_bottom = 20.0
+texture = ExtResource("3_panel_cyan")
+texture_margin_left = 26.0
+texture_margin_top = 24.0
+texture_margin_right = 26.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule_cyan"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.055, 0.16, 0.94)
+border_width_left = 5
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.0, 0.94, 1.0, 0.96)
+corner_radius_top_left = 6
+corner_radius_bottom_right = 6
+corner_detail = 1
+skew = Vector2(-0.14, 0)
+shadow_color = Color(0.02, 0.01, 0.05, 0.95)
+shadow_size = 1
+shadow_offset = Vector2(4, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule_mag"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.035, 0.14, 0.94)
+border_width_left = 5
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(1.0, 0.10, 0.42, 0.96)
+corner_radius_top_left = 6
+corner_radius_bottom_right = 6
+corner_detail = 1
+skew = Vector2(-0.14, 0)
+shadow_color = Color(0.02, 0.01, 0.05, 0.95)
+shadow_size = 1
+shadow_offset = Vector2(4, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rule_focus"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.07, 0.28, 0.98)
+border_width_left = 6
+border_width_top = 2
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0, 0.80, 0.06, 1)
+corner_radius_top_left = 6
+corner_radius_bottom_right = 6
+corner_detail = 1
+skew = Vector2(-0.14, 0)
+shadow_color = Color(0.0, 0.94, 1.0, 0.55)
+shadow_size = 2
+shadow_offset = Vector2(4, 4)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rule"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("4_btn_steel")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rule_focus"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("5_btn_gold")
+texture_margin_left = 18.0
+texture_margin_top = 14.0
+texture_margin_right = 18.0
+texture_margin_bottom = 14.0
+
+[node name="StageSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTex" type="TextureRect" parent="."]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(0.32, 0.28, 0.48, 1)
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DarkWash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.032, 0.02, 0.085, 0.84)
+
+[node name="MenuFX" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_fx_script")
+cover_mode = false
+show_hazard_rails = true
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleBox" type="VBoxContainer" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="ModeTag" type="Label" parent="MainMargin/VBox/Header/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "PASO 1 DE 2 // ESCENARIO → LUCHADORES → COMBATE"
+
+[node name="Title" type="Label" parent="MainMargin/VBox/Header/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0, 0.94, 1.0, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "MECHAPUNK INSURRECTION — ESCENARIO"
+clip_text = true
+
+[node name="FormatBtn" type="Button" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_rule_cyan")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rule_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rule_focus")
+text = "FORMATO: 1v1"
+
+[node name="TimeBtn" type="Button" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_rule_mag")
+theme_override_styles/hover = SubResource("StyleBoxFlat_rule_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_rule_focus")
+text = "RELOJ: 03:00"
+
+[node name="Body" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="PreviewPanel" type="PanelContainer" parent="MainMargin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.92
+theme_override_styles/panel = SubResource("StyleBoxTexture_preview")
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/VBox/Body/PreviewPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PreviewBox" type="Control" parent="MainMargin/VBox/Body/PreviewPanel/VBox"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+
+[node name="PreviewImg" type="TextureRect" parent="MainMargin/VBox/Body/PreviewPanel/VBox/PreviewBox"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="RandomMark" type="Label" parent="MainMargin/VBox/Body/PreviewPanel/VBox/PreviewBox"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.80, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 96
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MinimapSlot" type="Control" parent="MainMargin/VBox/Body/PreviewPanel/VBox/PreviewBox"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -102.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="StageTag" type="Label" parent="MainMargin/VBox/Body/PreviewPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.14, 0.46, 1)
+theme_override_font_sizes/font_size = 11
+text = "ESCENARIO ALEATORIO"
+
+[node name="StageName" type="Label" parent="MainMargin/VBox/Body/PreviewPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "ALEATORIO"
+
+[node name="StageDesc" type="Label" parent="MainMargin/VBox/Body/PreviewPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.90, 0.98, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "Elige una arena al azar al comenzar la partida."
+autowrap_mode = 2
+
+[node name="StagesScroll" type="ScrollContainer" parent="MainMargin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.24
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="StagesCol" type="VBoxContainer" parent="MainMargin/VBox/Body/StagesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Footer" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+
+[node name="BackBtn" type="Button" parent="MainMargin/VBox/Footer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxTexture_rule")
+theme_override_styles/hover = SubResource("StyleBoxTexture_rule_focus")
+theme_override_styles/focus = SubResource("StyleBoxTexture_rule_focus")
+text = "← MENÚ PRINCIPAL [B]"
+
+[node name="HintLbl" type="Label" parent="MainMargin/VBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.80, 0.14, 1)
+theme_override_font_sizes/font_size = 11
+text = "[Stick/D-Pad] Elegir  |  [A] Confirmar y pasar a Luchadores  |  [B] Atrás"
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 2

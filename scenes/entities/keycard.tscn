@@ -1,0 +1,91 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/keycard.gd" id="1_keycard_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_card_phys"]
+size = Vector2(18, 12)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 20.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_card_light"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.38, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_card_light"]
+gradient = SubResource("Gradient_card_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[node name="MasterKeycard" type="CharacterBody2D"]
+z_index = 12
+material = SubResource("CanvasItemMaterial_unshaded")
+collision_layer = 16
+collision_mask = 3
+script = ExtResource("1_keycard_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_card_phys")
+
+[node name="PickupArea" type="Area2D" parent="."]
+collision_layer = 16
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea"]
+shape = SubResource("CircleShape2D_pickup")
+
+[node name="CardLight" type="PointLight2D" parent="."]
+color = Color(1, 0.85, 0.25, 1)
+energy = 1.25
+texture = SubResource("GradientTexture2D_card_light")
+texture_scale = 1.1
+
+[node name="VisualRoot" type="Node2D" parent="."]
+use_parent_material = true
+
+[node name="CardOutline" type="ColorRect" parent="VisualRoot"]
+use_parent_material = true
+offset_left = -10.0
+offset_top = -7.0
+offset_right = 10.0
+offset_bottom = 7.0
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="CardBody" type="ColorRect" parent="VisualRoot"]
+use_parent_material = true
+offset_left = -9.0
+offset_top = -6.0
+offset_right = 9.0
+offset_bottom = 6.0
+color = Color(0.98, 0.82, 0.22, 1)
+
+[node name="CardStripe" type="ColorRect" parent="VisualRoot"]
+use_parent_material = true
+offset_left = -9.0
+offset_top = -3.0
+offset_right = 9.0
+offset_bottom = 0.0
+color = Color(0.14, 0.18, 0.24, 1)
+
+[node name="CardChip" type="ColorRect" parent="VisualRoot"]
+use_parent_material = true
+offset_left = -6.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = 4.0
+color = Color(0.2, 0.98, 1, 1)
+
+[node name="CardLed" type="ColorRect" parent="VisualRoot"]
+use_parent_material = true
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 7.0
+offset_bottom = 4.0
+color = Color(1, 1, 1, 1)

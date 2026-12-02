@@ -1,0 +1,351 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/menus/online_menu.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/portada_mechapunk.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_cyan.png" id="3_panel_cyan"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_magenta.png" id="4_panel_mag"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_steel.png" id="5_btn_steel"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_gold.png" id="6_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_dark.png" id="7_panel_dark"]
+[ext_resource type="Script" path="res://scripts_3d/menus/mechapunk_menu_fx.gd" id="8_fx_script"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_cyan"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture = ExtResource("3_panel_cyan")
+texture_margin_left = 26.0
+texture_margin_top = 24.0
+texture_margin_right = 26.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel_mag"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture = ExtResource("4_panel_mag")
+texture_margin_left = 26.0
+texture_margin_top = 24.0
+texture_margin_right = 26.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+texture = ExtResource("5_btn_steel")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_focus"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+texture = ExtResource("6_btn_gold")
+texture_margin_left = 18.0
+texture_margin_top = 14.0
+texture_margin_right = 18.0
+texture_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rooms_list"]
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+texture = ExtResource("7_panel_dark")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+
+[node name="OnlineMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgTex" type="TextureRect" parent="."]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(0.34, 0.28, 0.50, 1)
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DarkWash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.018, 0.082, 0.84)
+
+[node name="MenuFX" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_fx_script")
+cover_mode = false
+show_hazard_rails = true
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.0, 0.94, 1.0, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "MECHAPUNK INSURRECTION — ONLINE"
+clip_text = true
+
+[node name="Badge" type="Label" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "INTERFAZ DE SALAS // FASE 2"
+vertical_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="HostPanel" type="PanelContainer" parent="MainMargin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_panel_cyan")
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/VBox/Columns/HostPanel"]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Tag" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0, 0.94, 1.0, 1)
+theme_override_font_sizes/font_size = 11
+text = "SERVIDOR AUTORITATIVO (HOST)"
+
+[node name="Title" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "CREAR UNA SALA"
+
+[node name="Desc" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.80, 0.88, 0.98, 0.94)
+theme_override_font_sizes/font_size = 11
+text = "Configura una partida y comparte tu IP o código de sala para que otros jugadores se conecten."
+autowrap_mode = 2
+
+[node name="PilotRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox/PilotRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Tu Nombre:"
+
+[node name="Input" type="LineEdit" parent="MainMargin/VBox/Columns/HostPanel/VBox/PilotRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Fugitivo_01"
+placeholder_text = "Nombre"
+
+[node name="RoomRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox/RoomRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Nombre Sala:"
+
+[node name="Input" type="LineEdit" parent="MainMargin/VBox/Columns/HostPanel/VBox/RoomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Insurrección #01"
+placeholder_text = "Nombre sala"
+
+[node name="FormatRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox/FormatRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Formato:"
+
+[node name="FormatBtn" type="Button" parent="MainMargin/VBox/Columns/HostPanel/VBox/FormatRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxTexture_btn_focus")
+text = "2v2 (4 Jugadores)"
+
+[node name="PortRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/HostPanel/VBox/PortRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Puerto:"
+
+[node name="Input" type="LineEdit" parent="MainMargin/VBox/Columns/HostPanel/VBox/PortRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "7777"
+placeholder_text = "7777"
+
+[node name="Spacer" type="Control" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CreateBtn" type="Button" parent="MainMargin/VBox/Columns/HostPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxTexture_btn_focus")
+text = "▶  CREAR SALA (HOST)"
+
+[node name="JoinPanel" type="PanelContainer" parent="MainMargin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_panel_mag")
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin/VBox/Columns/JoinPanel"]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="Tag" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.14, 0.46, 1)
+theme_override_font_sizes/font_size = 11
+text = "CONEXIÓN DIRECTA (CLIENTE)"
+
+[node name="Title" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "UNIRSE A UNA SALA"
+
+[node name="Desc" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.86, 0.96, 0.94)
+theme_override_font_sizes/font_size = 11
+text = "Introduce la IP o el código de una sala creada por otro jugador para conectarte al lobby."
+autowrap_mode = 2
+
+[node name="IpRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox/IpRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "IP / Código:"
+
+[node name="Input" type="LineEdit" parent="MainMargin/VBox/Columns/JoinPanel/VBox/IpRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "127.0.0.1"
+placeholder_text = "192.168.1.20"
+
+[node name="PortRow" type="HBoxContainer" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox/PortRow"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Puerto:"
+
+[node name="Input" type="LineEdit" parent="MainMargin/VBox/Columns/JoinPanel/VBox/PortRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "7777"
+placeholder_text = "7777"
+
+[node name="RoomsListPanel" type="PanelContainer" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxTexture_rooms_list")
+
+[node name="EmptyLbl" type="Label" parent="MainMargin/VBox/Columns/JoinPanel/VBox/RoomsListPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.82, 0.94, 0.92)
+theme_override_font_sizes/font_size = 11
+text = "SALAS DISPONIBLES EN RED:
+• Sin salas activas por el momento.
+• Conexión ENetMultiplayerPeer en Fase 2."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="JoinBtn" type="Button" parent="MainMargin/VBox/Columns/JoinPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxTexture_btn_focus")
+text = "⚡  UNIRSE A SALA"
+
+[node name="StatusBanner" type="Label" parent="MainMargin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.24, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "[Stick/D-Pad] Mover  |  [A] Aceptar  |  [B] Volver al Menú"
+horizontal_alignment = 1
+
+[node name="Footer" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+
+[node name="BackBtn" type="Button" parent="MainMargin/VBox/Footer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxTexture_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxTexture_btn_focus")
+text = "← VOLVER AL MENÚ [B]"

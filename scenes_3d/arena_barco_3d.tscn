@@ -1,0 +1,427 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/arena_3d.gd" id="1_arena_script"]
+[ext_resource type="PackedScene" path="res://scenes_3d/player_3d.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes_3d/sentinel_3d.tscn" id="3_sentinel_scene"]
+[ext_resource type="PackedScene" path="res://scenes_3d/keycard_3d.tscn" id="4_keycard_scene"]
+[ext_resource type="Script" path="res://scripts_3d/foundry_lights_3d.gd" id="5_lights_script"]
+[ext_resource type="PackedScene" path="res://assets/models/casco_galeon.glb" id="6_glb_casco"]
+[ext_resource type="PackedScene" path="res://assets/models/mastil_vela.glb" id="7_glb_mastil"]
+[ext_resource type="PackedScene" path="res://assets/models/plataforma_verga.glb" id="8_glb_verga"]
+[ext_resource type="PackedScene" path="res://assets/models/canon_naval.glb" id="9_glb_canon"]
+[ext_resource type="Texture2D" path="res://assets/environment/bg_ship_far.png" id="10_bg_ship"]
+[ext_resource type="PackedScene" path="res://scenes_3d/smash_fighter_card.tscn" id="11_smash_card"]
+
+[sub_resource type="Environment" id="Environment_ship"]
+background_mode = 1
+background_color = Color(0.014, 0.028, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.38, 0.58, 1)
+ambient_light_energy = 0.78
+tonemap_mode = 3
+tonemap_exposure = 1.06
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.44
+glow_strength = 0.88
+glow_bloom = 0.06
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+volumetric_fog_enabled = false
+volumetric_fog_density = 0.0
+volumetric_fog_albedo = Color(0.26, 0.46, 0.68, 1)
+volumetric_fog_emission = Color(0.01, 0.02, 0.038, 1)
+volumetric_fog_anisotropy = 0.50
+volumetric_fog_length = 56.0
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.12
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
+size = Vector3(16.35, 2.5, 3.75)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stern"]
+size = Vector3(3.4, 1.24, 3.65)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bow"]
+size = Vector3(2.55, 0.95, 2.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yardarm"]
+size = Vector3(4.3, 0.22, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.76, 0.92, 1.0, 0.36)
+emission_enabled = true
+emission = Color(0.58, 0.86, 1.0, 1)
+emission_energy_multiplier = 1.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_rain"]
+material = SubResource("StandardMaterial3D_rain")
+size = Vector3(0.024, 0.65, 0.024)
+
+[sub_resource type="Gradient" id="Gradient_rain"]
+offsets = PackedFloat32Array(0, 0.15, 0.85, 1)
+colors = PackedColorArray(0.75, 0.92, 1, 0, 0.82, 0.95, 1, 0.38, 0.65, 0.88, 1, 0.30, 0.5, 0.8, 1, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.025, 0.055, 0.11, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.78, 1.0, 0.94)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_victory"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.02, 0.04, 0.09, 0.95)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.95, 0.82, 0.28, 0.98)
+
+[node name="ArenaBarco3D" type="Node3D"]
+script = ExtResource("1_arena_script")
+arena_theme = "ship"
+ko_min = Vector2(-20.5, -5.8)
+ko_max = Vector2(20.5, 14.0)
+min_cam_z = 24.5
+max_cam_z = 24.5
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_ship")
+
+[node name="ArenaGeometry" type="Node3D" parent="."]
+
+[node name="GalleonHull" type="AnimatableBody3D" parent="ArenaGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+collision_layer = 1
+collision_mask = 0
+sync_to_physics = false
+
+[node name="Model" parent="ArenaGeometry/GalleonHull" instance=ExtResource("6_glb_casco")]
+transform = Transform3D(1.22, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/GalleonHull"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.25, 0)
+shape = SubResource("BoxShape3D_hull")
+
+[node name="SternCollision" type="CollisionShape3D" parent="ArenaGeometry/GalleonHull"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0.62, 0)
+shape = SubResource("BoxShape3D_stern")
+
+[node name="BowCollision" type="CollisionShape3D" parent="ArenaGeometry/GalleonHull"]
+transform = Transform3D(0.955336, -0.29552, 0, 0.29552, 0.955336, 0, 0, 0, 1, 8.1, 0.02, 0)
+shape = SubResource("BoxShape3D_bow")
+
+[node name="MastLeft" parent="ArenaGeometry/GalleonHull" instance=ExtResource("7_glb_mastil")]
+transform = Transform3D(1.12, 0, 0, 0, 1.08, 0, 0, 0, 1.05, -3.65, -0.05, -1.25)
+
+[node name="MastRight" parent="ArenaGeometry/GalleonHull" instance=ExtResource("7_glb_mastil")]
+transform = Transform3D(1.12, 0, 0, 0, 1.08, 0, 0, 0, 1.05, 3.65, -0.05, -1.25)
+
+[node name="CanonL" parent="ArenaGeometry/GalleonHull" instance=ExtResource("9_glb_canon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -1.05)
+
+[node name="CanonR" parent="ArenaGeometry/GalleonHull" instance=ExtResource("9_glb_canon")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.8, 0, -1.05)
+
+[node name="YardarmLeft" type="AnimatableBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 3.15, 0)
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = false
+metadata/half_width = 2.15
+
+[node name="Model" parent="ArenaGeometry/YardarmLeft" instance=ExtResource("8_glb_verga")]
+transform = Transform3D(1.14, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/YardarmLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+shape = SubResource("BoxShape3D_yardarm")
+
+[node name="YardarmRight" type="AnimatableBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 3.15, 0)
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = false
+metadata/half_width = 2.15
+
+[node name="Model" parent="ArenaGeometry/YardarmRight" instance=ExtResource("8_glb_verga")]
+transform = Transform3D(1.14, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/YardarmRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+shape = SubResource("BoxShape3D_yardarm")
+
+[node name="CrowsNestTop" type="AnimatableBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.35, 0)
+collision_layer = 2
+collision_mask = 0
+sync_to_physics = false
+metadata/half_width = 2.15
+
+[node name="Model" parent="ArenaGeometry/CrowsNestTop" instance=ExtResource("8_glb_verga")]
+transform = Transform3D(1.14, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/CrowsNestTop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+shape = SubResource("BoxShape3D_yardarm")
+
+[node name="BackgroundFactory" type="Node3D" parent="."]
+
+[node name="FarBackdropSprite" type="Sprite3D" parent="BackgroundFactory"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -28.0)
+modulate = Color(0.88, 0.93, 1.0, 1)
+pixel_size = 0.060
+shaded = false
+texture_filter = 0
+texture = ExtResource("10_bg_ship")
+
+[node name="StormRain3D" type="CPUParticles3D" parent="."]
+transform = Transform3D(0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 0, 0, 1, 2.0, 10.6, -4.2)
+cast_shadow = 0
+amount = 42
+lifetime = 1.15
+preprocess = 1.2
+mesh = SubResource("BoxMesh_rain")
+emission_shape = 3
+emission_box_extents = Vector3(19.0, 1.2, 3.2)
+direction = Vector3(0, -1, 0)
+spread = 3.0
+gravity = Vector3(0, -9.0, 0)
+initial_velocity_min = 16.0
+initial_velocity_max = 22.0
+color_ramp = SubResource("Gradient_rain")
+
+[node name="FoundryLights3D" type="Node3D" parent="."]
+script = ExtResource("5_lights_script")
+
+[node name="KeyRimLight" type="DirectionalLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.965926, -0.183013, 0.183013, 0, 0.707107, 0.707107, -0.258819, -0.683013, 0.683013, 0, 14, 10)
+light_color = Color(0.76, 0.88, 1.0, 1)
+light_energy = 0.99
+light_volumetric_fog_energy = 0.30
+shadow_enabled = true
+
+[node name="FurnaceGlowLeft" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 2.4, 2.4)
+light_color = Color(1.0, 0.74, 0.30, 1)
+light_energy = 6.37
+light_volumetric_fog_energy = 0.85
+omni_range = 21.0
+
+[node name="FurnaceGlowCenter" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 3.2)
+light_color = Color(0.56, 0.84, 1.0, 1)
+light_energy = 5.19
+light_volumetric_fog_energy = 0.75
+omni_range = 22.0
+
+[node name="FurnaceGlowRight" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 2.2, 2.4)
+light_color = Color(0.32, 0.76, 1.0, 1)
+light_energy = 6.14
+light_volumetric_fog_energy = 0.85
+omni_range = 21.0
+
+[node name="CyanVolumetricSpot" type="SpotLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.951057, 0.278858, -0.132506, 0, 0.42921, 0.903205, 0.309017, -0.858999, 0.408203, -7.0, 7.0, -0.8)
+light_color = Color(0.35, 0.82, 1.0, 1)
+light_energy = 8.12
+light_volumetric_fog_energy = 1.0
+shadow_enabled = true
+spot_range = 27.0
+spot_angle = 50.0
+
+[node name="SecurityVolumetricSpot" type="SpotLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.951057, -0.278858, 0.132506, 0, 0.42921, 0.903205, -0.309017, -0.858999, 0.408203, 7.0, 7.0, -0.8)
+light_color = Color(1.0, 0.74, 0.34, 1)
+light_energy = 7.89
+light_volumetric_fog_energy = 1.0
+shadow_enabled = true
+spot_range = 27.0
+spot_angle = 50.0
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="PlayerSpawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0.65, 0)
+
+[node name="SentinelSpawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.65, 0)
+
+[node name="CapsuleRespawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.2, 0)
+
+[node name="KeycardDropTop" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.8, 0)
+
+[node name="KeycardCenter" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+
+[node name="Player3D" parent="." instance=ExtResource("2_player_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0.65, 0)
+
+[node name="Sentinel3D" parent="." instance=ExtResource("3_sentinel_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.65, 0)
+
+[node name="MasterKeycard3D" parent="." instance=ExtResource("4_keycard_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.8, 0)
+
+[node name="DynamicCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.995396, 0.0958458, 0, -0.0958458, 0.995396, 0, 3.2, 24.5)
+current = true
+fov = 38.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="TopMatchBar" type="PanelContainer" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -135.0
+offset_top = 12.0
+offset_right = 135.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/TopMatchBar"]
+layout_mode = 2
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="HUD/TopMatchBar/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 28
+text = "03:00"
+horizontal_alignment = 1
+
+[node name="HolderLabel" type="Label" parent="HUD/TopMatchBar/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "DESPLEGANDO TARJETA..."
+horizontal_alignment = 1
+
+[node name="OvertimeBar" type="ProgressBar" parent="HUD/TopMatchBar/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="HelpPill" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 310.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.84, 0.94, 1.0, 0.85)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
+text = "[ESC] Pausa  |  [H] Controles"
+
+[node name="ControlsPanel" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 345.0
+offset_bottom = 236.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="ControlsLabel" type="Label" parent="HUD/ControlsPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MECHAPUNK INSURRECTION — GALEÓN EN TORMENTA"
+
+[node name="EventBanner" type="Label" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 96.0
+offset_right = 310.0
+offset_bottom = 140.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "DESPLIEGUE INICIAL — 3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomBar" type="HBoxContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -126.0
+offset_right = 520.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 42
+alignment = 1
+
+[node name="PlayerSmashCard" parent="HUD/BottomBar" instance=ExtResource("11_smash_card")]
+layout_mode = 2
+
+[node name="VictoryOverlay" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -130.0
+offset_right = 320.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_victory")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/VictoryOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "¡VICTORIA!"
+horizontal_alignment = 1
+
+[node name="VictoryLore" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Descripción del desenlace."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RestartHint" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "Pulsa [R] para nueva ronda"
+horizontal_alignment = 1

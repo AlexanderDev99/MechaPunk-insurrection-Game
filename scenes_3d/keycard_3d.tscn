@@ -1,0 +1,84 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/keycard_3d.gd" id="1_keycard_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_phys"]
+size = Vector3(0.42, 0.28, 0.3)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
+radius = 0.56
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_beam"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.25, 0.16)
+emission_enabled = true
+emission = Color(1, 0.85, 0.25, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+material = SubResource("StandardMaterial3D_beam")
+top_radius = 0.2
+bottom_radius = 0.36
+height = 9.0
+radial_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gold"]
+albedo_color = Color(1, 0.82, 0.22, 1)
+metallic = 0.85
+roughness = 0.2
+emission_enabled = true
+emission = Color(1, 0.78, 0.18, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_card"]
+material = SubResource("StandardMaterial3D_gold")
+size = Vector3(0.46, 0.28, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chip"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.98, 1, 1)
+emission_enabled = true
+emission = Color(0.2, 0.98, 1, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_chip"]
+material = SubResource("StandardMaterial3D_chip")
+size = Vector3(0.14, 0.08, 0.065)
+
+[node name="MasterKeycard3D" type="CharacterBody3D"]
+collision_layer = 16
+collision_mask = 3
+axis_lock_linear_z = true
+script = ExtResource("1_keycard_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_phys")
+
+[node name="PickupArea" type="Area3D" parent="."]
+collision_layer = 16
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PickupArea"]
+shape = SubResource("SphereShape3D_pickup")
+
+[node name="CardLight" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.85, 0.25, 1)
+light_energy = 2.8
+light_volumetric_fog_energy = 2.4
+omni_range = 4.8
+
+[node name="DescentBeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="CardMesh" type="MeshInstance3D" parent="VisualRoot"]
+mesh = SubResource("BoxMesh_card")
+
+[node name="ChipMesh" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09, -0.04, 0)
+mesh = SubResource("BoxMesh_chip")
