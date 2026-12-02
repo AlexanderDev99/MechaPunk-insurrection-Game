@@ -1,0 +1,755 @@
+[gd_scene format=3 uid="uid://bme8r5xs7ppea"]
+
+[ext_resource type="Script" uid="uid://s8o0liv3sqoj" path="res://scripts/test_arena.gd" id="1_arena_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/entities/dummy_target.tscn" id="3_dummy_scene"]
+[ext_resource type="PackedScene" path="res://scenes/entities/keycard.tscn" id="4_keycard_scene"]
+[ext_resource type="Script" uid="uid://clrjjoap5d0yp" path="res://scripts/foundry_atmosphere.gd" id="5_atmosphere_script"]
+[ext_resource type="Texture2D" uid="uid://dnr64valbbelm" path="res://assets/environment/bg_foundry_far.png" id="6_bg_far"]
+[ext_resource type="Texture2D" uid="uid://dehitqenpblqm" path="res://assets/environment/bg_foundry_far_normal.png" id="7_bg_far_nrm"]
+[ext_resource type="Texture2D" uid="uid://bt3h5hxr580mk" path="res://assets/environment/main_deck.png" id="8_main_deck"]
+[ext_resource type="Texture2D" uid="uid://b6cr7st0dsxs5" path="res://assets/environment/main_deck_normal.png" id="9_main_deck_nrm"]
+[ext_resource type="Texture2D" uid="uid://h26uwfegm0ms" path="res://assets/environment/catwalk_platform.png" id="10_catwalk"]
+[ext_resource type="Texture2D" uid="uid://c28icpjwx73sh" path="res://assets/environment/catwalk_platform_normal.png" id="11_catwalk_nrm"]
+[ext_resource type="Texture2D" uid="uid://cl3hmksyc7jy" path="res://assets/environment/steel_pillar.png" id="12_pillar"]
+[ext_resource type="Texture2D" uid="uid://beafydlkl428" path="res://assets/environment/steel_pillar_normal.png" id="13_pillar_nrm"]
+[ext_resource type="Shader" uid="uid://3h7ke0o3qxs8" path="res://shaders/molten_metal.gdshader" id="14_molten_shader"]
+[ext_resource type="Shader" uid="uid://ccuhdv0ek3nrm" path="res://shaders/volumetric_beam.gdshader" id="15_beam_shader"]
+[ext_resource type="Shader" uid="uid://cfbn23lhgjyey" path="res://shaders/replaced_grade.gdshader" id="16_grade_shader"]
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_bg_far"]
+diffuse_texture = ExtResource("6_bg_far")
+normal_texture = ExtResource("7_bg_far_nrm")
+specular_shininess = 0.4
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_unshaded"]
+light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam_cyan"]
+shader = ExtResource("15_beam_shader")
+shader_parameter/beam_color = Color(0.2, 0.88, 0.98, 0.24)
+shader_parameter/slant = 0.24
+shader_parameter/softness = 0.3
+shader_parameter/fog_speed = 0.14
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam_center"]
+shader = ExtResource("15_beam_shader")
+shader_parameter/beam_color = Color(0.65, 0.85, 0.95, 0.14)
+shader_parameter/slant = 0.05
+shader_parameter/softness = 0.32
+shader_parameter/fog_speed = 0.11
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_beam_crimson"]
+shader = ExtResource("15_beam_shader")
+shader_parameter/beam_color = Color(1, 0.22, 0.46, 0.2)
+shader_parameter/slant = -0.22
+shader_parameter/softness = 0.3
+shader_parameter/fog_speed = 0.16
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add_unshaded"]
+blend_mode = 1
+light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_molten"]
+shader = ExtResource("14_molten_shader")
+shader_parameter/color_core = Color(1, 0.93, 0.5, 1)
+shader_parameter/color_mid = Color(1, 0.42, 0.06, 1)
+shader_parameter/color_crust = Color(0.22, 0.04, 0.02, 1)
+shader_parameter/flow_speed = 0.28
+shader_parameter/pixel_scale = 200.0
+
+[sub_resource type="Gradient" id="Gradient_radial_light"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.4, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_radial_light"]
+gradient = SubResource("Gradient_radial_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_pillar"]
+diffuse_texture = ExtResource("12_pillar")
+normal_texture = ExtResource("13_pillar_nrm")
+specular_shininess = 0.5
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_main_deck"]
+diffuse_texture = ExtResource("8_main_deck")
+normal_texture = ExtResource("9_main_deck_nrm")
+specular_shininess = 0.55
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_main_floor"]
+size = Vector2(560, 42)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_main_floor"]
+polygon = PackedVector2Array(-280, 4, 280, 4, 280, 42, -280, 42)
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_catwalk"]
+diffuse_texture = ExtResource("10_catwalk")
+normal_texture = ExtResource("11_catwalk_nrm")
+specular_shininess = 0.55
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_side_plat"]
+size = Vector2(144, 12)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_side_plat"]
+polygon = PackedVector2Array(-72, 2, 72, 2, 72, 12, -72, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_top_plat"]
+size = Vector2(160, 12)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_top_plat"]
+polygon = PackedVector2Array(-80, 2, 80, 2, 80, 12, -80, 12)
+
+[sub_resource type="Gradient" id="Gradient_embers"]
+offsets = PackedFloat32Array(0, 0.3, 0.75, 1)
+colors = PackedColorArray(1, 0.96, 0.55, 0, 1, 0.82, 0.25, 1, 1, 0.36, 0.06, 0.8, 0.6, 0.1, 0.02, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+shader = ExtResource("16_grade_shader")
+shader_parameter/bloom_threshold = 0.64
+shader_parameter/bloom_intensity = 0.48
+shader_parameter/bloom_radius = 3.2
+shader_parameter/vignette_strength = 0.34
+shader_parameter/grain_amount = 0.016
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.07, 0.11, 0.84)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.34, 0.46, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_victory"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.04, 0.055, 0.09, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.78, 0.25, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="TestArena" type="Node2D" unique_id=315181748]
+script = ExtResource("1_arena_script")
+
+[node name="AmbientDarkness" type="CanvasModulate" parent="." unique_id=1752868851]
+color = Color(0.46, 0.52, 0.64, 1)
+
+[node name="ParallaxFar" type="Parallax2D" parent="." unique_id=1090026951]
+z_index = -30
+scroll_scale = Vector2(0.26, 0.16)
+
+[node name="VoidFill" type="ColorRect" parent="ParallaxFar" unique_id=897095580]
+offset_left = -1500.0
+offset_top = -900.0
+offset_right = 1500.0
+offset_bottom = 900.0
+color = Color(0.045, 0.06, 0.09, 1)
+
+[node name="FoundryFarSprite" type="Sprite2D" parent="ParallaxFar" unique_id=720482176]
+texture_filter = 1
+position = Vector2(0, -16)
+scale = Vector2(2.4, 2.4)
+texture = SubResource("CanvasTexture_bg_far")
+
+[node name="ParallaxMid" type="Parallax2D" parent="." unique_id=167335390]
+z_index = -20
+scroll_scale = Vector2(0.55, 0.35)
+
+[node name="OverheadCraneGirder" type="ColorRect" parent="ParallaxMid" unique_id=681961764]
+offset_left = -1200.0
+offset_top = -235.0
+offset_right = 1200.0
+offset_bottom = -205.0
+color = Color(0.08, 0.1, 0.14, 0.95)
+
+[node name="CraneStripe" type="ColorRect" parent="ParallaxMid" unique_id=1168679429]
+offset_left = -1200.0
+offset_top = -210.0
+offset_right = 1200.0
+offset_bottom = -205.0
+color = Color(0.75, 0.48, 0.12, 0.7)
+
+[node name="LampLeftHousing" type="ColorRect" parent="ParallaxMid" unique_id=1575339430]
+offset_left = -215.0
+offset_top = -208.0
+offset_right = -155.0
+offset_bottom = -194.0
+color = Color(0.12, 0.15, 0.2, 1)
+
+[node name="LampLeftBulb" type="ColorRect" parent="ParallaxMid" unique_id=92778401]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = -205.0
+offset_top = -196.0
+offset_right = -165.0
+offset_bottom = -191.0
+color = Color(0.28, 0.95, 1, 1)
+
+[node name="LampRightHousing" type="ColorRect" parent="ParallaxMid" unique_id=608142533]
+offset_left = 185.0
+offset_top = -208.0
+offset_right = 245.0
+offset_bottom = -194.0
+color = Color(0.12, 0.15, 0.2, 1)
+
+[node name="LampRightBulb" type="ColorRect" parent="ParallaxMid" unique_id=141478281]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = 195.0
+offset_top = -196.0
+offset_right = 235.0
+offset_bottom = -191.0
+color = Color(1, 0.24, 0.5, 1)
+
+[node name="VolumetricBeams" type="Node2D" parent="ParallaxMid" unique_id=160283950]
+z_index = 2
+
+[node name="CyanBeamLeft" type="ColorRect" parent="ParallaxMid/VolumetricBeams" unique_id=958113988]
+material = SubResource("ShaderMaterial_beam_cyan")
+offset_left = -360.0
+offset_top = -215.0
+offset_right = 10.0
+offset_bottom = 260.0
+
+[node name="CenterBeam" type="ColorRect" parent="ParallaxMid/VolumetricBeams" unique_id=1250330901]
+material = SubResource("ShaderMaterial_beam_center")
+offset_left = -140.0
+offset_top = -230.0
+offset_right = 140.0
+offset_bottom = 240.0
+
+[node name="CrimsonBeamRight" type="ColorRect" parent="ParallaxMid/VolumetricBeams" unique_id=694294873]
+material = SubResource("ShaderMaterial_beam_crimson")
+offset_left = 20.0
+offset_top = -215.0
+offset_right = 390.0
+offset_bottom = 260.0
+
+[node name="MoltenEnvironment" type="Node2D" parent="." unique_id=555366433]
+z_index = -5
+
+[node name="FurnaceHeatGlow" type="ColorRect" parent="MoltenEnvironment" unique_id=1726038431]
+material = SubResource("CanvasItemMaterial_add_unshaded")
+offset_left = -1350.0
+offset_top = 135.0
+offset_right = 1350.0
+offset_bottom = 250.0
+color = Color(0.95, 0.34, 0.05, 0.24)
+
+[node name="MoltenMetalPit" type="ColorRect" parent="MoltenEnvironment" unique_id=848852514]
+material = SubResource("ShaderMaterial_molten")
+offset_left = -1350.0
+offset_top = 228.0
+offset_right = 1350.0
+offset_bottom = 660.0
+
+[node name="FoundryLights" type="Node2D" parent="." unique_id=1506708442]
+script = ExtResource("5_atmosphere_script")
+
+[node name="FurnaceLightLeft" type="PointLight2D" parent="FoundryLights" unique_id=1064605789]
+position = Vector2(-240, 232)
+color = Color(1, 0.44, 0.1, 1)
+energy = 1.4
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.5
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 2.6
+
+[node name="FurnaceLightCenter" type="PointLight2D" parent="FoundryLights" unique_id=223163034]
+position = Vector2(0, 240)
+color = Color(1, 0.52, 0.14, 1)
+energy = 1.65
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.5
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 3.2
+
+[node name="FurnaceLightRight" type="PointLight2D" parent="FoundryLights" unique_id=1591176170]
+position = Vector2(240, 232)
+color = Color(1, 0.44, 0.1, 1)
+energy = 1.4
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.5
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 2.6
+
+[node name="CyanSpotlight" type="PointLight2D" parent="FoundryLights" unique_id=921328483]
+position = Vector2(-175, -165)
+color = Color(0.24, 0.92, 1, 1)
+energy = 1.15
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.0
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 3.4
+
+[node name="SecurityBeaconLight" type="PointLight2D" parent="FoundryLights" unique_id=782180039]
+position = Vector2(205, -155)
+color = Color(1, 0.2, 0.48, 1)
+energy = 1.1
+shadow_enabled = true
+shadow_filter = 1
+shadow_filter_smooth = 2.0
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 3.0
+
+[node name="ArenaFillLight" type="PointLight2D" parent="FoundryLights" unique_id=152427645]
+position = Vector2(0, -15)
+color = Color(0.75, 0.88, 1, 1)
+energy = 0.62
+texture = SubResource("GradientTexture2D_radial_light")
+texture_scale = 4.6
+
+[node name="Geometry" type="Node2D" parent="." unique_id=170567696]
+
+[node name="MainPlatform" type="StaticBody2D" parent="Geometry" unique_id=861219741]
+position = Vector2(0, 110)
+collision_mask = 0
+
+[node name="PillarLeft" type="Sprite2D" parent="Geometry/MainPlatform" unique_id=1368977801]
+texture_filter = 1
+position = Vector2(-190, 118)
+texture = SubResource("CanvasTexture_pillar")
+
+[node name="PillarRight" type="Sprite2D" parent="Geometry/MainPlatform" unique_id=561013455]
+texture_filter = 1
+position = Vector2(190, 118)
+texture = SubResource("CanvasTexture_pillar")
+
+[node name="DeckSprite" type="Sprite2D" parent="Geometry/MainPlatform" unique_id=1795611722]
+texture_filter = 1
+position = Vector2(0, 22)
+texture = SubResource("CanvasTexture_main_deck")
+
+[node name="CenterZoneMark" type="ColorRect" parent="Geometry/MainPlatform" unique_id=929746328]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = -30.0
+offset_right = 30.0
+offset_bottom = 3.0
+color = Color(1, 0.84, 0.25, 0.95)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Geometry/MainPlatform" unique_id=28049778]
+position = Vector2(0, 21)
+shape = SubResource("RectangleShape2D_main_floor")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Geometry/MainPlatform" unique_id=1141199356]
+occluder = SubResource("OccluderPolygon2D_main_floor")
+
+[node name="PlatformLeft" type="StaticBody2D" parent="Geometry" unique_id=1505622398]
+position = Vector2(-170, 44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CatwalkSprite" type="Sprite2D" parent="Geometry/PlatformLeft" unique_id=726313247]
+texture_filter = 1
+position = Vector2(0, 8)
+scale = Vector2(0.9, 1)
+texture = SubResource("CanvasTexture_catwalk")
+
+[node name="TopGlow" type="ColorRect" parent="Geometry/PlatformLeft" unique_id=1419463171]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = -72.0
+offset_right = 72.0
+offset_bottom = 2.0
+color = Color(0.22, 0.94, 1, 0.92)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Geometry/PlatformLeft" unique_id=1843495243]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_side_plat")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Geometry/PlatformLeft" unique_id=1025685599]
+occluder = SubResource("OccluderPolygon2D_side_plat")
+
+[node name="PlatformRight" type="StaticBody2D" parent="Geometry" unique_id=231754219]
+position = Vector2(170, 44)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CatwalkSprite" type="Sprite2D" parent="Geometry/PlatformRight" unique_id=1081438027]
+texture_filter = 1
+position = Vector2(0, 8)
+scale = Vector2(0.9, 1)
+texture = SubResource("CanvasTexture_catwalk")
+
+[node name="TopGlow" type="ColorRect" parent="Geometry/PlatformRight" unique_id=1787452065]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = -72.0
+offset_right = 72.0
+offset_bottom = 2.0
+color = Color(1, 0.28, 0.56, 0.92)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Geometry/PlatformRight" unique_id=364074822]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_side_plat")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Geometry/PlatformRight" unique_id=640341763]
+occluder = SubResource("OccluderPolygon2D_side_plat")
+
+[node name="PlatformTop" type="StaticBody2D" parent="Geometry" unique_id=319623101]
+position = Vector2(0, -24)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CatwalkSprite" type="Sprite2D" parent="Geometry/PlatformTop" unique_id=1178352445]
+texture_filter = 1
+position = Vector2(0, 8)
+texture = SubResource("CanvasTexture_catwalk")
+
+[node name="TopGlow" type="ColorRect" parent="Geometry/PlatformTop" unique_id=1892763345]
+material = SubResource("CanvasItemMaterial_unshaded")
+offset_left = -80.0
+offset_right = 80.0
+offset_bottom = 2.0
+color = Color(1, 0.74, 0.22, 0.95)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Geometry/PlatformTop" unique_id=1928212014]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_top_plat")
+one_way_collision = true
+one_way_collision_margin = 6.0
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Geometry/PlatformTop" unique_id=413828935]
+occluder = SubResource("OccluderPolygon2D_top_plat")
+
+[node name="Particles" type="Node2D" parent="." unique_id=1959366250]
+z_index = 6
+
+[node name="FurnaceEmbers" type="CPUParticles2D" parent="Particles" unique_id=1386457756]
+material = SubResource("CanvasItemMaterial_unshaded")
+position = Vector2(0, 232)
+amount = 52
+lifetime = 4.2
+preprocess = 2.5
+emission_shape = 3
+emission_rect_extents = Vector2(520, 8)
+direction = Vector2(0.15, -1)
+spread = 28.0
+gravity = Vector2(10, -18)
+initial_velocity_min = 24.0
+initial_velocity_max = 65.0
+scale_amount_min = 1.5
+scale_amount_max = 3.2
+color_ramp = SubResource("Gradient_embers")
+
+[node name="FactoryDust" type="CPUParticles2D" parent="Particles" unique_id=861513370]
+position = Vector2(0, -20)
+amount = 34
+lifetime = 7.0
+preprocess = 4.0
+emission_shape = 3
+emission_rect_extents = Vector2(540, 220)
+direction = Vector2(1, -0.15)
+spread = 35.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 6.0
+initial_velocity_max = 18.0
+scale_amount_max = 2.0
+color = Color(0.55, 0.78, 0.88, 0.22)
+
+[node name="Spawns" type="Node2D" parent="." unique_id=599431382]
+
+[node name="PlayerSpawn" type="Marker2D" parent="Spawns" unique_id=1367977252]
+position = Vector2(-190, 108)
+
+[node name="DummySpawn" type="Marker2D" parent="Spawns" unique_id=1636954006]
+position = Vector2(190, 108)
+
+[node name="CapsuleRespawn" type="Marker2D" parent="Spawns" unique_id=757355256]
+position = Vector2(0, -135)
+
+[node name="KeycardDropTop" type="Marker2D" parent="Spawns" unique_id=293403932]
+position = Vector2(0, -160)
+
+[node name="KeycardCenter" type="Marker2D" parent="Spawns" unique_id=341150251]
+position = Vector2(0, 82)
+
+[node name="Player" parent="." unique_id=143338718 instance=ExtResource("2_player_scene")]
+position = Vector2(-190, 108)
+
+[node name="DummyTarget" parent="." unique_id=2030960784 instance=ExtResource("3_dummy_scene")]
+position = Vector2(190, 108)
+
+[node name="MasterKeycard" parent="." unique_id=678465282 instance=ExtResource("4_keycard_scene")]
+position = Vector2(0, -160)
+
+[node name="ParallaxForeground" type="Parallax2D" parent="." unique_id=895516959]
+z_index = 25
+scroll_scale = Vector2(1.22, 1.08)
+
+[node name="FgBeamLeft" type="ColorRect" parent="ParallaxForeground" unique_id=477297021]
+offset_left = -730.0
+offset_top = -450.0
+offset_right = -650.0
+offset_bottom = 450.0
+color = Color(0.02, 0.025, 0.035, 0.92)
+
+[node name="FgBeamRight" type="ColorRect" parent="ParallaxForeground" unique_id=1216806399]
+offset_left = 650.0
+offset_top = -450.0
+offset_right = 730.0
+offset_bottom = 450.0
+color = Color(0.02, 0.025, 0.035, 0.92)
+
+[node name="FgTopFrame" type="ColorRect" parent="ParallaxForeground" unique_id=1441165217]
+offset_left = -800.0
+offset_top = -420.0
+offset_right = 800.0
+offset_bottom = -340.0
+color = Color(0.02, 0.025, 0.035, 0.9)
+
+[node name="DynamicCamera" type="Camera2D" parent="." unique_id=2101094773]
+position = Vector2(0, 10)
+zoom = Vector2(1.1, 1.1)
+
+[node name="PostFX" type="CanvasLayer" parent="." unique_id=779086005]
+layer = 5
+
+[node name="ReplacedGrade" type="ColorRect" parent="PostFX" unique_id=1234017429]
+material = SubResource("ShaderMaterial_grade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=749970959]
+layer = 10
+
+[node name="TopMatchBar" type="PanelContainer" parent="HUD" unique_id=268632676]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 12.0
+offset_right = 165.0
+offset_bottom = 92.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/TopMatchBar" unique_id=375772787]
+layout_mode = 2
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="HUD/TopMatchBar/VBox" unique_id=1750224787]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "03:00"
+horizontal_alignment = 1
+
+[node name="HolderLabel" type="Label" parent="HUD/TopMatchBar/VBox" unique_id=221661691]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "TARJETA MAESTRA: DESPLEGANDO..."
+horizontal_alignment = 1
+
+[node name="OvertimeBar" type="ProgressBar" parent="HUD/TopMatchBar/VBox" unique_id=136451670]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="ControlsPanel" type="PanelContainer" parent="HUD" unique_id=862432842]
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 335.0
+offset_bottom = 236.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="ControlsLabel" type="Label" parent="HUD/ControlsPanel" unique_id=936553488]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "PROTOCOLO FUGA — SECTOR FUNDICIÓN
+[A / D] o Flechas : Moverse
+[W / Espacio] : Salto / Doble Salto (Front Flip)
+[S / Abajo] : Bajar plataforma / Caída rápida
+[Shift / L] : Dash direccional (1.5s CD)
+[C / U / Ctrl] : Escudo / Bloqueo (roto = 1.2s stun)
+[J / Z / Clic Izq] : Combo Básico (Suelo y Aire)
+[K / X / Clic Der] : Cargado / Pesado Aéreo
+[B] IA Centinela ON/OFF | [T] Reloj a 00:10
+[R] Nueva Ronda | [H] Ocultar ayuda"
+
+[node name="EventBanner" type="Label" parent="HUD" unique_id=1215155801]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 102.0
+offset_right = 310.0
+offset_bottom = 146.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "DESPLIEGUE INICIAL — 3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VictoryOverlay" type="PanelContainer" parent="HUD" unique_id=872516662]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -110.0
+offset_right = 280.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_victory")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/VictoryOverlay" unique_id=328261570]
+layout_mode = 2
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="HUD/VictoryOverlay/VBox" unique_id=2006251650]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "¡FUGA EXITOSA!"
+horizontal_alignment = 1
+
+[node name="VictoryLore" type="Label" parent="HUD/VictoryOverlay/VBox" unique_id=688565033]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Compuerta principal desbloqueada."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RestartHint" type="Label" parent="HUD/VictoryOverlay/VBox" unique_id=1383937390]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 15
+text = "
+Presiona [R] para iniciar una nueva ronda"
+horizontal_alignment = 1
+
+[node name="BottomBar" type="HBoxContainer" parent="HUD" unique_id=1570194731]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -142.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="PlayerCard" type="PanelContainer" parent="HUD/BottomBar" unique_id=535522995]
+custom_minimum_size = Vector2(245, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/BottomBar/PlayerCard" unique_id=817347234]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=879341886]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "FUGITIVO-01 // CIAN"
+
+[node name="PctValue" type="Label" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=251715951]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "0%"
+
+[node name="ShieldLabel" type="Label" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=2027987221]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "ESCUDO"
+
+[node name="ShieldBar" type="ProgressBar" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=1276813330]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="DashLabel" type="Label" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=42829062]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "DASH: LISTO"
+
+[node name="DashBar" type="ProgressBar" parent="HUD/BottomBar/PlayerCard/VBox" unique_id=1824958842]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="Spacer" type="Control" parent="HUD/BottomBar" unique_id=1507768998]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="DummyCard" type="PanelContainer" parent="HUD/BottomBar" unique_id=502335510]
+custom_minimum_size = Vector2(245, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/BottomBar/DummyCard" unique_id=210333248]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="HUD/BottomBar/DummyCard/VBox" unique_id=1319069342]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+text = "CENTINELA // SEGURIDAD"
+
+[node name="PctValue" type="Label" parent="HUD/BottomBar/DummyCard/VBox" unique_id=660017626]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "0%"
+
+[node name="ShieldLabel" type="Label" parent="HUD/BottomBar/DummyCard/VBox" unique_id=676053674]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "ESCUDO"
+
+[node name="ShieldBar" type="ProgressBar" parent="HUD/BottomBar/DummyCard/VBox" unique_id=1599975499]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="AiLabel" type="Label" parent="HUD/BottomBar/DummyCard/VBox" unique_id=4055653]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "IA TÁCTICA: ACTIVA [B]"
+
+[node name="KoLabel" type="Label" parent="HUD/BottomBar/DummyCard/VBox" unique_id=1977985226]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+theme_override_font_sizes/font_size = 13
+text = "KOs: 0"

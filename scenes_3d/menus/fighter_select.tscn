@@ -1,0 +1,363 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/menus/fighter_select.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/environment/bg_foundry_far.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_steel.png" id="3_btn_steel"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_gold.png" id="4_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_dark.png" id="5_panel_dark"]
+[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_banner_hazard.png" id="6_banner_hazard"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rule"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_btn_steel")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_rule_focus"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("4_btn_gold")
+texture_margin_left = 14.0
+texture_margin_top = 12.0
+texture_margin_right = 14.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_dark_bar"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+texture = ExtResource("5_panel_dark")
+texture_margin_left = 10.0
+texture_margin_top = 10.0
+texture_margin_right = 10.0
+texture_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ready_banner"]
+content_margin_left = 26.0
+content_margin_top = 14.0
+content_margin_right = 26.0
+content_margin_bottom = 14.0
+texture = ExtResource("6_banner_hazard")
+texture_margin_left = 24.0
+texture_margin_top = 22.0
+texture_margin_right = 24.0
+texture_margin_bottom = 22.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fug_banner"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.035, 0.06, 0.19, 0.94)
+border_width_left = 5
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.0, 0.90, 1.0, 0.98)
+corner_radius_top_left = 6
+corner_radius_bottom_right = 6
+corner_detail = 1
+skew = Vector2(-0.12, 0)
+shadow_color = Color(0.02, 0.01, 0.05, 0.95)
+shadow_size = 1
+shadow_offset = Vector2(3, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sec_banner"]
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+bg_color = Color(0.18, 0.03, 0.12, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 5
+border_width_bottom = 3
+border_color = Color(1.0, 0.12, 0.40, 0.98)
+corner_radius_top_left = 6
+corner_radius_bottom_right = 6
+corner_detail = 1
+skew = Vector2(-0.12, 0)
+shadow_color = Color(0.02, 0.01, 0.05, 0.95)
+shadow_size = 1
+shadow_offset = Vector2(3, 3)
+
+[node name="FighterSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+clip_contents = true
+script = ExtResource("1_script")
+
+[node name="BgTex" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+modulate = Color(0.66, 0.74, 0.86, 1)
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DarkWash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.028, 0.016, 0.075, 0.56)
+
+[node name="TopShade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 218.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.022, 0.014, 0.065, 0.62)
+
+[node name="BottomShade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -172.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.02, 0.012, 0.055, 0.84)
+
+[node name="MainMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="MainMargin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackBtn" type="Button" parent="MainMargin/VBox/Header"]
+focus_mode = 0
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_rule")
+theme_override_styles/hover = SubResource("StyleBoxTexture_rule_focus")
+text = "← ESCENARIO [B]"
+
+[node name="TitleLbl" type="Label" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "SELECCIÓN DE LUCHADORES"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="StagePill" type="Button" parent="MainMargin/VBox/Header"]
+focus_mode = 0
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_rule")
+theme_override_styles/hover = SubResource("StyleBoxTexture_rule_focus")
+text = "[?] ALEATORIO"
+
+[node name="Btn1v1" type="Button" parent="MainMargin/VBox/Header"]
+focus_mode = 0
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "1v1"
+
+[node name="Btn2v2" type="Button" parent="MainMargin/VBox/Header"]
+focus_mode = 0
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "2v2"
+
+[node name="TimerBox" type="PanelContainer" parent="MainMargin/VBox/Header"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_dark_bar")
+
+[node name="TimerLbl" type="Label" parent="MainMargin/VBox/Header/TimerBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
+text = "00:45"
+
+[node name="RosterWrap" type="VBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 5
+
+[node name="FactionHeaders" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FugBanner" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_fug_banner")
+
+[node name="FugHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner/FugHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.32, 0.74, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "EQUIPO AZUL · FUGITIVOS"
+
+[node name="CountLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner/FugHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.98, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "0 JUG."
+
+[node name="MidSpacer" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+text = "★ AZAR ★"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SecBanner" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_sec_banner")
+
+[node name="SecHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner"]
+layout_mode = 2
+
+[node name="CountLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner/SecHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.44, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "0 JUG."
+
+[node name="Label" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner/SecHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.34, 0.38, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "SEGURIDAD · EQUIPO ROJO"
+horizontal_alignment = 2
+
+[node name="RosterGrid" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="MidAtmosphere" type="VBoxContainer" parent="MainMargin/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
+
+[node name="StatusBar" type="PanelContainer" parent="MainMargin/VBox/MidAtmosphere"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxTexture_dark_bar")
+
+[node name="HBox" type="HBoxContainer" parent="MainMargin/VBox/MidAtmosphere/StatusBar"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SummaryLbl" type="Label" parent="MainMargin/VBox/MidAtmosphere/StatusBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "CONECTADOS: 1/2"
+vertical_alignment = 1
+
+[node name="Sep" type="Label" parent="MainMargin/VBox/MidAtmosphere/StatusBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.56, 0.7, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "|"
+
+[node name="StatusMsg" type="Label" parent="MainMargin/VBox/MidAtmosphere/StatusBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.32, 1)
+theme_override_font_sizes/font_size = 11
+text = "Elige tu luchador ([A]/Clic) — [B]/Clic Der para cambiar"
+vertical_alignment = 1
+
+[node name="SlotsRow" type="HBoxContainer" parent="MainMargin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="ControlsHint" type="Label" parent="MainMargin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.88, 0.98, 0.92)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "Teclado/Ratón: Mover + Clic/[Espacio] Elegir, Clic Der/[ESC] Cancelar  |  Mandos: [Stick/D-Pad] Mover, [A] Elegir, [B] Cancelar/Atrás, [LB/RB] Formato, [Start] Combatir"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ReadyBannerBtn" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 130.0
+offset_top = 198.0
+offset_right = -130.0
+offset_bottom = 260.0
+grow_horizontal = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.98, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxTexture_ready_banner")
+theme_override_styles/hover = SubResource("StyleBoxTexture_ready_banner")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_ready_banner")
+text = "⚡ ¡LISTO PARA COMBATIR! — PULSA [A] / [START] ⚡"

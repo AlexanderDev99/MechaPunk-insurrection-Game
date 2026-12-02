@@ -1,0 +1,350 @@
+[gd_resource type="SpriteFrames" load_steps=71 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_000.png" id="idle_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_001.png" id="idle_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_002.png" id="idle_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_003.png" id="idle_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_004.png" id="idle_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_005.png" id="idle_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_006.png" id="idle_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/idle/frame_007.png" id="idle_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_000.png" id="run_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_001.png" id="run_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_002.png" id="run_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_003.png" id="run_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_004.png" id="run_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/run/frame_005.png" id="run_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_003.png" id="jump_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_004.png" id="jump_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_005.png" id="jump_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_006.png" id="jump_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_007.png" id="jump_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/jump/frame_008.png" id="jump_8"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/front_flip/frame_001.png" id="front_flip_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/front_flip/frame_002.png" id="front_flip_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/front_flip/frame_003.png" id="front_flip_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/front_flip/frame_004.png" id="front_flip_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/front_flip/frame_005.png" id="front_flip_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_000.png" id="dash_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_001.png" id="dash_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_002.png" id="dash_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_003.png" id="dash_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_004.png" id="dash_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/dash/frame_005.png" id="dash_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_000.png" id="block_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_001.png" id="block_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_002.png" id="block_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_003.png" id="block_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_004.png" id="block_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_005.png" id="block_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_006.png" id="block_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_007.png" id="block_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/block/frame_008.png" id="block_8"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_000.png" id="stunned_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_001.png" id="stunned_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_002.png" id="stunned_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_003.png" id="stunned_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_004.png" id="stunned_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_005.png" id="stunned_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_006.png" id="stunned_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_007.png" id="stunned_7"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/stunned/frame_008.png" id="stunned_8"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_000.png" id="hurt_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_001.png" id="hurt_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_002.png" id="hurt_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_003.png" id="hurt_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_004.png" id="hurt_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/hurt/frame_005.png" id="hurt_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/lead_jab/frame_000.png" id="lead_jab_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/lead_jab/frame_001.png" id="lead_jab_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/lead_jab/frame_002.png" id="lead_jab_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_000.png" id="flying_kick_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_001.png" id="flying_kick_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_002.png" id="flying_kick_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_003.png" id="flying_kick_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_004.png" id="flying_kick_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/flying_kick/frame_005.png" id="flying_kick_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_000.png" id="cross_punch_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_001.png" id="cross_punch_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_002.png" id="cross_punch_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_003.png" id="cross_punch_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_004.png" id="cross_punch_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/centinela_01/cross_punch/frame_005.png" id="cross_punch_5"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("idle_7")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("run_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_5")
+}],
+"loop": true,
+"name": &"run",
+"speed": 13.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("jump_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("jump_4")
+}],
+"loop": false,
+"name": &"jump_up",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("jump_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("jump_6")
+}],
+"loop": true,
+"name": &"fall",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("jump_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("jump_8")
+}],
+"loop": false,
+"name": &"land",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("front_flip_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("front_flip_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("front_flip_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("front_flip_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("front_flip_5")
+}],
+"loop": false,
+"name": &"front_flip",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("dash_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_5")
+}],
+"loop": false,
+"name": &"dash",
+"speed": 24.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("block_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("block_8")
+}],
+"loop": true,
+"name": &"block",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("stunned_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("stunned_8")
+}],
+"loop": true,
+"name": &"stunned",
+"speed": 11.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("hurt_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hurt_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hurt_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hurt_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hurt_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hurt_5")
+}],
+"loop": false,
+"name": &"hurt",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("lead_jab_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("lead_jab_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("lead_jab_2")
+}],
+"loop": false,
+"name": &"attack_jab",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("flying_kick_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("flying_kick_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("flying_kick_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("flying_kick_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("flying_kick_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("flying_kick_5")
+}],
+"loop": false,
+"name": &"attack_kick",
+"speed": 17.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("cross_punch_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("cross_punch_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("cross_punch_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("cross_punch_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("cross_punch_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("cross_punch_5")
+}],
+"loop": false,
+"name": &"attack_heavy",
+"speed": 14.0
+}]

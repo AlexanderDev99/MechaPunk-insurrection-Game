@@ -1,0 +1,149 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/player_3d.gd" id="1_player_script"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/fugitivo_01/fugitivo_01_frames.tres" id="2_frames"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(0.62, 1.24, 0.62)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
+size = Vector3(0.95, 1.05, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shield"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.18, 0.92, 1, 0.28)
+emission_enabled = true
+emission = Color(0.18, 0.95, 1, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="SphereMesh" id="SphereMesh_shield"]
+material = SubResource("StandardMaterial3D_shield")
+radius = 0.72
+height = 1.44
+radial_segments = 24
+rings = 14
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_carrier"]
+shading_mode = 0
+albedo_color = Color(0.2, 0.95, 1, 1)
+emission_enabled = true
+emission = Color(0.2, 0.95, 1, 1)
+emission_energy_multiplier = 3.2
+
+[sub_resource type="TorusMesh" id="TorusMesh_carrier"]
+material = SubResource("StandardMaterial3D_carrier")
+inner_radius = 0.64
+outer_radius = 0.73
+rings = 24
+ring_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stun"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.18, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.18, 1)
+emission_energy_multiplier = 3.5
+
+[sub_resource type="TorusMesh" id="TorusMesh_stun"]
+material = SubResource("StandardMaterial3D_stun")
+inner_radius = 0.3
+outer_radius = 0.36
+rings = 20
+ring_segments = 10
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_charge"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.25, 0.96, 1, 0.75)
+emission_enabled = true
+emission = Color(0.25, 0.96, 1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="TorusMesh" id="TorusMesh_charge"]
+material = SubResource("StandardMaterial3D_charge")
+inner_radius = 0.56
+outer_radius = 0.64
+rings = 24
+ring_segments = 10
+
+[node name="Player3D" type="CharacterBody3D" groups=["fighters"]]
+collision_layer = 4
+collision_mask = 3
+axis_lock_linear_z = true
+axis_lock_angular_x = true
+axis_lock_angular_y = true
+axis_lock_angular_z = true
+script = ExtResource("1_player_script")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.638, 0)
+pixel_size = 0.022
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+sprite_frames = ExtResource("2_frames")
+animation = &"idle"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="AttackHitbox" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.65, 0)
+collision_layer = 8
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="AttackHitbox"]
+shape = SubResource("BoxShape3D_hitbox")
+
+[node name="FighterLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0.45)
+light_color = Color(0.94, 0.96, 1, 1)
+light_energy = 1.5
+light_volumetric_fog_energy = 0.75
+omni_range = 4.0
+
+[node name="VisualFX" type="Node3D" parent="."]
+
+[node name="ShieldMesh" type="MeshInstance3D" parent="VisualFX"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+cast_shadow = 0
+mesh = SubResource("SphereMesh_shield")
+
+[node name="CarrierRing" type="MeshInstance3D" parent="VisualFX"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_carrier")
+
+[node name="StunHalo" type="MeshInstance3D" parent="VisualFX"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_stun")
+
+[node name="ChargeRing" type="MeshInstance3D" parent="VisualFX"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.66, 0.12)
+cast_shadow = 0
+mesh = SubResource("TorusMesh_charge")
+
+[node name="TagLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.52, 0.1)
+billboard = 1
+no_depth_test = true
+text = "P1"
+font_size = 28
+outline_size = 8
+
+[node name="StatusLabel" type="Label3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.82, 0.1)
+billboard = 1
+no_depth_test = true
+text = "ATURDIDO"
+font_size = 32
+outline_size = 8
