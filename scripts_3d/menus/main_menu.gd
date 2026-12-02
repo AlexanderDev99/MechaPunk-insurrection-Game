@@ -28,6 +28,8 @@ var _profile_status_lbl: Label = null
 var _profile_save_btn: Button = null
 var _profile_close_btn: Button = null
 var _fps_toggle_btn: Button = null
+var _music_toggle_btn: Button = null
+var _sfx_toggle_btn: Button = null
 
 
 func _ready() -> void:
@@ -114,6 +116,25 @@ func _ready() -> void:
 		if is_instance_valid(_fps_toggle_btn):
 			_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
 	)
+
+	# Botones de volumen Música / SFX en Opciones
+	_music_toggle_btn = fullscreen_btn.duplicate() as Button
+	_music_toggle_btn.name = "MusicVolumeBtn"
+	_music_toggle_btn.text = AudioManager.get_music_volume_label()
+	_music_toggle_btn.pressed.connect(func() -> void:
+		_music_toggle_btn.text = AudioManager.cycle_music_volume()
+	)
+	ctrl_vb.add_child(_music_toggle_btn)
+	ctrl_vb.move_child(_music_toggle_btn, _fps_toggle_btn.get_index() + 1)
+
+	_sfx_toggle_btn = fullscreen_btn.duplicate() as Button
+	_sfx_toggle_btn.name = "SfxVolumeBtn"
+	_sfx_toggle_btn.text = AudioManager.get_sfx_volume_label()
+	_sfx_toggle_btn.pressed.connect(func() -> void:
+		_sfx_toggle_btn.text = AudioManager.cycle_sfx_volume()
+	)
+	ctrl_vb.add_child(_sfx_toggle_btn)
+	ctrl_vb.move_child(_sfx_toggle_btn, _music_toggle_btn.get_index() + 1)
 
 	devices_label.text = "MECHAPUNK INSURRECTION  //  [A] Aceptar  |  [B] Atrás  |  [F11] Pantalla"
 	vib_val_btn.text = GameConfig.get_vibration_label()
@@ -279,6 +300,10 @@ func _on_open_controls() -> void:
 	fullscreen_btn.text = GameConfig.get_display_mode_label()
 	if is_instance_valid(_fps_toggle_btn):
 		_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
+	if is_instance_valid(_music_toggle_btn):
+		_music_toggle_btn.text = AudioManager.get_music_volume_label()
+	if is_instance_valid(_sfx_toggle_btn):
+		_sfx_toggle_btn.text = AudioManager.get_sfx_volume_label()
 	controls_modal.visible = true
 	vib_val_btn.grab_focus()
 
