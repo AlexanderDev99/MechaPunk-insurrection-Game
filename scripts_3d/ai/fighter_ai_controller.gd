@@ -1,0 +1,293 @@
+extends Node
+class_name FighterAIController
+
+## FighterAIController — Máquina de Estados Finitos (FSM) + Ciclo Autónomo Sensar-Pensar-Actuar.
+## Balanceado para combates frenéticos, dinámicos y justos:
+## - Ciclo explícito: sense(delta) -> think(delta) -> act(delta)
+## - Percepción reactiva mediante AIPerception (visión + oído por EventManager)
+## - 7 estados tácticos con ventanas claras de contra-juego para quitar la Tarjeta Maestra.
+
+enum AIState {
+	PATROL,
+	RECOVER,
+	SEEK_KEYCARD,
+	EVADE_CARRIER,
+	CHASE_ENEMY,
+	ATTACK,
+	DEFEND,
+}
+
+const STATE_NAMES: Dictionary = {
+	AIState.PATROL: "PATROL",
+	AIState.RECOVER: "RECOVER",
+	AIState.SEEK_KEYCARD: "SEEK_KEYCARD",
+	AIState.EVADE_CARRIER: "EVADE_CARRIER",
+	AIState.CHASE_ENEMY: "CHASE_ENEMY",
+	AIState.ATTACK: "ATTACK",
+	AIState.DEFEND: "DEFEND",
+}
+
+const PATROL_WAYPOINTS: Array[Vector3] = [
+	Vector3(-4.2, 0.5, 0.0),
+	Vector3(0.0, 2.0, 0.0),
+	Vector3(4.2, 0.5, 0.0),
+]
+
+var fighter: CharacterBody3D = null
+var perception: AIPerception = AIPerception.new()
+var current_state: AIState = AIState.PATROL
+var state_elapsed: float = 0.0
+
+var _patrol_index: int = 0
+var _patrol_pause_timer: float = 0.0
+var _defend_cd: float = 0.0
+var _ai_dash_decision_cd: float = 0.0
+
+
+func setup(owner_fighter: CharacterBody3D) -> void:
+	name = "FighterAIController"
+	fighter = owner_fighter
+	_patrol_index = 0 if (owner_fighter.global_position.x < 0.0) else 2
+	if is_instance_valid(EventManager) and not EventManager.sound_stimulus_emitted.is_connected(_on_sound_stimulus):
+		EventManager.sound_stimulus_emitted.connect(_on_sound_stimulus)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(EventManager) and EventManager.sound_stimulus_emitted.is_connected(_on_sound_stimulus):
+		EventManager.sound_stimulus_emitted.disconnect(_on_sound_stimulus)
+
+
+func get_state_name() -> String:
+	return String(STATE_NAMES.get(current_state, "PATROL"))
+
+
+func _on_sound_stimulus(source: Node, world_pos: Vector3, loudness_radius: float, stimulus_type: String) -> void:
+	if not is_instance_valid(fighter) or source == fighter:
+		return
+	if source != null and String(source.get("team")) == String(fighter.get("team")):
+		return
+	perception.register_sound_stimulus(fighter.global_position, world_pos, loudness_radius, stimulus_type)
+
+
+# =============================================================================
+# CICLO AUTÓNOMO COMPLETO: SENSAR -> PENSAR -> ACTUAR
+# =============================================================================
+
+func step(delta: float) -> float:
+	if not is_instance_valid(fighter):
+		return 0.0
+	state_elapsed += delta
+	if _defend_cd > 0.0:
+		_defend_cd -= delta
+	if _ai_dash_decision_cd > 0.0:
+		_ai_dash_decision_cd -= delta
+
+	if bool(fighter.get("is_charging_heavy")):
+		var c_time: float = float(fighter.get("charge_time")) + delta
+		fighter.set("charge_time", c_time)
+		if c_time >= float(fighter.get("ai_charge_goal")):
+			fighter.set("last_charge_ratio", clampf(c_time / 0.65, 0.0, 1.0))
+			fighter.set("is_charging_heavy", false)
+			fighter.call("_start_attack", 3, not fighter.is_on_floor()) # AttackKind.HEAVY = 3
+		return 0.0
+
+	if bool(fighter.get("is_dashing")):
+		return 0.0
+
+	if int(fighter.get("current_attack")) != 0 or bool(fighter.get("is_blocking")):
+		return 0.0
+
+	sense(delta)
+	think(delta)
+	return act(delta)
+
+
+# 1. FASE SENSAR: actualización de sensores visuales, auditivos y espaciales
+func sense(delta: float) -> void:
+	perception.decay_memory(delta)
+	var all_fighters := fighter.get_tree().get_nodes_in_group("fighters")
+	var kc_node := fighter.get("keycard_ref") as Node
+	perception.update_sensors(
+		fighter,
+		all_fighters,
+		kc_node,
+		fighter.is_on_floor(),
+		String(fighter.get("team"))
+	)
+
+
+# 2. FASE PENSAR: transiciones balanceadas de la Máquina de Estados Finitos (FSM)
+func think(_delta: float) -> void:
+	var next_state := AIState.PATROL
+	var has_card: bool = bool(fighter.get("has_keycard"))
+	var cur_shield: float = float(fighter.get("shield_hp"))
+	var cur_attack_cd: float = float(fighter.get("ai_attack_cd"))
+
+	# Prioridad 1: Supervivencia ante bordes/abismo
+	if perception.in_edge_danger:
+		next_state = AIState.RECOVER
+	# Prioridad 2: Capturar Tarjeta Maestra suelta de inmediato
+	elif perception.keycard_loose and perception.keycard_visible:
+		next_state = AIState.SEEK_KEYCARD
+	# Prioridad 3: Si porta la tarjeta, maniobrar en zona central (alcanzable y justa para robar)
+	elif has_card:
+		if perception.enemy_in_vision and perception.enemy_distance < 1.35 and fighter.is_on_floor():
+			if cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < 0.03:
+				next_state = AIState.DEFEND
+			elif cur_attack_cd <= 0.0:
+				next_state = AIState.ATTACK
+			else:
+				next_state = AIState.EVADE_CARRIER
+		else:
+			next_state = AIState.EVADE_CARRIER
+	# Prioridad 4: Defensa ocasional (nunca bloqueo perfecto contra ataques cargados del jugador)
+	elif perception.enemy_in_vision and perception.enemy_distance < 1.8 and perception.enemy_is_charging and fighter.is_on_floor() and cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < 0.035:
+		next_state = AIState.DEFEND
+	# Prioridad 5: Combate cuerpo a cuerpo en rango
+	elif perception.enemy_in_vision and perception.enemy_distance <= perception.attack_range and cur_attack_cd <= 0.0:
+		next_state = AIState.ATTACK
+	# Prioridad 6: Perseguir enemigo detectado o investigar estímulo sonoro
+	elif perception.enemy_in_vision or perception.has_heard_stimulus:
+		next_state = AIState.CHASE_ENEMY
+	# Prioridad 7: Patrullaje rápido entre waypoints cuando no hay rivales en arena
+	else:
+		next_state = AIState.PATROL
+
+	_transition_to(next_state)
+
+
+func _transition_to(new_state: AIState) -> void:
+	if new_state == current_state:
+		return
+	var prev_name := get_state_name()
+	current_state = new_state
+	state_elapsed = 0.0
+	if is_instance_valid(EventManager):
+		EventManager.emit_ai_state_changed(fighter, prev_name, get_state_name())
+
+
+func _try_ai_dash(dir_x: float) -> bool:
+	if absf(dir_x) < 0.1 or _ai_dash_decision_cd > 0.0:
+		return false
+	if float(fighter.get("dash_cd_timer")) > 0.0 or bool(fighter.get("is_dashing")):
+		return false
+	if bool(fighter.get("is_charging_heavy")) or int(fighter.get("current_attack")) != 0:
+		return false
+	_ai_dash_decision_cd = 2.4
+	fighter.call("_start_dash", signf(dir_x))
+	return true
+
+
+# 3. FASE ACTUAR: ejecución motora equilibrada y frenética
+func act(delta: float) -> float:
+	match current_state:
+		AIState.RECOVER:
+			var center_dir := signf(-fighter.global_position.x)
+			if absf(center_dir) < 0.1:
+				center_dir = 1.0
+			if fighter.velocity.y < -0.4 and int(fighter.get("jumps_left")) > 0 and float(fighter.get("ai_jump_cd")) <= 0.0:
+				fighter.call("_ai_jump", center_dir)
+			return center_dir
+
+		AIState.DEFEND:
+			fighter.set("is_blocking", true)
+			fighter.set("ai_block_timer", 0.28)
+			_defend_cd = 3.2
+			return 0.0
+
+		AIState.SEEK_KEYCARD:
+			var kdx: float = perception.keycard_pos.x - fighter.global_position.x
+			var kdy: float = absf(perception.keycard_pos.y - fighter.global_position.y)
+			if absf(kdx) > 5.5 and kdy < 1.3:
+				_try_ai_dash(kdx)
+			return _navigate_toward(perception.keycard_pos)
+
+		AIState.EVADE_CARRIER:
+			# Mantiene la pelea activa en el centro de la arena sin escapar con dash invulnerable
+			if perception.visible_enemy != null:
+				var away_dir := signf(fighter.global_position.x - perception.visible_enemy.global_position.x)
+				if absf(away_dir) < 0.1:
+					away_dir = 1.0
+				var evade_x := clampf(fighter.global_position.x + away_dir * 3.4, -5.2, 5.2)
+				var target_pos: Vector3
+				if absf(fighter.global_position.x) > 4.6 and signf(fighter.global_position.x) == away_dir:
+					target_pos = Vector3(0.0, 3.0, 0.0)
+				else:
+					var high_y: float = 1.8 if absf(fighter.global_position.x - perception.visible_enemy.global_position.x) < 2.6 else 0.0
+					target_pos = Vector3(evade_x, high_y, 0.0)
+				return _navigate_toward(target_pos)
+			return _execute_patrol(delta)
+
+		AIState.ATTACK:
+			if perception.visible_enemy == null:
+				return 0.0
+			var pdx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
+			var pdy: float = perception.visible_enemy.global_position.y - fighter.global_position.y
+			var dir_face: int = int(sign(pdx)) if absf(pdx) > 0.05 else int(fighter.get("facing_dir"))
+			fighter.call("_update_facing", dir_face)
+
+			if absf(pdx) < 2.15 and absf(pdy) < 1.05 and float(fighter.get("ai_attack_cd")) <= 0.0:
+				fighter.set("ai_attack_cd", randf_range(0.58, 0.96))
+				var target_has_card: bool = bool(perception.visible_enemy.get("has_keycard"))
+				if target_has_card and absf(pdx) < 1.35 and randf() < 0.50 and fighter.is_on_floor():
+					fighter.set("is_charging_heavy", true)
+					fighter.set("charge_time", 0.0)
+					fighter.set("ai_charge_goal", randf_range(0.32, 0.52))
+					var sp := fighter.get("sprite") as AnimatedSprite3D
+					if is_instance_valid(sp):
+						sp.play("attack_heavy")
+						sp.pause()
+						sp.frame = 2
+				elif absf(pdx) >= 1.15:
+					fighter.call("_start_attack", 2, not fighter.is_on_floor()) # AttackKind.KICK = 2
+				else:
+					fighter.set("queued_kick_followup", randf() < 0.60)
+					fighter.call("_start_attack", 1, not fighter.is_on_floor()) # AttackKind.JAB = 1
+				return 0.0
+			return _navigate_toward(perception.visible_enemy.global_position)
+
+		AIState.CHASE_ENEMY:
+			if perception.visible_enemy != null:
+				var edx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
+				var edy: float = absf(perception.visible_enemy.global_position.y - fighter.global_position.y)
+				if absf(edx) > 6.2 and edy < 1.3:
+					_try_ai_dash(edx)
+				return _navigate_toward(perception.visible_enemy.global_position)
+			if perception.has_heard_stimulus:
+				if fighter.global_position.distance_to(perception.last_heard_pos) < 1.4:
+					perception.has_heard_stimulus = false
+					return 0.0
+				return _navigate_toward(perception.last_heard_pos)
+			return _execute_patrol(delta)
+
+		AIState.PATROL:
+			return _execute_patrol(delta)
+
+	return 0.0
+
+
+func _execute_patrol(delta: float) -> float:
+	if _patrol_pause_timer > 0.0:
+		_patrol_pause_timer -= delta
+		return 0.0
+	var wp: Vector3 = PATROL_WAYPOINTS[_patrol_index]
+	if absf(fighter.global_position.x - wp.x) < 0.85:
+		_patrol_index = (_patrol_index + 1) % PATROL_WAYPOINTS.size()
+		_patrol_pause_timer = 0.08
+		return 0.0
+	return _navigate_toward(wp)
+
+
+func _navigate_toward(target_pos: Vector3) -> float:
+	var dx: float = target_pos.x - fighter.global_position.x
+	var dy: float = target_pos.y - fighter.global_position.y
+
+	if dy > 1.0 and float(fighter.get("ai_jump_cd")) <= 0.0 and int(fighter.get("jumps_left")) > 0:
+		if fighter.is_on_floor() or fighter.velocity.y < -0.45:
+			fighter.call("_ai_jump", signf(dx))
+	elif dy < -1.2 and fighter.is_on_floor() and fighter.global_position.y > 0.4:
+		fighter.call("_start_drop_through")
+
+	if absf(dx) < 0.28:
+		return 0.0
+	return signf(dx)
