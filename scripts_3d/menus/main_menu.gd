@@ -26,6 +26,8 @@ var _profile_modal: PanelContainer = null
 var _profile_body_lbl: Label = null
 var _profile_status_lbl: Label = null
 var _profile_save_btn: Button = null
+var _profile_load_btn: Button = null
+var _profile_reset_btn: Button = null
 var _profile_close_btn: Button = null
 var _fps_toggle_btn: Button = null
 
@@ -122,6 +124,7 @@ func _ready() -> void:
 	AudioManager.play_music("menu", 0.7)
 	AudioManager.attach_ui_sounds(self, [quit_btn, close_controls_btn, _profile_close_btn])
 	vs_ai_btn.grab_focus()
+	_setup_modal_focus_chains()
 
 
 func _build_profile_save_ui() -> void:
@@ -187,6 +190,7 @@ func _build_profile_save_ui() -> void:
 	)
 
 	var b_load := close_controls_btn.duplicate() as Button
+	_profile_load_btn = b_load
 	b_load.text = "CARGAR DATOS"
 	b_load.custom_minimum_size = Vector2(155, 38)
 	b_load.pressed.connect(func() -> void:
@@ -198,6 +202,7 @@ func _build_profile_save_ui() -> void:
 	)
 
 	var b_reset := close_controls_btn.duplicate() as Button
+	_profile_reset_btn = b_reset
 	b_reset.text = "REINICIAR STATS"
 	b_reset.custom_minimum_size = Vector2(165, 38)
 	b_reset.pressed.connect(func() -> void:
@@ -300,3 +305,44 @@ func _on_close_profile() -> void:
 		_profile_modal.visible = false
 	if is_instance_valid(_profile_btn):
 		_profile_btn.grab_focus()
+
+
+func _setup_modal_focus_chains() -> void:
+	# --- Modal CONTROLES: 3 botones de vibración + pantalla + cerrar ---
+	var chain: Array[Button] = [vib_minus_btn, vib_val_btn, vib_plus_btn]
+	for i in range(chain.size()):
+		var b := chain[i]
+		b.focus_neighbor_left = chain[(i - 1 + chain.size()) % chain.size()].get_path()
+		b.focus_neighbor_right = chain[(i + 1) % chain.size()].get_path()
+		b.focus_neighbor_top = close_controls_btn.get_path()
+		b.focus_neighbor_bottom = fullscreen_btn.get_path()
+	fullscreen_btn.focus_neighbor_top = vib_minus_btn.get_path()
+	fullscreen_btn.focus_neighbor_bottom = close_controls_btn.get_path()
+	fullscreen_btn.focus_neighbor_left = vib_minus_btn.get_path()
+	fullscreen_btn.focus_neighbor_right = vib_plus_btn.get_path()
+	close_controls_btn.focus_neighbor_top = fullscreen_btn.get_path()
+	close_controls_btn.focus_neighbor_bottom = vib_minus_btn.get_path()
+	close_controls_btn.focus_neighbor_left = vib_minus_btn.get_path()
+	close_controls_btn.focus_neighbor_right = vib_plus_btn.get_path()
+	vib_minus_btn.focus_next = fullscreen_btn.get_path()
+	vib_val_btn.focus_next = fullscreen_btn.get_path()
+	vib_plus_btn.focus_next = fullscreen_btn.get_path()
+	fullscreen_btn.focus_next = close_controls_btn.get_path()
+	close_controls_btn.focus_next = vib_minus_btn.get_path()
+
+	# --- Modal PERFIL Y GUARDADO: guardar, cargar, reiniciar + cerrar ---
+	if is_instance_valid(_profile_save_btn) and is_instance_valid(_profile_load_btn) \
+		and is_instance_valid(_profile_reset_btn) and is_instance_valid(_profile_close_btn):
+		var prow: Array[Button] = [_profile_save_btn, _profile_load_btn, _profile_reset_btn]
+		for i in range(prow.size()):
+			var b2 := prow[i]
+			b2.focus_neighbor_left = prow[(i - 1 + prow.size()) % prow.size()].get_path()
+			b2.focus_neighbor_right = prow[(i + 1) % prow.size()].get_path()
+			b2.focus_neighbor_top = _profile_close_btn.get_path()
+			b2.focus_neighbor_bottom = _profile_close_btn.get_path()
+			b2.focus_next = prow[(i + 1) % prow.size()].get_path()
+		_profile_close_btn.focus_neighbor_top = _profile_save_btn.get_path()
+		_profile_close_btn.focus_neighbor_bottom = _profile_save_btn.get_path()
+		_profile_close_btn.focus_neighbor_left = _profile_save_btn.get_path()
+		_profile_close_btn.focus_neighbor_right = _profile_reset_btn.get_path()
+		_profile_close_btn.focus_next = _profile_save_btn.get_path()
