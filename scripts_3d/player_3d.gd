@@ -136,6 +136,9 @@ var ai_attack_cd: float = 0.65
 var ai_jump_cd: float = 0.0
 var ai_block_timer: float = 0.0
 var ai_charge_goal: float = 0.45
+var ai_power_mult: float = 1.0
+var ai_kb_resist_mult: float = 1.0
+var ai_speed_mult: float = 1.0
 
 const CARRIER_YELLOW_TINT: Color = Color(1.0, 0.90, 0.24, 1.0)
 const CARRIER_GOLD_LIGHT: Color = Color(1.0, 0.86, 0.22, 1.0)
@@ -594,7 +597,7 @@ func _process_ai_control(delta: float) -> void:
 		if flash_timer <= 0.0 and not is_invulnerable:
 			sprite.position = Vector3(0.0, 0.638, 0.0)
 			sprite.modulate = _get_active_sprite_tint()
-		var effective_speed := move_speed * (carrier_speed_multiplier if has_keycard else 1.0)
+		var effective_speed := move_speed * ai_speed_mult * (carrier_speed_multiplier if has_keycard else 1.0)
 		var speed_mult := 0.35 if (current_attack != AttackKind.NONE and is_on_floor()) else 1.0
 		if absf(desired_dir) > 0.05:
 			if current_attack == AttackKind.NONE:
@@ -970,7 +973,10 @@ func _check_attack_hitbox() -> void:
 			continue
 		if body.has_method("apply_hit"):
 			hit_targets.append(body)
-			var connected: bool = body.apply_hit(damage_pct * power_mult, kb_dir, base_kb * power_mult, kb_scaling * power_mult, is_heavy)
+			var atk_mult := power_mult
+			if device_type == "ai":
+				atk_mult *= ai_power_mult
+			var connected: bool = body.apply_hit(damage_pct * atk_mult, kb_dir, base_kb * atk_mult, kb_scaling * atk_mult, is_heavy)
 			if connected:
 				if is_heavy:
 					GameConfig.vibrate_joypad(device_type, joypad_id, 0.96, 0.85 + 0.15 * last_charge_ratio, 0.25)
@@ -1104,7 +1110,10 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 	instability = clampf(instability + damage_pct, 0.0, 300.0)
 	instability_changed.emit(instability)
 
-	var total_force := (base_force + (instability / 100.0) * kb_scaling) * kb_taken_mult
+	var force_mult := kb_taken_mult
+	if device_type == "ai":
+		force_mult *= ai_kb_resist_mult
+	var total_force := (base_force + (instability / 100.0) * kb_scaling) * force_mult
 	var dir_2d := Vector3(direction.x, direction.y, 0.0).normalized()
 	velocity = dir_2d * total_force
 	hitstun_timer = clampf(0.16 + (instability / 300.0) * 0.36, 0.16, 0.52)
