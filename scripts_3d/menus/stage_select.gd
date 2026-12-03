@@ -23,6 +23,7 @@ const ROUND_PRESETS: Array[float] = [180.0, 90.0, 60.0]
 @onready var back_btn: Button = $MainMargin/VBox/Footer/BackBtn
 
 var _stage_buttons: Dictionary = {} # stage_id -> Button
+var _difficulty_btn: Button = null
 
 
 func _ready() -> void:
@@ -30,6 +31,11 @@ func _ready() -> void:
 	back_btn.pressed.connect(_go_back)
 	format_btn.pressed.connect(_on_cycle_format)
 	time_btn.pressed.connect(_on_cycle_time)
+	_difficulty_btn = time_btn.duplicate() as Button
+	_difficulty_btn.name = "DifficultyBtn"
+	time_btn.get_parent().add_child(_difficulty_btn)
+	time_btn.get_parent().move_child(_difficulty_btn, time_btn.get_index() + 1)
+	_difficulty_btn.pressed.connect(_on_cycle_difficulty)
 
 	var mode_lbl: String = "JUGAR CON LA IA" if GameConfig.game_mode == "vs_ai" else "MULTIJUGADOR LOCAL"
 	mode_tag.text = "PASO 1 DE 2  //  %s  —  ESCENARIO → LUCHADORES → ¡COMBATE!" % mode_lbl
@@ -75,12 +81,19 @@ func _on_cycle_time() -> void:
 	_refresh_rules_ui()
 
 
+func _on_cycle_difficulty() -> void:
+	GameConfig.cycle_ai_difficulty()
+	_refresh_rules_ui()
+
+
 func _refresh_rules_ui() -> void:
 	var half: int = GameConfig.match_slot_count / 2
 	format_btn.text = "FORMATO: %dv%d (%d)" % [half, half, GameConfig.match_slot_count]
 	var mins: int = int(GameConfig.round_duration_sec) / 60
 	var secs: int = int(GameConfig.round_duration_sec) % 60
 	time_btn.text = "RELOJ: %02d:%02d" % [mins, secs]
+	if is_instance_valid(_difficulty_btn):
+		_difficulty_btn.text = GameConfig.get_ai_difficulty_label()
 
 
 func _build_stage_tiles() -> void:

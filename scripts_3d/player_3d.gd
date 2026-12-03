@@ -136,6 +136,9 @@ var ai_attack_cd: float = 0.65
 var ai_jump_cd: float = 0.0
 var ai_block_timer: float = 0.0
 var ai_charge_goal: float = 0.45
+var ai_power_mult: float = 1.0
+var ai_kb_resist_mult: float = 1.0
+var ai_speed_mult: float = 1.0
 
 const CARRIER_YELLOW_TINT: Color = Color(1.0, 0.90, 0.24, 1.0)
 const CARRIER_GOLD_LIGHT: Color = Color(1.0, 0.86, 0.22, 1.0)
@@ -296,6 +299,11 @@ func _input(event: InputEvent) -> void:
 	if is_ko_waiting or device_type == "ai":
 		return
 	var act := GameConfig.get_event_action(event, device_type, joypad_id)
+	if act == "" and GameConfig.game_mode == "vs_ai" and device_type != "any":
+		if device_type != "keyboard":
+			act = GameConfig.get_event_action(event, "keyboard", -1)
+		elif not Input.get_connected_joypads().is_empty():
+			act = GameConfig.get_event_action(event, "joypad", Input.get_connected_joypads()[0])
 	if act == "ping":
 		ping_timer = 1.0
 		ping_requested.emit(self)
@@ -425,12 +433,23 @@ func _process_human_control(delta: float) -> void:
 	var holding_block := GameConfig.is_holding_block(device_type, joypad_id)
 	var holding_jump := GameConfig.is_holding_jump(device_type, joypad_id)
 	var holding_rt := GameConfig.is_holding_dash_trigger(device_type, joypad_id)
+	var joy_drop_eligible := (device_type == "joypad" or device_type == "any")
+	if GameConfig.game_mode == "vs_ai" and device_type != "any":
+		var kb_x := GameConfig.get_move_x("keyboard", -1)
+		var pad_id := joypad_id if joypad_id >= 0 else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else -1)
+		var pad_x := GameConfig.get_move_x("joypad", pad_id) if pad_id >= 0 else 0.0
+		input_x = pad_x if absf(pad_x) > absf(kb_x) else kb_x
+		holding_down = GameConfig.is_holding_down("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_down("joypad", pad_id))
+		holding_block = GameConfig.is_holding_block("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_block("joypad", pad_id))
+		holding_jump = GameConfig.is_holding_jump("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_jump("joypad", pad_id))
+		holding_rt = pad_id >= 0 and GameConfig.is_holding_dash_trigger("joypad", pad_id)
+		joy_drop_eligible = pad_id >= 0 and GameConfig.is_holding_down("joypad", pad_id)
 	var effective_speed := move_speed * (carrier_speed_multiplier if has_keycard else 1.0)
 
 	# Flancos para gatillo RT (dash) y stick abajo (bajar plataforma) en mando
 	if holding_rt and not _prev_rt_held:
 		dash_buffer_timer = 0.12
-	if holding_down and not _prev_down_held and (device_type == "joypad" or device_type == "any"):
+	if holding_down and not _prev_down_held and joy_drop_eligible:
 		drop_buffer_timer = 0.12
 	var jump_just_released := _prev_jump_held and not holding_jump
 	_prev_rt_held = holding_rt
@@ -594,7 +613,7 @@ func _process_ai_control(delta: float) -> void:
 		if flash_timer <= 0.0 and not is_invulnerable:
 			sprite.position = Vector3(0.0, 0.638, 0.0)
 			sprite.modulate = _get_active_sprite_tint()
-		var effective_speed := move_speed * (carrier_speed_multiplier if has_keycard else 1.0)
+		var effective_speed := move_speed * ai_speed_mult * (carrier_speed_multiplier if has_keycard else 1.0)
 		var speed_mult := 0.35 if (current_attack != AttackKind.NONE and is_on_floor()) else 1.0
 		if absf(desired_dir) > 0.05:
 			if current_attack == AttackKind.NONE:
@@ -970,7 +989,10 @@ func _check_attack_hitbox() -> void:
 			continue
 		if body.has_method("apply_hit"):
 			hit_targets.append(body)
-			var connected: bool = body.apply_hit(damage_pct * power_mult, kb_dir, base_kb * power_mult, kb_scaling * power_mult, is_heavy)
+			var atk_mult := power_mult
+			if device_type == "ai":
+				atk_mult *= ai_power_mult
+			var connected: bool = body.apply_hit(damage_pct * atk_mult, kb_dir, base_kb * atk_mult, kb_scaling * atk_mult, is_heavy)
 			if connected:
 				if is_heavy:
 					GameConfig.vibrate_joypad(device_type, joypad_id, 0.96, 0.85 + 0.15 * last_charge_ratio, 0.25)
@@ -1104,7 +1126,10 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 	instability = clampf(instability + damage_pct, 0.0, 300.0)
 	instability_changed.emit(instability)
 
-	var total_force := (base_force + (instability / 100.0) * kb_scaling) * kb_taken_mult
+	var force_mult := kb_taken_mult
+	if device_type == "ai":
+		force_mult *= ai_kb_resist_mult
+	var total_force := (base_force + (instability / 100.0) * kb_scaling) * force_mult
 	var dir_2d := Vector3(direction.x, direction.y, 0.0).normalized()
 	velocity = dir_2d * total_force
 	hitstun_timer = clampf(0.16 + (instability / 300.0) * 0.36, 0.16, 0.52)

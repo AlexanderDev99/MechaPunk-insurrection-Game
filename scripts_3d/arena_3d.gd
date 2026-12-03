@@ -85,6 +85,7 @@ var _ai_bots_active: bool = true
 var _overtime_music_started: bool = false
 var _last_deploy_sec: int = -1
 var _deploy_descent_started: bool = false
+var _deploy_intro_guard: float = 0.0
 
 # Sistema de Alerta Roja en los últimos 10 segundos
 var _final_alert_active: bool = false
@@ -129,12 +130,24 @@ var _round_elapsed_sec: float = 0.0
 
 func _ready() -> void:
 	GameConfig.in_match = true
+	get_tree().paused = false
+	_is_paused = false
+	if GameConfig.vs_intro_active and get_tree().root.get_node_or_null("VsTransitionOverlay") == null:
+		GameConfig.vs_intro_active = false
 	_stabilize_glb_materials($ArenaGeometry, false)
 	_stabilize_glb_materials($BackgroundFactory, true)
 	if has_node("ForegroundFraming"):
 		_stabilize_glb_materials($ForegroundFraming, true)
 
 	# Eliminar instancias estáticas de plantilla de la escena para instanciar los slots dinámicos
+	if GameConfig.game_mode == "vs_ai":
+		var vs_slots := GameConfig.get_active_slots()
+		if not vs_slots.is_empty():
+			var p1_dev := String(vs_slots[0]["device_type"])
+			if p1_dev != "keyboard" and p1_dev != "joypad":
+				vs_slots[0]["device_type"] = "keyboard"
+				vs_slots[0]["joypad_id"] = -1
+				vs_slots[0]["picked"] = false
 	if has_node("Player3D"):
 		$Player3D.queue_free()
 	if has_node("Sentinel3D"):
@@ -723,6 +736,7 @@ func _start_new_round() -> void:
 	_round_id += 1
 	_overtime_music_started = false
 	_last_deploy_sec = -1
+	_deploy_intro_guard = 0.0
 	_reset_final_alert_state()
 	if is_instance_valid(_dynamic_stage) and _dynamic_stage.has_method("reset_round"):
 		_dynamic_stage.call("reset_round")
@@ -863,8 +877,12 @@ func _update_match_flow(delta: float) -> void:
 	match phase:
 		MatchPhase.DEPLOY:
 			if GameConfig.vs_intro_active:
-				event_banner.visible = false
-				return
+				_deploy_intro_guard += delta
+				var overlay_present := get_tree().root.get_node_or_null("VsTransitionOverlay") != null
+				if overlay_present and _deploy_intro_guard < 2.5:
+					event_banner.visible = false
+					return
+				GameConfig.vs_intro_active = false
 			if not _deploy_descent_started:
 				_deploy_descent_started = true
 				_begin_keycard_spawn(deploy_duration)
@@ -884,6 +902,9 @@ func _update_match_flow(delta: float) -> void:
 				_show_event_banner("¡DISPUTA ACTIVA! ¡A POR LA TARJETA!", Color(0.22, 0.95, 1.0), 1.4)
 
 		MatchPhase.PLAYING:
+			for f in fighters:
+				if is_instance_valid(f) and f.device_type != "ai" and f.controls_locked:
+					f.controls_locked = false
 			round_timer = maxf(0.0, round_timer - delta)
 			_round_elapsed_sec += delta
 			_update_clock_ui()
