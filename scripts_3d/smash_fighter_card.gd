@@ -87,6 +87,8 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 		dev_short = "TECLADO"
 	elif dt == "joypad":
 		dev_short = "MANDO %d" % (int(slot_data["joypad_id"]) + 1)
+	elif dt == "any":
+		dev_short = "TECLADO + MANDO"
 	faction_tag = "%s · %s" % [String(cfg["faction_label"]), dev_short]
 	team_color = GameConfig.get_faction_color(String(cfg["faction"]))
 	player_color = team_color

@@ -30,6 +30,8 @@ var _profile_load_btn: Button = null
 var _profile_reset_btn: Button = null
 var _profile_close_btn: Button = null
 var _fps_toggle_btn: Button = null
+var _music_toggle_btn: Button = null
+var _sfx_toggle_btn: Button = null
 
 
 func _ready() -> void:
@@ -116,6 +118,25 @@ func _ready() -> void:
 		if is_instance_valid(_fps_toggle_btn):
 			_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
 	)
+
+	# Botones de volumen Música / SFX en Opciones
+	_music_toggle_btn = fullscreen_btn.duplicate() as Button
+	_music_toggle_btn.name = "MusicVolumeBtn"
+	_music_toggle_btn.text = AudioManager.get_music_volume_label()
+	_music_toggle_btn.pressed.connect(func() -> void:
+		_music_toggle_btn.text = AudioManager.cycle_music_volume()
+	)
+	ctrl_vb.add_child(_music_toggle_btn)
+	ctrl_vb.move_child(_music_toggle_btn, _fps_toggle_btn.get_index() + 1)
+
+	_sfx_toggle_btn = fullscreen_btn.duplicate() as Button
+	_sfx_toggle_btn.name = "SfxVolumeBtn"
+	_sfx_toggle_btn.text = AudioManager.get_sfx_volume_label()
+	_sfx_toggle_btn.pressed.connect(func() -> void:
+		_sfx_toggle_btn.text = AudioManager.cycle_sfx_volume()
+	)
+	ctrl_vb.add_child(_sfx_toggle_btn)
+	ctrl_vb.move_child(_sfx_toggle_btn, _music_toggle_btn.get_index() + 1)
 
 	devices_label.text = "MECHAPUNK INSURRECTION  //  [A] Aceptar  |  [B] Atrás  |  [F11] Pantalla"
 	vib_val_btn.text = GameConfig.get_vibration_label()
@@ -284,6 +305,10 @@ func _on_open_controls() -> void:
 	fullscreen_btn.text = GameConfig.get_display_mode_label()
 	if is_instance_valid(_fps_toggle_btn):
 		_fps_toggle_btn.text = GameConfig.get_fps_counter_label()
+	if is_instance_valid(_music_toggle_btn):
+		_music_toggle_btn.text = AudioManager.get_music_volume_label()
+	if is_instance_valid(_sfx_toggle_btn):
+		_sfx_toggle_btn.text = AudioManager.get_sfx_volume_label()
 	controls_modal.visible = true
 	vib_val_btn.grab_focus()
 
@@ -308,7 +333,7 @@ func _on_close_profile() -> void:
 
 
 func _setup_modal_focus_chains() -> void:
-	# --- Modal CONTROLES: 3 botones de vibración + pantalla + cerrar ---
+	# --- Modal CONTROLES: vibración + pantalla + FPS + Música + SFX + cerrar ---
 	var chain: Array[Button] = [vib_minus_btn, vib_val_btn, vib_plus_btn]
 	for i in range(chain.size()):
 		var b := chain[i]
@@ -316,26 +341,26 @@ func _setup_modal_focus_chains() -> void:
 		b.focus_neighbor_right = chain[(i + 1) % chain.size()].get_path()
 		b.focus_neighbor_top = close_controls_btn.get_path()
 		b.focus_neighbor_bottom = fullscreen_btn.get_path()
-	var fps_or_close: NodePath = _fps_toggle_btn.get_path() if is_instance_valid(_fps_toggle_btn) else close_controls_btn.get_path()
-	fullscreen_btn.focus_neighbor_top = vib_minus_btn.get_path()
-	fullscreen_btn.focus_neighbor_bottom = fps_or_close
-	fullscreen_btn.focus_neighbor_left = vib_minus_btn.get_path()
-	fullscreen_btn.focus_neighbor_right = vib_plus_btn.get_path()
+		b.focus_next = fullscreen_btn.get_path()
+
+	var vrows: Array[Button] = [fullscreen_btn]
 	if is_instance_valid(_fps_toggle_btn):
-		_fps_toggle_btn.focus_neighbor_top = fullscreen_btn.get_path()
-		_fps_toggle_btn.focus_neighbor_bottom = close_controls_btn.get_path()
-		_fps_toggle_btn.focus_neighbor_left = vib_minus_btn.get_path()
-		_fps_toggle_btn.focus_neighbor_right = vib_plus_btn.get_path()
-		_fps_toggle_btn.focus_next = close_controls_btn.get_path()
-	close_controls_btn.focus_neighbor_top = _fps_toggle_btn.get_path() if is_instance_valid(_fps_toggle_btn) else fullscreen_btn.get_path()
-	close_controls_btn.focus_neighbor_bottom = vib_minus_btn.get_path()
-	close_controls_btn.focus_neighbor_left = vib_minus_btn.get_path()
-	close_controls_btn.focus_neighbor_right = vib_plus_btn.get_path()
-	vib_minus_btn.focus_next = fullscreen_btn.get_path()
-	vib_val_btn.focus_next = fullscreen_btn.get_path()
-	vib_plus_btn.focus_next = fullscreen_btn.get_path()
-	fullscreen_btn.focus_next = fps_or_close
-	close_controls_btn.focus_next = vib_minus_btn.get_path()
+		vrows.append(_fps_toggle_btn)
+	if is_instance_valid(_music_toggle_btn):
+		vrows.append(_music_toggle_btn)
+	if is_instance_valid(_sfx_toggle_btn):
+		vrows.append(_sfx_toggle_btn)
+	vrows.append(close_controls_btn)
+
+	for i in range(vrows.size()):
+		var cur := vrows[i]
+		var prev_path: NodePath = vib_minus_btn.get_path() if i == 0 else vrows[i - 1].get_path()
+		var next_path: NodePath = vib_minus_btn.get_path() if i == vrows.size() - 1 else vrows[i + 1].get_path()
+		cur.focus_neighbor_top = prev_path
+		cur.focus_neighbor_bottom = next_path
+		cur.focus_neighbor_left = vib_minus_btn.get_path()
+		cur.focus_neighbor_right = vib_plus_btn.get_path()
+		cur.focus_next = next_path
 
 	# --- Modal PERFIL Y GUARDADO: guardar, cargar, reiniciar + cerrar ---
 	if is_instance_valid(_profile_save_btn) and is_instance_valid(_profile_load_btn) \
