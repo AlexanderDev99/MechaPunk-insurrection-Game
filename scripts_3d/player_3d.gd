@@ -430,7 +430,7 @@ func _process_human_control(delta: float) -> void:
 	# Flancos para gatillo RT (dash) y stick abajo (bajar plataforma) en mando
 	if holding_rt and not _prev_rt_held:
 		dash_buffer_timer = 0.12
-	if holding_down and not _prev_down_held and device_type == "joypad":
+	if holding_down and not _prev_down_held and (device_type == "joypad" or device_type == "any"):
 		drop_buffer_timer = 0.12
 	var jump_just_released := _prev_jump_held and not holding_jump
 	_prev_rt_held = holding_rt
@@ -875,7 +875,7 @@ func _handle_combat_input(delta: float, input_x: float) -> void:
 		attack_basic_buffer = 0.0
 		if absf(input_x) > 0.05:
 			_update_facing(int(sign(input_x)))
-		if device_type == "keyboard" and GameConfig.is_holding_down(device_type, joypad_id):
+		if (device_type == "keyboard" or device_type == "any") and GameConfig.is_holding_down(device_type, joypad_id):
 			_start_attack(AttackKind.KICK, not is_on_floor())
 		else:
 			_start_attack(AttackKind.JAB, not is_on_floor())
