@@ -340,6 +340,38 @@ const PLAYER_COLORS: Array[Color] = [
 ]
 
 const VIBRATION_STEP: float = 0.25
+const AI_DIFFICULTY_ORDER: Array[String] = ["facil", "normal", "dificil", "invencible"]
+const AI_DIFFICULTIES: Dictionary = {
+	"facil": {
+		"label": "FÁCIL", "vision_range": 18.0, "hearing_range": 10.0, "attack_range": 2.1,
+		"attack_cd_min": 0.75, "attack_cd_max": 1.15, "defend_chance": 0.02,
+		"defend_cd": 6.0, "heavy_chance": 0.0, "charge_min": 0.14, "charge_max": 0.24,
+		"dash_cd": 3.0, "power_mult": 0.78, "kb_resist_mult": 1.15, "speed_mult": 0.95,
+		"behavior": "cautious", "combo_chance": 0.15, "dash_dodge_chance": 0.0, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": false,
+	},
+	"normal": {
+		"label": "NORMAL", "vision_range": 24.0, "hearing_range": 16.0, "attack_range": 2.45,
+		"attack_cd_min": 0.36, "attack_cd_max": 0.62, "defend_chance": 0.14,
+		"defend_cd": 2.6, "heavy_chance": 0.35, "charge_min": 0.28, "charge_max": 0.44,
+		"dash_cd": 1.5, "power_mult": 1.0, "kb_resist_mult": 1.0, "speed_mult": 1.0,
+		"behavior": "balanced", "combo_chance": 0.55, "dash_dodge_chance": 0.12, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+	"dificil": {
+		"label": "DIFÍCIL", "vision_range": 40.0, "hearing_range": 28.0, "attack_range": 2.85,
+		"attack_cd_min": 0.10, "attack_cd_max": 0.20, "defend_chance": 0.55,
+		"defend_cd": 0.80, "heavy_chance": 0.95, "charge_min": 0.40, "charge_max": 0.55,
+		"dash_cd": 0.60, "power_mult": 1.40, "kb_resist_mult": 0.65, "speed_mult": 1.25,
+		"behavior": "aggressive", "combo_chance": 0.96, "dash_dodge_chance": 0.55, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+	"invencible": {
+		"label": "INVENCIBLE", "vision_range": 60.0, "hearing_range": 45.0, "attack_range": 3.0,
+		"attack_cd_min": 0.03, "attack_cd_max": 0.08, "defend_chance": 0.92,
+		"defend_cd": 0.30, "heavy_chance": 1.0, "charge_min": 0.42, "charge_max": 0.55,
+		"dash_cd": 0.20, "power_mult": 1.80, "kb_resist_mult": 0.45, "speed_mult": 1.55,
+		"behavior": "apex", "combo_chance": 1.0, "dash_dodge_chance": 0.90, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+}
+var ai_difficulty: String = "normal"
 
 # Modo actual: "vs_ai" o "local"
 var game_mode: String = "vs_ai"
@@ -360,6 +392,9 @@ var selected_arena_id: String = "fundicion"
 var round_duration_sec: float = 180.0
 var ai_enabled: bool = true
 
+# --- Enrutado vivo de dispositivos (VS IA: último-gana / Local: primer-input-gana) ---
+var _live_sources: Dictionary = {}   # claves: "keyboard", "pad:<id>"
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -377,9 +412,93 @@ func _input(event: InputEvent) -> void:
 		if k.physical_keycode == KEY_F11 or ((k.physical_keycode == KEY_ENTER or k.physical_keycode == KEY_KP_ENTER) and k.alt_pressed):
 			toggle_fullscreen()
 			get_viewport().set_input_as_handled()
+			return
 		elif k.physical_keycode == KEY_F3:
 			toggle_fps_counter()
 			get_viewport().set_input_as_handled()
+			return
+	_route_live_input(event)
+
+
+func _reset_live_sources() -> void:
+	_live_sources.clear()
+
+
+func _route_live_input(event: InputEvent) -> void:
+	if game_mode != "vs_ai" and game_mode != "local":
+		return
+	if game_mode == "local" and in_match:
+		return  # en partida local no reasignamos equipos a mitad de juego
+
+	var src := ""
+	var pad_id := -1
+	if event is InputEventKey:
+		if not event.pressed or event.is_echo():
+			return
+		src = "keyboard"
+	elif event is InputEventJoypadButton:
+		if not event.pressed:
+			return
+		pad_id = event.device
+		src = "pad:%d" % pad_id
+	elif event is InputEventJoypadMotion:
+		if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+			return
+		if absf(event.axis_value) <= 0.55:
+			return
+		pad_id = event.device
+		src = "pad:%d" % pad_id
+	else:
+		return
+	if src == "":
+		return
+
+	_live_sources[src] = true
+
+	# VS IA: P1 escucha teclado + todos los mandos a la vez ("any"). No conmutar.
+	if game_mode == "vs_ai":
+		if String(slots[0]["device_type"]) != "any":
+			slots[0]["device_type"] = "any"
+			slots[0]["joypad_id"] = -1
+			slots_changed.emit()
+		return
+
+	# Local: cada fuente humana toma el primer hueco libre la primera vez que se usa.
+	_claim_slot_for_source(src, pad_id)
+
+
+func _claim_slot_for_source(src: String, pad_id: int) -> void:
+	var active_count: int = mini(match_slot_count, slots.size())
+	var is_kb: bool = (src == "keyboard")
+
+	for i in range(active_count):
+		var dt := String(slots[i]["device_type"])
+		if is_kb and dt == "keyboard":
+			return
+		if not is_kb and dt == "joypad" and int(slots[i]["joypad_id"]) == pad_id:
+			return
+
+	var target: int = _find_active_slot_of_type("empty", active_count)
+	if target == -1:
+		target = _find_active_slot_of_type("ai", active_count)
+	if target == -1:
+		# Evictar un mando "fantasma" (conectado pero que nunca envió input).
+		for i in range(active_count):
+			if String(slots[i]["device_type"]) == "joypad":
+				var pid := int(slots[i]["joypad_id"])
+				if not _live_sources.has("pad:%d" % pid):
+					target = i
+					break
+	if target == -1 and not is_kb and not _live_sources.has("keyboard"):
+		# El teclado nunca se usó: un mando real puede ocupar su hueco.
+		target = _find_active_slot_of_type("keyboard", active_count)
+	if target == -1:
+		return
+
+	slots[target]["device_type"] = "keyboard" if is_kb else "joypad"
+	slots[target]["joypad_id"] = -1 if is_kb else pad_id
+	slots[target]["picked"] = false
+	slots_changed.emit()
 
 
 func is_fullscreen() -> bool:
@@ -512,19 +631,16 @@ func enter_vs_ai_mode() -> void:
 	in_match = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
 	ai_enabled = true
-	var pads: Array[int] = Input.get_connected_joypads()
-	if not pads.is_empty():
-		slots[0]["device_type"] = "joypad"
-		slots[0]["joypad_id"] = pads[0]
-	else:
-		slots[0]["device_type"] = "keyboard"
-		slots[0]["joypad_id"] = -1
+	# P1 en VS IA escucha TECLADO + todos los mandos a la vez.
+	slots[0]["device_type"] = "any"
+	slots[0]["joypad_id"] = -1
 	slots[0]["picked"] = false
 	for i in range(1, slots.size()):
 		slots[i]["device_type"] = "ai"
 		slots[i]["joypad_id"] = -1
 		slots[i]["picked"] = true
 	sync_vs_ai_bots()
+	_reset_live_sources()
 	slots_changed.emit()
 
 
@@ -539,16 +655,18 @@ func enter_local_mode() -> void:
 		slots[i]["device_type"] = "empty"
 		slots[i]["joypad_id"] = -1
 		slots[i]["picked"] = false
+	_reset_live_sources()
 	auto_assign_connected_devices(false)
 
 
 func reset_human_picks() -> void:
 	for s in slots:
 		var dt: String = String(s["device_type"])
-		if dt == "keyboard" or dt == "joypad" or dt == "empty":
+		if dt == "keyboard" or dt == "joypad" or dt == "any" or dt == "empty":
 			s["picked"] = false
 	if game_mode == "vs_ai":
 		sync_vs_ai_bots()
+	_reset_live_sources()
 	slots_changed.emit()
 
 
@@ -859,7 +977,7 @@ func auto_balance_ai_slots(emit_signal: bool = true) -> void:
 	# Primero contabilizar todos los jugadores humanos (nunca cambiamos su bando)
 	for s in active:
 		var dt: String = String(s["device_type"])
-		if dt == "keyboard" or dt == "joypad":
+		if dt == "keyboard" or dt == "joypad" or dt == "any":
 			var cid: String = String(s["character_id"])
 			used_ids.append(cid)
 			var c: Dictionary = get_character(cid)
@@ -933,14 +1051,9 @@ func auto_assign_connected_devices(emit_banner: bool = true) -> void:
 				slots[i]["picked"] = false
 
 	if game_mode == "vs_ai":
-		# En VS IA, P1 usa mando si hay alguno conectado; si no, vuelve al teclado
-		if not pads.is_empty():
-			if String(slots[0]["device_type"]) != "joypad" or not (int(slots[0]["joypad_id"]) in pads):
-				slots[0]["device_type"] = "joypad"
-				slots[0]["joypad_id"] = pads[0]
-		else:
-			slots[0]["device_type"] = "keyboard"
-			slots[0]["joypad_id"] = -1
+		# P1 en VS IA escucha TECLADO + todos los mandos a la vez.
+		slots[0]["device_type"] = "any"
+		slots[0]["joypad_id"] = -1
 		for i in range(1, slots.size()):
 			slots[i]["device_type"] = "ai"
 			slots[i]["joypad_id"] = -1
@@ -990,9 +1103,8 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 
 	if connected:
 		if game_mode == "vs_ai":
-			if String(slots[0]["device_type"]) != "joypad":
-				slots[0]["device_type"] = "joypad"
-				slots[0]["joypad_id"] = device_id
+			slots[0]["device_type"] = "any"
+			slots[0]["joypad_id"] = -1
 			slots_changed.emit()
 			devices_changed.emit("")
 			return
@@ -1013,6 +1125,7 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 		slots_changed.emit()
 		devices_changed.emit("")
 	else:
+		_live_sources.erase("pad:%d" % device_id)
 		Input.stop_joy_vibration(device_id)
 		var old_idx := _find_slot_with_joypad(device_id)
 		if old_idx != -1:
@@ -1025,7 +1138,7 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 				return
 
 			if game_mode == "vs_ai" and old_idx == 0:
-				slots[0]["device_type"] = "keyboard"
+				slots[0]["device_type"] = "any"
 				slots[0]["joypad_id"] = -1
 				slots_changed.emit()
 				devices_changed.emit("")
@@ -1089,6 +1202,8 @@ func _find_first_slot_of_type(target_type: String) -> int:
 
 func cycle_slot_device(slot_idx: int, allow_ai: bool = true, allow_empty: bool = false) -> void:
 	if slot_idx < 0 or slot_idx >= slots.size():
+		return
+	if game_mode == "vs_ai" and slot_idx == 0:
 		return
 
 	var cur_type := String(slots[slot_idx]["device_type"])
@@ -1163,6 +1278,8 @@ func get_slot_device_label(slot_data: Dictionary) -> String:
 		return "MANDO %d (%s)" % [pid + 1, get_short_joy_name(pid)]
 	elif dt == "empty":
 		return "VACÍO (Esperando)"
+	elif dt == "any":
+		return "TECLADO + MANDO"
 	return "CPU (IA)"
 
 
@@ -1194,57 +1311,137 @@ func get_connected_devices_summary() -> String:
 # =============================================================================
 
 func get_move_x(device_type: String, joypad_id: int) -> float:
+	if device_type == "any":
+		var kb_x := _kb_move_x()
+		if not is_zero_approx(kb_x):
+			return kb_x
+		for pid in Input.get_connected_joypads():
+			var ax := _joy_move_x(pid)
+			if not is_zero_approx(ax):
+				return ax
+		return 0.0
 	if device_type == "keyboard":
-		var left := 1.0 if (Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)) else 0.0
-		var right := 1.0 if (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) else 0.0
-		return right - left
+		return _kb_move_x()
 	elif device_type == "joypad" and joypad_id >= 0:
-		var ax := Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_X)
-		if absf(ax) < JOY_DEADZONE:
-			ax = 0.0
-		if Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_LEFT):
-			ax = -1.0
-		elif Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_RIGHT):
-			ax = 1.0
-		return clampf(ax, -1.0, 1.0)
+		return _joy_move_x(joypad_id)
 	return 0.0
 
 
+func _kb_move_x() -> float:
+	var left := 1.0 if (Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)) else 0.0
+	var right := 1.0 if (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) else 0.0
+	return right - left
+
+
+func _joy_move_x(pid: int) -> float:
+	var ax := Input.get_joy_axis(pid, JOY_AXIS_LEFT_X)
+	if absf(ax) < JOY_DEADZONE:
+		ax = 0.0
+	if Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_LEFT):
+		ax = -1.0
+	elif Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_RIGHT):
+		ax = 1.0
+	return clampf(ax, -1.0, 1.0)
+
+
 func is_holding_down(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		if _kb_down():
+			return true
+		for pid in Input.get_connected_joypads():
+			if _joy_down(pid):
+				return true
+		return false
 	if device_type == "keyboard":
-		return Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
+		return _kb_down()
 	elif device_type == "joypad" and joypad_id >= 0:
-		return Input.get_joy_axis(joypad_id, JOY_AXIS_LEFT_Y) > 0.62 \
-			or Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_DPAD_DOWN)
+		return _joy_down(joypad_id)
 	return false
+
+
+func _kb_down() -> bool:
+	return Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
+
+
+func _joy_down(pid: int) -> bool:
+	return Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y) > 0.62 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_DOWN)
 
 
 func is_holding_jump(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		if _kb_jump():
+			return true
+		for pid in Input.get_connected_joypads():
+			if _joy_jump(pid):
+				return true
+		return false
 	if device_type == "keyboard":
-		return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
+		return _kb_jump()
 	elif device_type == "joypad" and joypad_id >= 0:
-		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_A)
+		return _joy_jump(joypad_id)
 	return false
+
+
+func _kb_jump() -> bool:
+	return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP)
+
+
+func _joy_jump(pid: int) -> bool:
+	return Input.is_joy_button_pressed(pid, JOY_BUTTON_A)
 
 
 func is_holding_block(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		if _kb_block():
+			return true
+		for pid in Input.get_connected_joypads():
+			if _joy_block(pid):
+				return true
+		return false
 	if device_type == "keyboard":
-		return Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_U) or Input.is_physical_key_pressed(KEY_CTRL)
+		return _kb_block()
 	elif device_type == "joypad" and joypad_id >= 0:
-		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_LEFT_SHOULDER) \
-			or Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_LEFT) > TRIGGER_THRESHOLD
+		return _joy_block(joypad_id)
 	return false
+
+
+func _kb_block() -> bool:
+	return Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_U) or Input.is_physical_key_pressed(KEY_CTRL)
+
+
+func _joy_block(pid: int) -> bool:
+	return Input.is_joy_button_pressed(pid, JOY_BUTTON_LEFT_SHOULDER) or Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_LEFT) > TRIGGER_THRESHOLD
 
 
 func is_holding_heavy(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		if _kb_heavy():
+			return true
+		for pid in Input.get_connected_joypads():
+			if _joy_heavy(pid):
+				return true
+		return false
 	if device_type == "keyboard":
-		return Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		return _kb_heavy()
 	elif device_type == "joypad" and joypad_id >= 0:
-		return Input.is_joy_button_pressed(joypad_id, JOY_BUTTON_B)
+		return _joy_heavy(joypad_id)
 	return false
 
 
+func _kb_heavy() -> bool:
+	return Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+
+
+func _joy_heavy(pid: int) -> bool:
+	return Input.is_joy_button_pressed(pid, JOY_BUTTON_B)
+
+
 func is_holding_dash_trigger(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		for pid in Input.get_connected_joypads():
+			if Input.get_joy_axis(pid, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER_THRESHOLD:
+				return true
+		return false
 	if device_type == "joypad" and joypad_id >= 0:
 		return Input.get_joy_axis(joypad_id, JOY_AXIS_TRIGGER_RIGHT) > TRIGGER_THRESHOLD
 	return false
@@ -1254,7 +1451,7 @@ func get_event_action(event: InputEvent, device_type: String, joypad_id: int) ->
 	if event.is_echo():
 		return ""
 
-	if device_type == "keyboard":
+	if device_type == "keyboard" or device_type == "any":
 		if event is InputEventKey and event.pressed:
 			match event.physical_keycode:
 				KEY_W, KEY_SPACE, KEY_UP:
@@ -1276,10 +1473,13 @@ func get_event_action(event: InputEvent, device_type: String, joypad_id: int) ->
 				return "attack_basic"
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				return "attack_heavy"
-		return ""
+		if device_type == "keyboard":
+			return ""
 
-	if device_type == "joypad" and joypad_id >= 0:
-		if event is InputEventJoypadButton and event.device == joypad_id and event.pressed:
+	if device_type == "joypad" or device_type == "any":
+		if event is InputEventJoypadButton and event.pressed:
+			if device_type == "joypad" and event.device != joypad_id:
+				return ""
 			match event.button_index:
 				JOY_BUTTON_A:
 					return "jump"
@@ -1304,6 +1504,10 @@ func get_event_action(event: InputEvent, device_type: String, joypad_id: int) ->
 
 func vibrate_joypad(device_type: String, joypad_id: int, weak: float, strong: float, duration: float) -> void:
 	if vibration_intensity <= 0.001:
+		return
+	if device_type == "any":
+		for pid in Input.get_connected_joypads():
+			vibrate_joypad("joypad", pid, weak, strong, duration)
 		return
 	if device_type != "joypad" or joypad_id < 0:
 		return
@@ -1401,3 +1605,21 @@ func get_arena(arena_id: String) -> Dictionary:
 
 func get_selected_arena() -> Dictionary:
 	return get_arena(selected_arena_id)
+
+
+func get_ai_difficulty_params() -> Dictionary:
+	if AI_DIFFICULTIES.has(ai_difficulty):
+		return AI_DIFFICULTIES[ai_difficulty] as Dictionary
+	return AI_DIFFICULTIES["normal"] as Dictionary
+
+
+func get_ai_difficulty_label() -> String:
+	return "DIFICULTAD IA: %s" % String(get_ai_difficulty_params()["label"])
+
+
+func cycle_ai_difficulty() -> String:
+	var idx: int = AI_DIFFICULTY_ORDER.find(ai_difficulty)
+	if idx < 0:
+		idx = 0
+	ai_difficulty = AI_DIFFICULTY_ORDER[(idx + 1) % AI_DIFFICULTY_ORDER.size()]
+	return get_ai_difficulty_label()
