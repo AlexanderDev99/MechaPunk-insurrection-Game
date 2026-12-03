@@ -305,6 +305,7 @@ func act(delta: float) -> float:
 				var target_pct: float = float(perception.visible_enemy.get("instability"))
 				var want_heavy: bool = (target_has_card and absf(pdx) < 1.40 and randf() < _heavy_chance) \
 					or (target_pct >= 105.0 and absf(pdx) < 1.45 and randf() < _heavy_chance * 0.4) \
+					or (_behavior == "aggressive" and absf(pdx) < 1.45 and randf() < 0.45) \
 					or (_behavior == "apex" and absf(pdx) < 1.6)
 				if want_heavy and fighter.is_on_floor():
 					fighter.set("is_charging_heavy", true)
@@ -327,7 +328,7 @@ func act(delta: float) -> float:
 			if perception.visible_enemy != null:
 				var edx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
 				var edy: float = absf(perception.visible_enemy.global_position.y - fighter.global_position.y)
-				if (_behavior == "apex" and absf(edx) > 2.0) or (absf(edx) > 4.8 and edy < 1.4):
+				if (_behavior == "apex" and absf(edx) > 2.0) or (_behavior == "aggressive" and absf(edx) > 2.8) or (absf(edx) > 4.8 and edy < 1.4):
 					_try_ai_dash(edx)
 				return _navigate_toward(perception.visible_enemy.global_position)
 			if perception.has_heard_stimulus:

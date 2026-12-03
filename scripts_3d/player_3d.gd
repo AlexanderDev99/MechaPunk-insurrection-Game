@@ -299,6 +299,11 @@ func _input(event: InputEvent) -> void:
 	if is_ko_waiting or device_type == "ai":
 		return
 	var act := GameConfig.get_event_action(event, device_type, joypad_id)
+	if act == "" and GameConfig.game_mode == "vs_ai":
+		if device_type != "keyboard":
+			act = GameConfig.get_event_action(event, "keyboard", -1)
+		elif not Input.get_connected_joypads().is_empty():
+			act = GameConfig.get_event_action(event, "joypad", Input.get_connected_joypads()[0])
 	if act == "ping":
 		ping_timer = 1.0
 		ping_requested.emit(self)
@@ -428,12 +433,23 @@ func _process_human_control(delta: float) -> void:
 	var holding_block := GameConfig.is_holding_block(device_type, joypad_id)
 	var holding_jump := GameConfig.is_holding_jump(device_type, joypad_id)
 	var holding_rt := GameConfig.is_holding_dash_trigger(device_type, joypad_id)
+	var joy_drop_eligible := (device_type == "joypad")
+	if GameConfig.game_mode == "vs_ai":
+		var kb_x := GameConfig.get_move_x("keyboard", -1)
+		var pad_id := joypad_id if joypad_id >= 0 else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else -1)
+		var pad_x := GameConfig.get_move_x("joypad", pad_id) if pad_id >= 0 else 0.0
+		input_x = pad_x if absf(pad_x) > absf(kb_x) else kb_x
+		holding_down = GameConfig.is_holding_down("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_down("joypad", pad_id))
+		holding_block = GameConfig.is_holding_block("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_block("joypad", pad_id))
+		holding_jump = GameConfig.is_holding_jump("keyboard", -1) or (pad_id >= 0 and GameConfig.is_holding_jump("joypad", pad_id))
+		holding_rt = pad_id >= 0 and GameConfig.is_holding_dash_trigger("joypad", pad_id)
+		joy_drop_eligible = pad_id >= 0 and GameConfig.is_holding_down("joypad", pad_id)
 	var effective_speed := move_speed * (carrier_speed_multiplier if has_keycard else 1.0)
 
 	# Flancos para gatillo RT (dash) y stick abajo (bajar plataforma) en mando
 	if holding_rt and not _prev_rt_held:
 		dash_buffer_timer = 0.12
-	if holding_down and not _prev_down_held and device_type == "joypad":
+	if holding_down and not _prev_down_held and joy_drop_eligible:
 		drop_buffer_timer = 0.12
 	var jump_just_released := _prev_jump_held and not holding_jump
 	_prev_rt_held = holding_rt

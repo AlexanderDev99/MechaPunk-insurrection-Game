@@ -316,18 +316,25 @@ func _setup_modal_focus_chains() -> void:
 		b.focus_neighbor_right = chain[(i + 1) % chain.size()].get_path()
 		b.focus_neighbor_top = close_controls_btn.get_path()
 		b.focus_neighbor_bottom = fullscreen_btn.get_path()
+	var fps_or_close: NodePath = _fps_toggle_btn.get_path() if is_instance_valid(_fps_toggle_btn) else close_controls_btn.get_path()
 	fullscreen_btn.focus_neighbor_top = vib_minus_btn.get_path()
-	fullscreen_btn.focus_neighbor_bottom = close_controls_btn.get_path()
+	fullscreen_btn.focus_neighbor_bottom = fps_or_close
 	fullscreen_btn.focus_neighbor_left = vib_minus_btn.get_path()
 	fullscreen_btn.focus_neighbor_right = vib_plus_btn.get_path()
-	close_controls_btn.focus_neighbor_top = fullscreen_btn.get_path()
+	if is_instance_valid(_fps_toggle_btn):
+		_fps_toggle_btn.focus_neighbor_top = fullscreen_btn.get_path()
+		_fps_toggle_btn.focus_neighbor_bottom = close_controls_btn.get_path()
+		_fps_toggle_btn.focus_neighbor_left = vib_minus_btn.get_path()
+		_fps_toggle_btn.focus_neighbor_right = vib_plus_btn.get_path()
+		_fps_toggle_btn.focus_next = close_controls_btn.get_path()
+	close_controls_btn.focus_neighbor_top = _fps_toggle_btn.get_path() if is_instance_valid(_fps_toggle_btn) else fullscreen_btn.get_path()
 	close_controls_btn.focus_neighbor_bottom = vib_minus_btn.get_path()
 	close_controls_btn.focus_neighbor_left = vib_minus_btn.get_path()
 	close_controls_btn.focus_neighbor_right = vib_plus_btn.get_path()
 	vib_minus_btn.focus_next = fullscreen_btn.get_path()
 	vib_val_btn.focus_next = fullscreen_btn.get_path()
 	vib_plus_btn.focus_next = fullscreen_btn.get_path()
-	fullscreen_btn.focus_next = close_controls_btn.get_path()
+	fullscreen_btn.focus_next = fps_or_close
 	close_controls_btn.focus_next = vib_minus_btn.get_path()
 
 	# --- Modal PERFIL Y GUARDADO: guardar, cargar, reiniciar + cerrar ---
