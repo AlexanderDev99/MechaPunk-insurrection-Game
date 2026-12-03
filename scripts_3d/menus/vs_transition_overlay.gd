@@ -69,6 +69,7 @@ var _time: float = 0.0
 var _shake_mag: float = 0.0
 var _tension_active: bool = false
 var _input_locked: bool = true
+var _unlock_watchdog: float = 0.0
 
 
 static func launch_to_arena(tree: SceneTree, arena_data: Dictionary) -> void:
@@ -100,6 +101,12 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _input_locked:
+		_unlock_watchdog += delta
+		if _unlock_watchdog > 3.5:
+			print("[VsIntro] Watchdog: secuencia no terminó, liberando input.")
+			_input_locked = false
+			GameConfig.vs_intro_active = false
 	if _left_mat:
 		_left_mat.set_shader_parameter("u_time", _time)
 	if _right_mat:

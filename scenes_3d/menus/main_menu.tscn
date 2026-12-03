@@ -1,12 +1,12 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene format=3 uid="uid://ba38focxt4aey"]
 
-[ext_resource type="Script" path="res://scripts_3d/menus/main_menu.gd" id="1_menu_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/portada_mechapunk.png" id="2_cover"]
-[ext_resource type="Texture2D" path="res://assets/ui/logo_mechapunk.png" id="3_logo"]
-[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_steel.png" id="4_btn_steel"]
-[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_btn_gold.png" id="5_btn_gold"]
-[ext_resource type="Texture2D" path="res://assets/ui/pixel/ui_panel_cyan.png" id="6_panel_cyan"]
-[ext_resource type="Script" path="res://scripts_3d/menus/mechapunk_menu_fx.gd" id="7_fx_script"]
+[ext_resource type="Script" uid="uid://dxdafdp0fa7et" path="res://scripts_3d/menus/main_menu.gd" id="1_menu_script"]
+[ext_resource type="Texture2D" uid="uid://c6l5yw31v3d24" path="res://assets/ui/portada_mechapunk.png" id="2_cover"]
+[ext_resource type="Texture2D" uid="uid://befdp41e0sonk" path="res://assets/ui/logo_mechapunk.png" id="3_logo"]
+[ext_resource type="Texture2D" uid="uid://dijhto5ggl8b6" path="res://assets/ui/pixel/ui_btn_steel.png" id="4_btn_steel"]
+[ext_resource type="Texture2D" uid="uid://btdv7rpo8uvtr" path="res://assets/ui/pixel/ui_btn_gold.png" id="5_btn_gold"]
+[ext_resource type="Texture2D" uid="uid://dxq2y0mahdhvq" path="res://assets/ui/pixel/ui_panel_cyan.png" id="6_panel_cyan"]
+[ext_resource type="Script" uid="uid://dq78rb5b2chy7" path="res://scripts_3d/menus/mechapunk_menu_fx.gd" id="7_fx_script"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag_pill"]
 content_margin_left = 18.0
@@ -14,15 +14,15 @@ content_margin_top = 4.0
 content_margin_right = 18.0
 content_margin_bottom = 4.0
 bg_color = Color(0.035, 0.025, 0.09, 0.92)
+skew = Vector2(-0.16, 0)
 border_width_left = 4
 border_width_top = 2
 border_width_right = 4
 border_width_bottom = 2
-border_color = Color(0.0, 0.94, 1.0, 0.95)
+border_color = Color(0, 0.94, 1, 0.95)
 corner_radius_top_left = 6
 corner_radius_bottom_right = 6
 corner_detail = 1
-skew = Vector2(-0.16, 0)
 shadow_color = Color(0.02, 0.01, 0.05, 0.95)
 shadow_size = 1
 shadow_offset = Vector2(4, 4)
@@ -33,17 +33,36 @@ content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
 bg_color = Color(0.05, 0.06, 0.16, 0.94)
+skew = Vector2(-0.14, 0)
 border_width_left = 6
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 4
-border_color = Color(0.0, 0.92, 1.0, 1)
+border_color = Color(0, 0.92, 1, 1)
 corner_radius_top_left = 8
 corner_radius_bottom_right = 8
 corner_detail = 1
-skew = Vector2(-0.14, 0)
 shadow_color = Color(0.02, 0.01, 0.05, 0.98)
 shadow_size = 1
+shadow_offset = Vector2(5, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.14, 0.07, 0.28, 0.98)
+skew = Vector2(-0.14, 0)
+border_width_left = 7
+border_width_top = 3
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.8, 0.06, 1)
+corner_radius_top_left = 8
+corner_radius_bottom_right = 8
+corner_detail = 1
+shadow_color = Color(0, 0.94, 1, 0.65)
+shadow_size = 3
 shadow_offset = Vector2(5, 5)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_magenta"]
@@ -52,15 +71,15 @@ content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
 bg_color = Color(0.13, 0.035, 0.13, 0.94)
+skew = Vector2(-0.14, 0)
 border_width_left = 6
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 4
-border_color = Color(1.0, 0.10, 0.42, 1)
+border_color = Color(1, 0.1, 0.42, 1)
 corner_radius_top_left = 8
 corner_radius_bottom_right = 8
 corner_detail = 1
-skew = Vector2(-0.14, 0)
 shadow_color = Color(0.02, 0.01, 0.05, 0.98)
 shadow_size = 1
 shadow_offset = Vector2(5, 5)
@@ -71,15 +90,15 @@ content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
 bg_color = Color(0.08, 0.05, 0.19, 0.94)
+skew = Vector2(-0.14, 0)
 border_width_left = 6
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 4
-border_color = Color(1.0, 0.74, 0.0, 1)
+border_color = Color(1, 0.74, 0, 1)
 corner_radius_top_left = 8
 corner_radius_bottom_right = 8
 corner_detail = 1
-skew = Vector2(-0.14, 0)
 shadow_color = Color(0.02, 0.01, 0.05, 0.98)
 shadow_size = 1
 shadow_offset = Vector2(5, 5)
@@ -90,6 +109,7 @@ content_margin_top = 8.0
 content_margin_right = 18.0
 content_margin_bottom = 8.0
 bg_color = Color(0.045, 0.038, 0.11, 0.92)
+skew = Vector2(-0.14, 0)
 border_width_left = 4
 border_width_top = 2
 border_width_right = 3
@@ -98,29 +118,20 @@ border_color = Color(0.36, 0.44, 0.76, 0.95)
 corner_radius_top_left = 6
 corner_radius_bottom_right = 6
 corner_detail = 1
-skew = Vector2(-0.14, 0)
 shadow_color = Color(0.02, 0.01, 0.05, 0.96)
 shadow_size = 1
 shadow_offset = Vector2(4, 4)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
-content_margin_left = 22.0
-content_margin_top = 12.0
-content_margin_right = 20.0
-content_margin_bottom = 12.0
-bg_color = Color(0.14, 0.07, 0.28, 0.98)
-border_width_left = 7
-border_width_top = 3
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1.0, 0.80, 0.06, 1)
-corner_radius_top_left = 8
-corner_radius_bottom_right = 8
-corner_detail = 1
-skew = Vector2(-0.14, 0)
-shadow_color = Color(0.0, 0.94, 1.0, 0.65)
-shadow_size = 3
-shadow_offset = Vector2(5, 5)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_modal"]
+content_margin_left = 26.0
+content_margin_top = 24.0
+content_margin_right = 26.0
+content_margin_bottom = 24.0
+texture = ExtResource("6_panel_cyan")
+texture_margin_left = 26.0
+texture_margin_top = 24.0
+texture_margin_right = 26.0
+texture_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_modal_btn"]
 content_margin_left = 16.0
@@ -144,18 +155,7 @@ texture_margin_top = 14.0
 texture_margin_right = 18.0
 texture_margin_bottom = 14.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_modal"]
-content_margin_left = 26.0
-content_margin_top = 24.0
-content_margin_right = 26.0
-content_margin_bottom = 24.0
-texture = ExtResource("6_panel_cyan")
-texture_margin_left = 26.0
-texture_margin_top = 24.0
-texture_margin_right = 26.0
-texture_margin_bottom = 24.0
-
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=903417654]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -164,7 +164,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu_script")
 
-[node name="BgDark" type="ColorRect" parent="."]
+[node name="BgDark" type="ColorRect" parent="." unique_id=592227937]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -173,7 +173,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.024, 0.016, 0.06, 1)
 
-[node name="CoverArt" type="TextureRect" parent="."]
+[node name="CoverArt" type="TextureRect" parent="." unique_id=1482848010]
 texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
@@ -185,7 +185,7 @@ texture = ExtResource("2_cover")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="MenuFX" type="Control" parent="."]
+[node name="MenuFX" type="Control" parent="." unique_id=1003442568]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -195,9 +195,8 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("7_fx_script")
 cover_mode = true
-show_hazard_rails = true
 
-[node name="TopTitleDock" type="VBoxContainer" parent="."]
+[node name="TopTitleDock" type="VBoxContainer" parent="." unique_id=1154380106]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -211,7 +210,7 @@ mouse_filter = 2
 theme_override_constants/separation = 2
 alignment = 1
 
-[node name="TitleLogo" type="TextureRect" parent="TopTitleDock"]
+[node name="TitleLogo" type="TextureRect" parent="TopTitleDock" unique_id=832381660]
 texture_filter = 4
 custom_minimum_size = Vector2(560, 186)
 layout_mode = 2
@@ -221,13 +220,13 @@ texture = ExtResource("3_logo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TagPill" type="PanelContainer" parent="TopTitleDock"]
+[node name="TagPill" type="PanelContainer" parent="TopTitleDock" unique_id=1812167076]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_tag_pill")
 
-[node name="SubtitleLabel" type="Label" parent="TopTitleDock/TagPill"]
+[node name="SubtitleLabel" type="Label" parent="TopTitleDock/TagPill" unique_id=804279159]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.24, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
@@ -236,7 +235,7 @@ theme_override_font_sizes/font_size = 11
 text = "★  INSURRECCIÓN TÁCTICA 2.5D  //  FUGITIVOS VS SEGURIDAD  ★"
 horizontal_alignment = 1
 
-[node name="BottomCommandDock" type="VBoxContainer" parent="."]
+[node name="BottomCommandDock" type="VBoxContainer" parent="." unique_id=852779512]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -251,94 +250,94 @@ grow_vertical = 0
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="PrimaryButtons" type="HBoxContainer" parent="BottomCommandDock"]
+[node name="PrimaryButtons" type="HBoxContainer" parent="BottomCommandDock" unique_id=1876127623]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="VsAiButton" type="Button" parent="BottomCommandDock/PrimaryButtons"]
+[node name="VsAiButton" type="Button" parent="BottomCommandDock/PrimaryButtons" unique_id=361165526]
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.98, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_focus_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_cyan")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
 text = "▶  JUGAR CON LA IA"
 
-[node name="LocalButton" type="Button" parent="BottomCommandDock/PrimaryButtons"]
+[node name="LocalButton" type="Button" parent="BottomCommandDock/PrimaryButtons" unique_id=219003469]
 custom_minimum_size = Vector2(296, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.93, 0.97, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_focus_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_magenta")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
 text = "★  MULTIJUGADOR LOCAL"
 
-[node name="OnlineButton" type="Button" parent="BottomCommandDock/PrimaryButtons"]
+[node name="OnlineButton" type="Button" parent="BottomCommandDock/PrimaryButtons" unique_id=1359650601]
 custom_minimum_size = Vector2(296, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.95, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_focus_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_violet")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
 text = "⚡  MULTIJUGADOR ONLINE"
 
-[node name="SecondaryButtons" type="HBoxContainer" parent="BottomCommandDock"]
+[node name="SecondaryButtons" type="HBoxContainer" parent="BottomCommandDock" unique_id=1193422440]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="ControlsButton" type="Button" parent="BottomCommandDock/SecondaryButtons"]
+[node name="ControlsButton" type="Button" parent="BottomCommandDock/SecondaryButtons" unique_id=1904370168]
 custom_minimum_size = Vector2(290, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.94, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_focus_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
 text = "⚙  CONTROLES Y OPCIONES"
 
-[node name="QuitButton" type="Button" parent="BottomCommandDock/SecondaryButtons"]
+[node name="QuitButton" type="Button" parent="BottomCommandDock/SecondaryButtons" unique_id=711346217]
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.72, 0.80, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_color = Color(1, 0.72, 0.8, 1)
 theme_override_colors/font_focus_color = Color(1, 0.94, 0.34, 1)
+theme_override_colors/font_hover_color = Color(1, 0.94, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
 text = "✕  SALIR"
 
-[node name="DevicesNote" type="Label" parent="BottomCommandDock"]
+[node name="DevicesNote" type="Label" parent="BottomCommandDock" unique_id=1998577679]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.92, 1, 0.94)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
@@ -347,7 +346,7 @@ theme_override_font_sizes/font_size = 11
 text = "MECHAPUNK INSURRECTION  //  [A] Aceptar  |  [B] Atrás  |  [F11] Pantalla"
 horizontal_alignment = 1
 
-[node name="ControlsModal" type="PanelContainer" parent="."]
+[node name="ControlsModal" type="PanelContainer" parent="." unique_id=1902207044]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -363,20 +362,20 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_modal")
 
-[node name="VBox" type="VBoxContainer" parent="ControlsModal"]
+[node name="VBox" type="VBoxContainer" parent="ControlsModal" unique_id=21628114]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Header" type="Label" parent="ControlsModal/VBox"]
+[node name="Header" type="Label" parent="ControlsModal/VBox" unique_id=774191178]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.0, 0.94, 1.0, 1)
+theme_override_colors/font_color = Color(0, 0.94, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.01, 0.05, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 18
 text = "MECHAPUNK INSURRECTION — CONTROLES Y OPCIONES"
 horizontal_alignment = 1
 
-[node name="Body" type="Label" parent="ControlsModal/VBox"]
+[node name="Body" type="Label" parent="ControlsModal/VBox" unique_id=2129247229]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "OBJETIVO:
@@ -396,54 +395,54 @@ COMBATE — MANDO (Xbox / PlayStation / Switch):
 • [RB/RT o R1/R2]: Slide Dash | [LB/LT o L1/L2]: Escudo | [Start]: Pausa"
 autowrap_mode = 2
 
-[node name="VibRow" type="HBoxContainer" parent="ControlsModal/VBox"]
+[node name="VibRow" type="HBoxContainer" parent="ControlsModal/VBox" unique_id=1193571922]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="VibMinusBtn" type="Button" parent="ControlsModal/VBox/VibRow"]
+[node name="VibMinusBtn" type="Button" parent="ControlsModal/VBox/VibRow" unique_id=1113045999]
 custom_minimum_size = Vector2(56, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxTexture_modal_btn")
-theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_modal_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxTexture_modal_btn_focus")
 text = "-"
 
-[node name="VibValBtn" type="Button" parent="ControlsModal/VBox/VibRow"]
+[node name="VibValBtn" type="Button" parent="ControlsModal/VBox/VibRow" unique_id=1529307716]
 custom_minimum_size = Vector2(240, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxTexture_modal_btn")
-theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_modal_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxTexture_modal_btn_focus")
 text = "VIBRACIÓN: 100%"
 
-[node name="VibPlusBtn" type="Button" parent="ControlsModal/VBox/VibRow"]
+[node name="VibPlusBtn" type="Button" parent="ControlsModal/VBox/VibRow" unique_id=2117532418]
 custom_minimum_size = Vector2(56, 38)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxTexture_modal_btn")
-theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_modal_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxTexture_modal_btn_focus")
 text = "+"
 
-[node name="FullscreenBtn" type="Button" parent="ControlsModal/VBox"]
+[node name="FullscreenBtn" type="Button" parent="ControlsModal/VBox" unique_id=1538468568]
 custom_minimum_size = Vector2(368, 38)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/normal = SubResource("StyleBoxTexture_modal_btn")
-theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_modal_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxTexture_modal_btn_focus")
 text = "PANTALLA: COMPLETA [F11]"
 
-[node name="CloseBtn" type="Button" parent="ControlsModal/VBox"]
+[node name="CloseBtn" type="Button" parent="ControlsModal/VBox" unique_id=179093875]
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/normal = SubResource("StyleBoxTexture_modal_btn")
-theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_modal_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxTexture_modal_btn_focus")
 theme_override_styles/focus = SubResource("StyleBoxTexture_modal_btn_focus")
 text = "ENTENDIDO [A / B]"

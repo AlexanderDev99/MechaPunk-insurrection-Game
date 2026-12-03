@@ -17,6 +17,7 @@ var enemy_in_vision: bool = false
 var visible_enemy: Node3D = null
 var enemy_distance: float = 999.0
 var enemy_is_charging: bool = false
+var enemy_is_attacking: bool = false
 
 var keycard_loose: bool = false
 var keycard_visible: bool = false
@@ -56,6 +57,7 @@ func update_sensors(owner_fighter: Node3D, all_fighters: Array, keycard_ref: Nod
 	visible_enemy = null
 	enemy_distance = 999.0
 	enemy_is_charging = false
+	enemy_is_attacking = false
 
 	var best_carrier: Node3D = null
 	var best_carrier_dist: float = 999.0
@@ -95,6 +97,7 @@ func update_sensors(owner_fighter: Node3D, all_fighters: Array, keycard_ref: Nod
 
 	if visible_enemy != null:
 		enemy_is_charging = bool(visible_enemy.get("is_charging_heavy"))
+		enemy_is_attacking = bool(visible_enemy.get("is_charging_heavy")) or int(visible_enemy.get("current_attack")) != 0
 
 	# 2. Sensor de Tarjeta Maestra
 	keycard_loose = false

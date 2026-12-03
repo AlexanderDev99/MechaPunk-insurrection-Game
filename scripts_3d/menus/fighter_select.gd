@@ -226,6 +226,8 @@ func _get_keyboard_slot() -> int:
 	for s in GameConfig.get_active_slots():
 		if String(s["device_type"]) == "keyboard":
 			return int(s["slot"])
+	if GameConfig.game_mode == "vs_ai" and not GameConfig.get_active_slots().is_empty():
+		return int(GameConfig.get_active_slots()[0]["slot"])
 	return -1
 
 

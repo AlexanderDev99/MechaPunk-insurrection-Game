@@ -340,6 +340,38 @@ const PLAYER_COLORS: Array[Color] = [
 ]
 
 const VIBRATION_STEP: float = 0.25
+const AI_DIFFICULTY_ORDER: Array[String] = ["facil", "normal", "dificil", "invencible"]
+const AI_DIFFICULTIES: Dictionary = {
+	"facil": {
+		"label": "FÁCIL", "vision_range": 18.0, "hearing_range": 10.0, "attack_range": 2.1,
+		"attack_cd_min": 0.75, "attack_cd_max": 1.15, "defend_chance": 0.02,
+		"defend_cd": 6.0, "heavy_chance": 0.0, "charge_min": 0.14, "charge_max": 0.24,
+		"dash_cd": 3.0, "power_mult": 0.78, "kb_resist_mult": 1.15, "speed_mult": 0.95,
+		"behavior": "cautious", "combo_chance": 0.15, "dash_dodge_chance": 0.0, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": false,
+	},
+	"normal": {
+		"label": "NORMAL", "vision_range": 24.0, "hearing_range": 16.0, "attack_range": 2.45,
+		"attack_cd_min": 0.36, "attack_cd_max": 0.62, "defend_chance": 0.14,
+		"defend_cd": 2.6, "heavy_chance": 0.35, "charge_min": 0.28, "charge_max": 0.44,
+		"dash_cd": 1.5, "power_mult": 1.0, "kb_resist_mult": 1.0, "speed_mult": 1.0,
+		"behavior": "balanced", "combo_chance": 0.55, "dash_dodge_chance": 0.12, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+	"dificil": {
+		"label": "DIFÍCIL", "vision_range": 40.0, "hearing_range": 28.0, "attack_range": 2.85,
+		"attack_cd_min": 0.10, "attack_cd_max": 0.20, "defend_chance": 0.55,
+		"defend_cd": 0.80, "heavy_chance": 0.95, "charge_min": 0.40, "charge_max": 0.55,
+		"dash_cd": 0.60, "power_mult": 1.40, "kb_resist_mult": 0.65, "speed_mult": 1.25,
+		"behavior": "aggressive", "combo_chance": 0.96, "dash_dodge_chance": 0.55, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+	"invencible": {
+		"label": "INVENCIBLE", "vision_range": 60.0, "hearing_range": 45.0, "attack_range": 3.0,
+		"attack_cd_min": 0.03, "attack_cd_max": 0.08, "defend_chance": 0.92,
+		"defend_cd": 0.30, "heavy_chance": 1.0, "charge_min": 0.42, "charge_max": 0.55,
+		"dash_cd": 0.20, "power_mult": 1.80, "kb_resist_mult": 0.45, "speed_mult": 1.55,
+		"behavior": "apex", "combo_chance": 1.0, "dash_dodge_chance": 0.90, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+	},
+}
+var ai_difficulty: String = "normal"
 
 # Modo actual: "vs_ai" o "local"
 var game_mode: String = "vs_ai"
@@ -1401,3 +1433,21 @@ func get_arena(arena_id: String) -> Dictionary:
 
 func get_selected_arena() -> Dictionary:
 	return get_arena(selected_arena_id)
+
+
+func get_ai_difficulty_params() -> Dictionary:
+	if AI_DIFFICULTIES.has(ai_difficulty):
+		return AI_DIFFICULTIES[ai_difficulty] as Dictionary
+	return AI_DIFFICULTIES["normal"] as Dictionary
+
+
+func get_ai_difficulty_label() -> String:
+	return "DIFICULTAD IA: %s" % String(get_ai_difficulty_params()["label"])
+
+
+func cycle_ai_difficulty() -> String:
+	var idx: int = AI_DIFFICULTY_ORDER.find(ai_difficulty)
+	if idx < 0:
+		idx = 0
+	ai_difficulty = AI_DIFFICULTY_ORDER[(idx + 1) % AI_DIFFICULTY_ORDER.size()]
+	return get_ai_difficulty_label()
