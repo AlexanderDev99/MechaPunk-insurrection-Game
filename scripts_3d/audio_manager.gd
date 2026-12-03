@@ -43,10 +43,10 @@ const SFX_PATHS: Dictionary = {
 }
 
 const VOLUME_STEPS: Array[float] = [1.0, 0.75, 0.50, 0.25, 0.0]
-const MUSIC_BASE_DB: float = -5.5
+const MUSIC_BASE_DB: float = -8.0
 const SFX_POOL_SIZE: int = 12
 
-var music_volume: float = 0.75
+var music_volume: float = 0.5
 var sfx_volume: float = 0.90
 
 var _music_bus_name: String = "Master"

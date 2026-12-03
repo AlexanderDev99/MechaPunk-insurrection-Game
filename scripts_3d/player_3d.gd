@@ -299,7 +299,7 @@ func _input(event: InputEvent) -> void:
 	if is_ko_waiting or device_type == "ai":
 		return
 	var act := GameConfig.get_event_action(event, device_type, joypad_id)
-	if act == "" and GameConfig.game_mode == "vs_ai":
+	if act == "" and GameConfig.game_mode == "vs_ai" and device_type != "any":
 		if device_type != "keyboard":
 			act = GameConfig.get_event_action(event, "keyboard", -1)
 		elif not Input.get_connected_joypads().is_empty():
@@ -433,8 +433,8 @@ func _process_human_control(delta: float) -> void:
 	var holding_block := GameConfig.is_holding_block(device_type, joypad_id)
 	var holding_jump := GameConfig.is_holding_jump(device_type, joypad_id)
 	var holding_rt := GameConfig.is_holding_dash_trigger(device_type, joypad_id)
-	var joy_drop_eligible := (device_type == "joypad")
-	if GameConfig.game_mode == "vs_ai":
+	var joy_drop_eligible := (device_type == "joypad" or device_type == "any")
+	if GameConfig.game_mode == "vs_ai" and device_type != "any":
 		var kb_x := GameConfig.get_move_x("keyboard", -1)
 		var pad_id := joypad_id if joypad_id >= 0 else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else -1)
 		var pad_x := GameConfig.get_move_x("joypad", pad_id) if pad_id >= 0 else 0.0
@@ -894,7 +894,7 @@ func _handle_combat_input(delta: float, input_x: float) -> void:
 		attack_basic_buffer = 0.0
 		if absf(input_x) > 0.05:
 			_update_facing(int(sign(input_x)))
-		if device_type == "keyboard" and GameConfig.is_holding_down(device_type, joypad_id):
+		if (device_type == "keyboard" or device_type == "any") and GameConfig.is_holding_down(device_type, joypad_id):
 			_start_attack(AttackKind.KICK, not is_on_floor())
 		else:
 			_start_attack(AttackKind.JAB, not is_on_floor())

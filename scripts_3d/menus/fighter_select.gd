@@ -224,7 +224,8 @@ func _go_back_to_stage() -> void:
 
 func _get_keyboard_slot() -> int:
 	for s in GameConfig.get_active_slots():
-		if String(s["device_type"]) == "keyboard":
+		var dt := String(s["device_type"])
+		if dt == "keyboard" or dt == "any":
 			return int(s["slot"])
 	if GameConfig.game_mode == "vs_ai" and not GameConfig.get_active_slots().is_empty():
 		return int(GameConfig.get_active_slots()[0]["slot"])
@@ -233,8 +234,46 @@ func _get_keyboard_slot() -> int:
 
 func _get_slot_for_joypad(pad_id: int) -> int:
 	for s in GameConfig.get_active_slots():
-		if String(s["device_type"]) == "joypad" and int(s["joypad_id"]) == pad_id:
+		var dt := String(s["device_type"])
+		if dt == "any":
 			return int(s["slot"])
+		if dt == "joypad" and int(s["joypad_id"]) == pad_id:
+			return int(s["slot"])
+	return -1
+
+
+func _count_active_humans() -> int:
+	var n: int = 0
+	for s in GameConfig.get_active_slots():
+		var dt: String = String(s["device_type"])
+		if dt == "keyboard" or dt == "joypad" or dt == "any":
+			n += 1
+	return n
+
+
+func _first_unpicked_human_slot() -> int:
+	for s in GameConfig.get_active_slots():
+		var dt: String = String(s["device_type"])
+		if (dt == "keyboard" or dt == "joypad" or dt == "any") and not bool(s.get("picked", false)):
+			return int(s["slot"])
+	return -1
+
+
+func _resolve_keyboard_slot() -> int:
+	var kb: int = _get_keyboard_slot()
+	if kb != -1:
+		return kb
+	if _count_active_humans() == 1:
+		return _first_unpicked_human_slot()
+	return -1
+
+
+func _resolve_joypad_slot(pad_id: int) -> int:
+	var j: int = _get_slot_for_joypad(pad_id)
+	if j != -1:
+		return j
+	if _count_active_humans() == 1:
+		return _first_unpicked_human_slot()
 	return -1
 
 
@@ -278,7 +317,7 @@ func _process(delta: float) -> void:
 		if cd > 0.0:
 			_joy_nav_cooldown[pad_id] = maxf(0.0, cd - delta)
 			continue
-		var slot_idx: int = _get_slot_for_joypad(pad_id)
+		var slot_idx: int = _resolve_joypad_slot(pad_id)
 		if slot_idx == -1 or bool(GameConfig.slots[slot_idx].get("picked", false)):
 			continue
 		var ax: float = Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_X)
@@ -379,14 +418,14 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		var kb_slot: int = _get_keyboard_slot()
+		var kb_slot: int = _resolve_keyboard_slot()
 		if kb_slot != -1 and bool(GameConfig.slots[kb_slot].get("picked", false)):
 			_pick_up_token(kb_slot)
 			get_viewport().set_input_as_handled()
 			return
 
 	if event is InputEventKey and event.pressed:
-		var kb_slot: int = _get_keyboard_slot()
+		var kb_slot: int = _resolve_keyboard_slot()
 		match event.physical_keycode:
 			KEY_ESCAPE, KEY_BACKSPACE:
 				get_viewport().set_input_as_handled()
@@ -422,7 +461,7 @@ func _input(event: InputEvent) -> void:
 
 	if event is InputEventJoypadButton and event.pressed:
 		var pad_id: int = event.device
-		var slot_idx: int = _get_slot_for_joypad(pad_id)
+		var slot_idx: int = _resolve_joypad_slot(pad_id)
 		match event.button_index:
 			JOY_BUTTON_DPAD_LEFT:
 				get_viewport().set_input_as_handled()
@@ -724,7 +763,7 @@ func _ensure_pedestals(count: int) -> void:
 func _on_tile_mouse_entered(entry_id: String) -> void:
 	if _launching:
 		return
-	var kb_slot: int = _get_keyboard_slot()
+	var kb_slot: int = _resolve_keyboard_slot()
 	if kb_slot != -1 and not bool(GameConfig.slots[kb_slot].get("picked", false)):
 		var idx: int = _find_roster_index(entry_id)
 		if int(_slot_cursor.get(kb_slot, -1)) != idx:
@@ -736,7 +775,7 @@ func _on_tile_mouse_entered(entry_id: String) -> void:
 func _on_tile_clicked(entry_id: String) -> void:
 	if _launching:
 		return
-	var kb_slot: int = _get_keyboard_slot()
+	var kb_slot: int = _resolve_keyboard_slot()
 	if kb_slot == -1:
 		return
 	if bool(GameConfig.slots[kb_slot].get("picked", false)):
@@ -923,6 +962,8 @@ func _refresh_all() -> void:
 		if dt == "joypad":
 			var pid: int = int(s["joypad_id"])
 			dev_lbl = "MANDO %d (%s)" % [pid + 1, GameConfig.get_short_joy_name(pid)]
+		elif dt == "any":
+			dev_lbl = "TECLADO + MANDO"
 		elif dt == "ai":
 			dev_lbl = "CPU IA"
 		elif dt == "empty":
