@@ -91,7 +91,7 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 		dev_short = "TECLADO + MANDO"
 	faction_tag = "%s · %s" % [String(cfg["faction_label"]), dev_short]
 	team_color = GameConfig.get_faction_color(String(cfg["faction"]))
-	player_color = team_color
+	player_color = GameConfig.get_slot_color(slot_idx)
 	show_dash_bar = (dt != "ai")
 	portrait_tint = cfg["tint"]
 
@@ -101,7 +101,7 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 
 	if name_label:
 		name_label.text = fighter_name
-		name_label.modulate = Color.WHITE
+		name_label.modulate = player_color.lerp(Color.WHITE, 0.35)
 		faction_label.text = faction_tag
 		faction_label.modulate = team_color
 		accent_bar.color = team_color

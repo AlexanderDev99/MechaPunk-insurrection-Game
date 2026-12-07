@@ -144,7 +144,7 @@ func _ready() -> void:
 		var vs_slots := GameConfig.get_active_slots()
 		if not vs_slots.is_empty():
 			var p1_dev := String(vs_slots[0]["device_type"])
-			if p1_dev != "keyboard" and p1_dev != "joypad":
+			if p1_dev == "empty" or p1_dev == "ai":
 				vs_slots[0]["device_type"] = "keyboard"
 				vs_slots[0]["joypad_id"] = -1
 				vs_slots[0]["picked"] = false
@@ -1555,12 +1555,12 @@ func _setup_player_trackers() -> void:
 
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 2)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pill.add_child(row)
 
 		var team_dot := ColorRect.new()
-		team_dot.custom_minimum_size = Vector2(6.0, 12.0)
+		team_dot.custom_minimum_size = Vector2(3.0, 8.0)
 		team_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(team_dot)
 
@@ -1568,22 +1568,23 @@ func _setup_player_trackers() -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-		lbl.add_theme_constant_override("outline_size", 4)
+		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(lbl)
 
 		var arrow := Label.new()
 		arrow.text = "▼"
 		arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		arrow.add_theme_font_size_override("font_size", 13)
+		arrow.add_theme_font_size_override("font_size", 9)
 		arrow.add_theme_color_override("font_outline_color", Color.BLACK)
-		arrow.add_theme_constant_override("outline_size", 4)
+		arrow.add_theme_constant_override("outline_size", 2)
 		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(arrow)
 
 		# Corona pixel-art dorada (Polygon2D, sin depender de glifos Unicode de la fuente) para el portador
 		var crown := Control.new()
 		crown.visible = false
+		crown.scale = Vector2(0.78, 0.78)
 		crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var crown_outline := Polygon2D.new()
 		crown_outline.color = Color(0.12, 0.05, 0.0, 1.0)
@@ -1625,43 +1626,46 @@ func _refresh_single_tracker_style(f: PlayerFighter3D) -> void:
 	var beam := tr["beam"] as ColorRect
 
 	var is_human: bool = (f.device_type != "ai")
-	var pcol: Color = f.team_color
+	var pcol: Color = f.player_color
 	var tcol: Color = f.team_color
 	# Los jugadores humanos siempre se dibujan por encima de cualquier etiqueta CPU cercana
 	root.z_index = 10 if is_human else 2
 
 	var sb := StyleBoxFlat.new()
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 1
+	sb.border_width_bottom = 1
+	sb.corner_radius_top_left = 0
+	sb.corner_radius_top_right = 0
+	sb.corner_radius_bottom_left = 0
+	sb.corner_radius_bottom_right = 0
+	sb.shadow_color = Color(0.02, 0.015, 0.05, 0.92)
+	sb.shadow_size = 1
+	sb.shadow_offset = Vector2(1, 1)
 	if is_human:
 		sb.bg_color = Color(pcol.r, pcol.g, pcol.b, 0.94)
-		sb.border_width_left = 2
-		sb.border_width_right = 2
-		sb.border_width_top = 2
-		sb.border_width_bottom = 2
-		sb.border_color = Color(0.05, 0.05, 0.08, 0.96)
-		sb.content_margin_left = 6.0
-		sb.content_margin_right = 7.0
-		sb.content_margin_top = 2.0
-		sb.content_margin_bottom = 2.0
-		lbl.add_theme_font_size_override("font_size", 13)
+		sb.border_color = Color(0.03, 0.03, 0.06, 0.98)
+		sb.content_margin_left = 4.0
+		sb.content_margin_right = 4.0
+		sb.content_margin_top = 1.0
+		sb.content_margin_bottom = 1.0
+		lbl.add_theme_font_size_override("font_size", 9)
 		lbl.add_theme_color_override("font_color", Color.WHITE)
-		arrow.add_theme_font_size_override("font_size", 14)
+		arrow.add_theme_font_size_override("font_size", 9)
 		arrow.add_theme_color_override("font_color", pcol)
 		beam.color = Color(pcol.r, pcol.g, pcol.b, 0.24)
 	else:
-		# Cada CPU usa el color de su equipo (Azul o Rojo) en borde y flecha, más sobrio que los humanos
-		sb.bg_color = Color(0.06, 0.08, 0.12, 0.78)
-		sb.border_width_left = 2
-		sb.border_width_right = 2
-		sb.border_width_top = 2
-		sb.border_width_bottom = 2
-		sb.border_color = Color(pcol.r, pcol.g, pcol.b, 0.92)
-		sb.content_margin_left = 5.0
-		sb.content_margin_right = 5.0
-		sb.content_margin_top = 1.0
-		sb.content_margin_bottom = 1.0
-		lbl.add_theme_font_size_override("font_size", 10)
-		lbl.add_theme_color_override("font_color", Color.WHITE.lerp(pcol, 0.35))
-		arrow.add_theme_font_size_override("font_size", 11)
+		# El recuadro de la IA también toma su color aleatorio asignado en la selección
+		sb.bg_color = Color(pcol.r, pcol.g, pcol.b, 0.86)
+		sb.border_color = Color(0.03, 0.03, 0.06, 0.96)
+		sb.content_margin_left = 3.0
+		sb.content_margin_right = 3.0
+		sb.content_margin_top = 0.0
+		sb.content_margin_bottom = 0.0
+		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_color_override("font_color", Color.WHITE)
+		arrow.add_theme_font_size_override("font_size", 8)
 		arrow.add_theme_color_override("font_color", pcol)
 		beam.visible = false
 
@@ -1694,7 +1698,7 @@ func _update_player_trackers(delta: float) -> void:
 			root.visible = false
 			continue
 
-		var head_world: Vector3 = f.global_position + Vector3(0.0, 1.56, 0.0)
+		var head_world: Vector3 = f.global_position + Vector3(0.0, 1.46, 0.0)
 		if camera.is_position_behind(head_world):
 			root.visible = false
 			continue
@@ -1726,34 +1730,34 @@ func _update_player_trackers(delta: float) -> void:
 		var sc: float = (1.32 + 0.14 * sin(_tracker_pulse_t * 14.0)) if is_beacon else 1.0
 		root.scale = Vector2(sc, sc)
 
-		var pw: float = maxf(pill.size.x, 38.0)
-		var ph: float = maxf(pill.size.y, 20.0)
-		pill.position = Vector2(-pw * 0.5, -ph - 10.0)
+		var pw: float = maxf(pill.size.x, 22.0)
+		var ph: float = maxf(pill.size.y, 13.0)
+		pill.position = Vector2(-pw * 0.5, -ph - 6.0)
 
 		# Corona pixel-art dorada pulsante sobre el recuadro del portador de la Tarjeta Maestra
 		crown.visible = f.has_keycard
 		if f.has_keycard:
-			var cbob: float = sin(_tracker_pulse_t * 7.5) * 2.5
-			crown.position = Vector2(0.0, -ph - 16.0 + cbob)
+			var cbob: float = sin(_tracker_pulse_t * 7.5) * 2.0
+			crown.position = Vector2(0.0, -ph - 11.0 + cbob)
 			var gp: float = 0.88 + 0.12 * sin(_tracker_pulse_t * 10.0)
 			crown.modulate = Color(1.0, gp, 0.35 + 0.3 * gp, 1.0)
 
 		# Flecha inteligente: apunta hacia abajo normalmente o hacia el borde si salió de pantalla
 		if off_t:
 			arrow.text = "▲"
-			arrow.position = Vector2(-8.0, -ph - 25.0)
+			arrow.position = Vector2(-5.0, -ph - 17.0)
 		elif off_l:
 			arrow.text = "←"
-			arrow.position = Vector2(-pw * 0.5 - 15.0, -ph * 0.5 - 16.0)
+			arrow.position = Vector2(-pw * 0.5 - 11.0, -ph * 0.5 - 10.0)
 		elif off_r:
 			arrow.text = "→"
-			arrow.position = Vector2(pw * 0.5 + 3.0, -ph * 0.5 - 16.0)
+			arrow.position = Vector2(pw * 0.5 + 2.0, -ph * 0.5 - 10.0)
 		elif off_b:
 			arrow.text = "▼"
-			arrow.position = Vector2(-8.0, -10.0)
+			arrow.position = Vector2(-5.0, -7.0)
 		else:
 			arrow.text = "▼"
-			arrow.position = Vector2(-8.0, -13.0)
+			arrow.position = Vector2(-5.0, -9.0)
 
 		beam.visible = is_beacon and not (off_l or off_r or off_t or off_b)
 		if beam.visible:

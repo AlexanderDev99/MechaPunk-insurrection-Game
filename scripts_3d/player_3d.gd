@@ -143,10 +143,14 @@ var ai_speed_mult: float = 1.0
 const CARRIER_YELLOW_TINT: Color = Color(1.0, 0.90, 0.24, 1.0)
 const CARRIER_GOLD_LIGHT: Color = Color(1.0, 0.86, 0.22, 1.0)
 const NEUTRAL_FIGHTER_LIGHT: Color = Color(0.94, 0.96, 1.0, 1.0)
+const OUTLINE_SHADER: Shader = preload("res://shaders/fighter_outline_3d.gdshader")
 
 var _fx_time: float = 0.0
 var _carrier_sparks: CPUParticles3D = null
 var _charge_peak_vibrated: bool = false
+var _outline_mat: ShaderMaterial = null
+var _last_outline_tex: Texture2D = null
+var _last_outline_tint: Color = Color(-1.0, -1.0, -1.0, -1.0)
 
 
 func _ready() -> void:
@@ -154,13 +158,56 @@ func _ready() -> void:
 	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	floor_snap_length = 0.24
 	sprite.animation_finished.connect(_on_animation_finished)
+	sprite.frame_changed.connect(_sync_outline_shader)
+	sprite.animation_changed.connect(_sync_outline_shader)
 	sprite.play("idle")
 	status_label.visible = false
 	_ensure_carrier_fx()
+	_ensure_outline_material()
 	_update_facing(1 if team == "fugitives" else -1)
 	_update_tag_label()
 	_sync_visual_fx(0.0)
+	_sync_outline_shader()
 	shield_changed.emit(shield_hp, max_shield)
+
+
+func _process(_delta: float) -> void:
+	_sync_outline_shader()
+
+
+func _ensure_outline_material() -> void:
+	if _outline_mat != null or not sprite:
+		return
+	_outline_mat = ShaderMaterial.new()
+	_outline_mat.shader = OUTLINE_SHADER
+	_outline_mat.set_shader_parameter("outline_color", player_color)
+	_outline_mat.set_shader_parameter("sprite_tint", _get_active_sprite_tint())
+	_outline_mat.set_shader_parameter("outline_width", 1.5)
+	_outline_mat.set_shader_parameter("outline_enabled", 1.0)
+	sprite.material_override = _outline_mat
+
+
+func _sync_outline_shader() -> void:
+	if not sprite or not sprite.sprite_frames:
+		return
+	_ensure_outline_material()
+	if _outline_mat == null:
+		return
+	var anim: StringName = sprite.animation
+	if not sprite.sprite_frames.has_animation(anim):
+		return
+	var f_count: int = sprite.sprite_frames.get_frame_count(anim)
+	if f_count <= 0:
+		return
+	var safe_f: int = clampi(sprite.frame, 0, f_count - 1)
+	var cur_tex: Texture2D = sprite.sprite_frames.get_frame_texture(anim, safe_f)
+	if cur_tex != null and cur_tex != _last_outline_tex:
+		_last_outline_tex = cur_tex
+		_outline_mat.set_shader_parameter("albedo_tex", cur_tex)
+	var cur_tint: Color = sprite.modulate
+	if not cur_tint.is_equal_approx(_last_outline_tint):
+		_last_outline_tint = cur_tint
+		_outline_mat.set_shader_parameter("sprite_tint", cur_tint)
 
 
 func _get_active_sprite_tint() -> Color:
@@ -216,7 +263,7 @@ func _ensure_carrier_fx() -> void:
 
 func _update_player_identity_visuals() -> void:
 	team_color = GameConfig.get_faction_color(team)
-	player_color = team_color
+	player_color = GameConfig.get_slot_color(slot_index)
 	base_tint = Color.WHITE
 	if sprite and flash_timer <= 0.0 and stun_timer <= 0.0 and not is_dashing and not is_charging_heavy:
 		sprite.modulate = _get_active_sprite_tint()
@@ -226,6 +273,10 @@ func _update_player_identity_visuals() -> void:
 	# El color de equipo (Azul / Rojo) se aplica únicamente al escudo, aro de carga y tarjetas
 	_tint_mesh_material(shield_mesh, Color(team_color.r, team_color.g, team_color.b, 0.28), team_color, 2.2)
 	_tint_mesh_material(charge_ring, Color(team_color.r, team_color.g, team_color.b, 0.78), team_color, 3.0)
+	_ensure_outline_material()
+	if _outline_mat != null:
+		_outline_mat.set_shader_parameter("outline_color", player_color)
+	_sync_outline_shader()
 
 
 func configure_slot(slot_data: Dictionary, char_cfg: Dictionary, card_ref: MasterKeycard3D) -> void:
@@ -262,10 +313,12 @@ func apply_character_config(cfg: Dictionary) -> void:
 	if sf and sprite:
 		sprite.sprite_frames = sf
 		sprite.play("idle")
+		_last_outline_tex = null
 	if sprite:
 		sprite.modulate = base_tint
 	_update_player_identity_visuals()
 	_update_tag_label()
+	_sync_outline_shader()
 
 
 func _tint_mesh_material(mi: MeshInstance3D, albedo: Color, emis: Color, energy: float) -> void:
@@ -299,7 +352,7 @@ func _input(event: InputEvent) -> void:
 	if is_ko_waiting or device_type == "ai":
 		return
 	var act := GameConfig.get_event_action(event, device_type, joypad_id)
-	if act == "" and GameConfig.game_mode == "vs_ai" and device_type != "any":
+	if act == "" and GameConfig.game_mode == "vs_ai" and device_type != "any" and GameConfig.count_active_humans() <= 1:
 		if device_type != "keyboard":
 			act = GameConfig.get_event_action(event, "keyboard", -1)
 		elif not Input.get_connected_joypads().is_empty():
@@ -434,7 +487,7 @@ func _process_human_control(delta: float) -> void:
 	var holding_jump := GameConfig.is_holding_jump(device_type, joypad_id)
 	var holding_rt := GameConfig.is_holding_dash_trigger(device_type, joypad_id)
 	var joy_drop_eligible := (device_type == "joypad" or device_type == "any")
-	if GameConfig.game_mode == "vs_ai" and device_type != "any":
+	if GameConfig.game_mode == "vs_ai" and device_type != "any" and GameConfig.count_active_humans() <= 1:
 		var kb_x := GameConfig.get_move_x("keyboard", -1)
 		var pad_id := joypad_id if joypad_id >= 0 else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else -1)
 		var pad_x := GameConfig.get_move_x("joypad", pad_id) if pad_id >= 0 else 0.0
@@ -1087,6 +1140,7 @@ func _sync_visual_fx(delta: float) -> void:
 		var s := lerpf(1.35, 0.6, cr)
 		charge_ring.scale = Vector3(s, s, s)
 		charge_ring.rotate_z(delta * 5.0)
+	_sync_outline_shader()
 
 
 func can_pick_keycard() -> bool:

@@ -331,12 +331,14 @@ const ARENAS: Array[Dictionary] = [
 const JOY_DEADZONE: float = 0.25
 const TRIGGER_THRESHOLD: float = 0.42
 
-# Colores clásicos por equipo: Azul (Fugitivos) y Rojo (Seguridad)
+# Colores estándar por jugador (4 colores distintos asignados aleatoriamente entre los slots)
 const TEAM_COLOR_BLUE: Color = Color(0.18, 0.72, 1.0, 1.0)
 const TEAM_COLOR_RED: Color = Color(1.0, 0.22, 0.30, 1.0)
 const PLAYER_COLORS: Array[Color] = [
-	TEAM_COLOR_BLUE,
-	TEAM_COLOR_RED,
+	Color(1.0, 0.20, 0.30, 1.0), # Rojo
+	Color(0.16, 0.58, 1.0, 1.0), # Azul
+	Color(1.0, 0.84, 0.14, 1.0), # Amarillo
+	Color(0.18, 0.90, 0.44, 1.0), # Verde
 ]
 
 const VIBRATION_STEP: float = 0.25
@@ -380,7 +382,7 @@ var in_match: bool = false
 var vs_intro_active: bool = false
 var vibration_intensity: float = 1.0
 var show_fps_counter: bool = false
-var slot_color_order: Array[int] = [0, 1, 0, 1]
+var slot_color_order: Array[int] = [0, 1, 2, 3]
 
 # Formato de partida: 2 (1v1) o 4 (2v2)
 var match_slot_count: int = 2
@@ -455,9 +457,9 @@ func _route_live_input(event: InputEvent) -> void:
 
 	_live_sources[src] = true
 
-	# VS IA: P1 escucha teclado + todos los mandos a la vez ("any"). No conmutar.
+	# VS IA: solo forzar "any" en P1 cuando hay 1 humano; con 2 humanos mantener dispositivos aislados.
 	if game_mode == "vs_ai":
-		if String(slots[0]["device_type"]) != "any":
+		if count_active_humans() <= 1 and String(slots[0]["device_type"]) != "any":
 			slots[0]["device_type"] = "any"
 			slots[0]["joypad_id"] = -1
 			slots_changed.emit()
@@ -498,6 +500,8 @@ func _claim_slot_for_source(src: String, pad_id: int) -> void:
 	slots[target]["device_type"] = "keyboard" if is_kb else "joypad"
 	slots[target]["joypad_id"] = -1 if is_kb else pad_id
 	slots[target]["picked"] = false
+	if has_active_ai():
+		sync_ai_bots_balanced()
 	slots_changed.emit()
 
 
@@ -551,8 +555,11 @@ func get_fps_counter_label() -> String:
 
 
 func randomize_match_colors() -> void:
-	# Colores fijos por equipo (Azul para Fugitivos, Rojo para Seguridad)
-	slot_color_order = [0, 1, 0, 1]
+	var indices: Array[int] = []
+	for i in range(PLAYER_COLORS.size()):
+		indices.append(i)
+	indices.shuffle()
+	slot_color_order = indices
 
 
 func _setup_universal_ui_gamepad_bindings() -> void:
@@ -626,20 +633,176 @@ func _init_default_slots() -> void:
 	]
 
 
+func is_human_device(dt: String) -> bool:
+	return dt == "keyboard" or dt == "joypad" or dt == "any"
+
+
+func count_active_humans() -> int:
+	var n: int = 0
+	for s in get_active_slots():
+		if is_human_device(String(s["device_type"])):
+			n += 1
+	return n
+
+
+func has_vs_ai_p2_human() -> bool:
+	return game_mode == "vs_ai" and match_slot_count >= 4 and slots.size() > 1 and is_human_device(String(slots[1]["device_type"]))
+
+
+func has_active_ai() -> bool:
+	for s in get_active_slots():
+		if String(s["device_type"]) == "ai":
+			return true
+	return false
+
+
+func clear_local_ai_slots() -> void:
+	if game_mode != "local":
+		return
+	var changed: bool = false
+	for s in slots:
+		if String(s["device_type"]) == "ai":
+			s["device_type"] = "empty"
+			s["joypad_id"] = -1
+			s["picked"] = false
+			changed = true
+	if changed:
+		slots_changed.emit()
+func can_join_vs_ai_p2() -> bool:
+	return game_mode == "vs_ai" and match_slot_count >= 4 and count_active_humans() < 2
+
+
+func join_vs_ai_p2(source_type: String, pad_id: int = -1) -> Dictionary:
+	if not can_join_vs_ai_p2():
+		return {"ok": false, "message": "P2 ya está activo o el formato no es 2v2 VS IA."}
+
+	var pads: Array[int] = Input.get_connected_joypads()
+	if source_type == "joypad" and pad_id >= 0:
+		if String(slots[0]["device_type"]) == "joypad" and int(slots[0]["joypad_id"]) == pad_id:
+			return {"ok": false, "message": "Ese mando ya controla a P1. Usa otro mando o Teclado."}
+		if String(slots[0]["device_type"]) == "any":
+			var p1_pad: int = -1
+			if not _live_sources.has("keyboard"):
+				for pid in pads:
+					if pid != pad_id and _live_sources.has("pad:%d" % pid):
+						p1_pad = pid
+						break
+			if p1_pad >= 0:
+				slots[0]["device_type"] = "joypad"
+				slots[0]["joypad_id"] = p1_pad
+			else:
+				slots[0]["device_type"] = "keyboard"
+				slots[0]["joypad_id"] = -1
+		slots[1]["device_type"] = "joypad"
+		slots[1]["joypad_id"] = pad_id
+		slots[1]["picked"] = false
+	else:
+		if String(slots[0]["device_type"]) == "joypad":
+			slots[1]["device_type"] = "keyboard"
+			slots[1]["joypad_id"] = -1
+			slots[1]["picked"] = false
+		elif pads.size() >= 1:
+			var first_pad: int = pads[0]
+			if _live_sources.has("pad:%d" % first_pad) and not _live_sources.has("keyboard"):
+				slots[0]["device_type"] = "joypad"
+				slots[0]["joypad_id"] = first_pad
+				slots[1]["device_type"] = "keyboard"
+				slots[1]["joypad_id"] = -1
+				slots[1]["picked"] = false
+			else:
+				slots[0]["device_type"] = "keyboard"
+				slots[0]["joypad_id"] = -1
+				slots[1]["device_type"] = "joypad"
+				slots[1]["joypad_id"] = first_pad
+				slots[1]["picked"] = false
+		else:
+			return {"ok": false, "message": "Conecta al menos 1 mando para jugar 2 jugadores en VS IA 2v2 (Teclado + Mando o 2 Mandos)."}
+
+	sync_vs_ai_bots()
+	slots_changed.emit()
+	return {"ok": true, "message": "¡P2 se unió al modo VS IA 2v2!"}
+
+
+func leave_vs_ai_p2() -> void:
+	if game_mode != "vs_ai" or slots.size() < 2:
+		return
+	slots[0]["device_type"] = "any"
+	slots[0]["joypad_id"] = -1
+	slots[1]["device_type"] = "ai"
+	slots[1]["joypad_id"] = -1
+	slots[1]["picked"] = true
+	sync_vs_ai_bots()
+	slots_changed.emit()
+
+
+func sync_vs_ai_devices(preserve_existing_picks: bool = true) -> void:
+	if game_mode != "vs_ai":
+		return
+	var pads: Array[int] = Input.get_connected_joypads()
+	if match_slot_count < 4:
+		if not pads.is_empty():
+			slots[0]["device_type"] = "joypad"
+			slots[0]["joypad_id"] = pads[0]
+		else:
+			slots[0]["device_type"] = "keyboard"
+			slots[0]["joypad_id"] = -1
+		if not preserve_existing_picks:
+			slots[0]["picked"] = false
+		for i in range(1, slots.size()):
+			slots[i]["device_type"] = "ai"
+			slots[i]["joypad_id"] = -1
+			slots[i]["picked"] = true
+	else:
+		var p2_was_ai: bool = (slots.size() > 1 and String(slots[1]["device_type"]) == "ai")
+		if pads.is_empty():
+			slots[0]["device_type"] = "keyboard"
+			slots[0]["joypad_id"] = -1
+			if not preserve_existing_picks:
+				slots[0]["picked"] = false
+			for i in range(1, slots.size()):
+				slots[i]["device_type"] = "ai"
+				slots[i]["joypad_id"] = -1
+				slots[i]["picked"] = true
+		elif pads.size() == 1:
+			slots[0]["device_type"] = "keyboard"
+			slots[0]["joypad_id"] = -1
+			slots[1]["device_type"] = "joypad"
+			slots[1]["joypad_id"] = pads[0]
+			if not preserve_existing_picks:
+				slots[0]["picked"] = false
+				slots[1]["picked"] = false
+			elif p2_was_ai and not in_match:
+				slots[1]["picked"] = false
+			for i in range(2, slots.size()):
+				slots[i]["device_type"] = "ai"
+				slots[i]["joypad_id"] = -1
+				slots[i]["picked"] = true
+		else:
+			slots[0]["device_type"] = "joypad"
+			slots[0]["joypad_id"] = pads[0]
+			slots[1]["device_type"] = "joypad"
+			slots[1]["joypad_id"] = pads[1]
+			if not preserve_existing_picks:
+				slots[0]["picked"] = false
+				slots[1]["picked"] = false
+			elif p2_was_ai and not in_match:
+				slots[1]["picked"] = false
+			for i in range(2, slots.size()):
+				slots[i]["device_type"] = "ai"
+				slots[i]["joypad_id"] = -1
+				slots[i]["picked"] = true
+
+	if not in_match:
+		sync_vs_ai_bots()
+
+
 func enter_vs_ai_mode() -> void:
 	game_mode = "vs_ai"
 	in_match = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
 	ai_enabled = true
-	# P1 en VS IA escucha TECLADO + todos los mandos a la vez.
-	slots[0]["device_type"] = "any"
-	slots[0]["joypad_id"] = -1
-	slots[0]["picked"] = false
-	for i in range(1, slots.size()):
-		slots[i]["device_type"] = "ai"
-		slots[i]["joypad_id"] = -1
-		slots[i]["picked"] = true
-	sync_vs_ai_bots()
+	randomize_match_colors()
+	sync_vs_ai_devices(false)
 	_reset_live_sources()
 	slots_changed.emit()
 
@@ -648,6 +811,7 @@ func enter_local_mode() -> void:
 	game_mode = "local"
 	in_match = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
+	randomize_match_colors()
 	# En Multijugador Local solo participan jugadores reales (sin relleno automático de IA).
 	# Si hay suficientes mandos conectados para llenar el formato (ej. 2 en 1v1, 4 en 2v2, 6 en 3v3),
 	# todos los huecos los ocupan los mandos sin dar prioridad forzada al teclado.
@@ -673,36 +837,44 @@ func reset_human_picks() -> void:
 func set_match_format(count: int) -> void:
 	match_slot_count = 4 if count >= 4 else 2
 	if game_mode == "local":
+		for s in slots:
+			if String(s["device_type"]) == "ai":
+				s["device_type"] = "empty"
+				s["joypad_id"] = -1
+				s["picked"] = false
 		auto_assign_connected_devices(false)
 	else:
-		for i in range(1, slots.size()):
-			slots[i]["device_type"] = "ai"
-			slots[i]["joypad_id"] = -1
-			slots[i]["picked"] = true
-		sync_vs_ai_bots()
+		sync_vs_ai_devices(true)
 		slots_changed.emit()
 
 
 func sync_vs_ai_bots() -> void:
 	if game_mode != "vs_ai":
 		return
+	sync_ai_bots_balanced()
+
+
+func sync_ai_bots_balanced() -> void:
 	var active: Array[Dictionary] = get_active_slots()
 	var half: int = active.size() / 2
 	var fug_count: int = 0
 	var sec_count: int = 0
 	var used_ids: Array[String] = []
 
-	if bool(active[0].get("picked", false)):
-		var p1_id: String = String(active[0]["character_id"])
-		used_ids.append(p1_id)
-		if String(get_character(p1_id)["faction"]) == "fugitives":
-			fug_count += 1
-		else:
-			sec_count += 1
+	for s in active:
+		var dt: String = String(s["device_type"])
+		if is_human_device(dt) and bool(s.get("picked", false)):
+			var hid: String = String(s["character_id"])
+			used_ids.append(hid)
+			if String(get_character(hid)["faction"]) == "fugitives":
+				fug_count += 1
+			else:
+				sec_count += 1
 
-	for i in range(1, active.size()):
+	for i in range(active.size()):
 		var s: Dictionary = active[i]
-		s["device_type"] = "ai"
+		if String(s["device_type"]) != "ai":
+			continue
 		s["joypad_id"] = -1
 		s["picked"] = true
 		var target_fac: String = "security" if (sec_count < fug_count or fug_count >= half) else "fugitives"
@@ -729,20 +901,19 @@ func get_active_slots() -> Array[Dictionary]:
 func can_slot_pick_character(slot_idx: int, char_id: String) -> Dictionary:
 	var active: Array[Dictionary] = get_active_slots()
 	var total: int = active.size()
-	var max_per_faction: int = mini(3, total - 1) # Permite 1v1, 2v2 / 3v1 / 1v3 y 3v3; siempre deja al menos 1 en el bando contrario
+	var half: int = total / 2
+	var max_per_faction: int = half # Balanceo estricto: 1v1 o 2v2 exacto
 	var target_char: Dictionary = get_character(char_id)
 	var target_faction: String = String(target_char["faction"])
 	var other_same_faction: int = 0
 
-	# En modo VS IA, P1 puede escoger cualquier personaje libremente (los bots se reacomodan al instante)
-	if game_mode == "vs_ai" and slot_idx == 0:
-		return {"ok": true, "reason": "", "message": ""}
-
+	# Comparar contra los demás jugadores humanos ya confirmados (los bots se reacomodan automáticamente)
 	for i in range(active.size()):
 		if i == slot_idx:
 			continue
 		var s: Dictionary = active[i]
-		if String(s["device_type"]) == "empty" or not bool(s.get("picked", false)):
+		var dt: String = String(s["device_type"])
+		if not is_human_device(dt) or not bool(s.get("picked", false)):
 			continue
 		var other_id: String = String(s["character_id"])
 		if other_id == char_id:
@@ -759,7 +930,7 @@ func can_slot_pick_character(slot_idx: int, char_id: String) -> Dictionary:
 		return {
 			"ok": false,
 			"reason": "faction_full",
-			"message": "Debe quedar al menos 1 jugador en el bando contrario (%s al máximo)." % String(target_char["faction_label"]),
+			"message": "Equipo %s completo (máx. %d por bando en %dv%d). Elige el bando contrario." % [String(target_char["faction_label"]), max_per_faction, half, half],
 		}
 
 	return {"ok": true, "reason": "", "message": ""}
@@ -804,23 +975,23 @@ func get_team_validation() -> Dictionary:
 
 	var all_humans_ready: bool = (humans > 0 and humans_picked == humans)
 	var enough_players: bool = (empty == 0 and (humans + ais) == total)
-	var has_both_teams: bool = (fugitives >= 1 and security >= 1)
+	var has_both_teams: bool = (fugitives == half and security == half)
 	var can_start: bool = enough_players and all_humans_ready and has_both_teams and not has_duplicates
 	var err: String = ""
 
 	if not enough_players:
-		err = "Faltan %d jugador(es) conectado(s) (%d/%d). Conecta más mandos o cambia a un formato menor." % [empty, humans + ais, total]
+		err = "Faltan %d jugador(es) (%d/%d). Conecta más mandos o pulsa '+ COMPLETAR IA'." % [empty, humans + ais, total]
 	elif not all_humans_ready:
 		err = "Esperando selección de %d jugador(es)..." % (humans - humans_picked)
 	elif has_duplicates:
 		err = "Hay personajes repetidos. Cada jugador debe elegir una unidad distinta."
 	elif not has_both_teams:
-		err = "Debe haber al menos 1 jugador en el bando contrario (Fugitivos: %d | Seguridad: %d)." % [fugitives, security]
+		err = "Equipos desbalanceados (debe ser %dv%d). Rebeldes: %d | Guardias: %d." % [half, half, fugitives, security]
 
 	return {
 		"total_slots": total,
 		"per_team": half,
-		"max_per_faction": mini(3, total - 1),
+		"max_per_faction": half,
 		"humans": humans,
 		"humans_picked": humans_picked,
 		"all_humans_ready": all_humans_ready,
@@ -838,29 +1009,41 @@ func get_team_validation() -> Dictionary:
 
 func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 	if game_mode == "vs_ai":
-		if not bool(slots[0].get("picked", false)):
-			if not force_fix_on_timeout:
-				return false
-			slots[0]["picked"] = true
+		var vs_active: Array[Dictionary] = get_active_slots()
+		var used_h: Array[String] = []
+		for s in vs_active:
+			if is_human_device(String(s["device_type"])) and bool(s.get("picked", false)):
+				used_h.append(String(s["character_id"]))
+		for s in vs_active:
+			if not is_human_device(String(s["device_type"])):
+				continue
+			if not bool(s.get("picked", false)):
+				if not force_fix_on_timeout:
+					return false
+				var cur_cid: String = String(s["character_id"])
+				if cur_cid in used_h:
+					var fac_h: String = String(get_character(cur_cid)["faction"])
+					cur_cid = _pick_character_for_faction(fac_h, used_h)
+					s["character_id"] = cur_cid
+				s["picked"] = true
+				used_h.append(cur_cid)
 		sync_vs_ai_bots()
-		var ok_ai: bool = bool(get_team_validation()["can_start"])
-		if ok_ai:
-			randomize_match_colors()
-		return ok_ai
+		return bool(get_team_validation()["can_start"])
 
 	# En Multijugador Local: NUNCA se rellenan espacios faltantes con IA
 	var val: Dictionary = get_team_validation()
 	if not bool(val["enough_players"]):
 		return false
 
-	# Si venció el reloj y ya están todos los jugadores conectados pero alguno no colocó ficha, asignarle una válida
+	# Si venció el reloj y ya están todos los huecos ocupados pero algún humano no colocó ficha, asignarle una válida
 	if force_fix_on_timeout and not bool(val["can_start"]):
 		var active: Array[Dictionary] = get_active_slots()
+		var half_l: int = active.size() / 2
 		var fug_c: int = 0
 		var sec_c: int = 0
 		var used: Array[String] = []
 		for s in active:
-			if bool(s.get("picked", false)):
+			if is_human_device(String(s["device_type"])) and bool(s.get("picked", false)):
 				var cid: String = String(s["character_id"])
 				if not (cid in used):
 					used.append(cid)
@@ -869,8 +1052,8 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 					else:
 						sec_c += 1
 		for s in active:
-			if not bool(s.get("picked", false)) or (String(s["character_id"]) in used and false):
-				var fac: String = "security" if (sec_c == 0 or (fug_c > sec_c and sec_c < 3)) else "fugitives"
+			if is_human_device(String(s["device_type"])) and not bool(s.get("picked", false)):
+				var fac: String = "security" if (sec_c < half_l and (fug_c >= half_l or sec_c < fug_c)) else "fugitives"
 				var pick: String = _pick_character_for_faction(fac, used)
 				s["character_id"] = pick
 				s["picked"] = true
@@ -879,19 +1062,13 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 					fug_c += 1
 				else:
 					sec_c += 1
-		# Verificar que quede al menos 1 en cada bando
-		val = get_team_validation()
-		if not bool(val["has_both_teams"]) and active.size() >= 2:
-			var last_s: Dictionary = active[active.size() - 1]
-			var need_fac: String = "security" if int(val["security"]) == 0 else "fugitives"
-			last_s["character_id"] = _pick_character_for_faction(need_fac, used)
-			last_s["picked"] = true
+		if has_active_ai():
+			sync_ai_bots_balanced()
 		slots_changed.emit()
+	elif has_active_ai():
+		sync_ai_bots_balanced()
 
-	var ok_local: bool = bool(get_team_validation()["can_start"])
-	if ok_local:
-		randomize_match_colors()
-	return ok_local
+	return bool(get_team_validation()["can_start"])
 
 
 func _force_resolve_balance_and_uniques() -> void:
@@ -924,45 +1101,17 @@ func _force_resolve_balance_and_uniques() -> void:
 
 func fill_empty_slots_with_ai() -> int:
 	var active: Array[Dictionary] = get_active_slots()
-	var half: int = active.size() / 2
-	var fug_count: int = 0
-	var sec_count: int = 0
-	var used_ids: Array[String] = []
-
-	for s in active:
-		if String(s["device_type"]) != "empty" and bool(s.get("picked", false)):
-			var cid: String = String(s["character_id"])
-			used_ids.append(cid)
-			var c: Dictionary = get_character(cid)
-			if String(c["faction"]) == "fugitives":
-				fug_count += 1
-			else:
-				sec_count += 1
-
 	var filled: int = 0
 	for s in active:
 		if String(s["device_type"]) != "empty":
 			continue
 		s["device_type"] = "ai"
 		s["joypad_id"] = -1
-		var target_faction: String = "fugitives" if fug_count < half else "security"
-		if fug_count >= half and sec_count < half:
-			target_faction = "security"
-		elif sec_count >= half and fug_count < half:
-			target_faction = "fugitives"
-		elif sec_count < fug_count:
-			target_faction = "security"
-		var pick_id: String = _pick_character_for_faction(target_faction, used_ids)
-		s["character_id"] = pick_id
 		s["picked"] = true
-		used_ids.append(pick_id)
-		if target_faction == "fugitives":
-			fug_count += 1
-		else:
-			sec_count += 1
 		filled += 1
 
 	if filled > 0:
+		sync_ai_bots_balanced()
 		slots_changed.emit()
 	return filled
 
@@ -1051,13 +1200,7 @@ func auto_assign_connected_devices(emit_banner: bool = true) -> void:
 				slots[i]["picked"] = false
 
 	if game_mode == "vs_ai":
-		# P1 en VS IA escucha TECLADO + todos los mandos a la vez.
-		slots[0]["device_type"] = "any"
-		slots[0]["joypad_id"] = -1
-		for i in range(1, slots.size()):
-			slots[i]["device_type"] = "ai"
-			slots[i]["joypad_id"] = -1
-			slots[i]["picked"] = true
+		sync_vs_ai_devices(true)
 	else:
 		# En Multijugador Local:
 		# - Limpiar dispositivos humanos que quedaron en slots fuera del formato actual (ej. al bajar de 2v2 a 1v1)
@@ -1103,8 +1246,8 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 
 	if connected:
 		if game_mode == "vs_ai":
-			slots[0]["device_type"] = "any"
-			slots[0]["joypad_id"] = -1
+			if not in_match:
+				sync_vs_ai_devices(true)
 			slots_changed.emit()
 			devices_changed.emit("")
 			return
@@ -1122,6 +1265,9 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 		if target_idx != -1:
 			slots[target_idx]["device_type"] = "joypad"
 			slots[target_idx]["joypad_id"] = device_id
+			slots[target_idx]["picked"] = false
+			if has_active_ai():
+				sync_ai_bots_balanced()
 		slots_changed.emit()
 		devices_changed.emit("")
 	else:
@@ -1137,12 +1283,25 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 				devices_changed.emit("")
 				return
 
-			if game_mode == "vs_ai" and old_idx == 0:
-				slots[0]["device_type"] = "any"
-				slots[0]["joypad_id"] = -1
-				slots_changed.emit()
-				devices_changed.emit("")
-				return
+			if game_mode == "vs_ai":
+				if not in_match:
+					sync_vs_ai_devices(true)
+					slots_changed.emit()
+					devices_changed.emit("")
+					return
+				if old_idx == 1:
+					leave_vs_ai_p2()
+					devices_changed.emit("")
+					return
+				if old_idx == 0:
+					if has_vs_ai_p2_human():
+						leave_vs_ai_p2()
+					else:
+						slots[0]["device_type"] = "keyboard"
+						slots[0]["joypad_id"] = -1
+						slots_changed.emit()
+					devices_changed.emit("")
+					return
 
 			if game_mode == "local" and old_idx < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
 				slots[old_idx]["device_type"] = "keyboard"
@@ -1567,12 +1726,10 @@ func get_faction_color(faction: String) -> Color:
 
 
 func get_slot_color(slot_idx: int) -> Color:
-	if slot_idx >= 0 and slot_idx < slots.size():
-		var cid: String = String(slots[slot_idx].get("character_id", ""))
-		if not cid.is_empty():
-			var cfg: Dictionary = get_character(cid)
-			return get_faction_color(String(cfg.get("faction", "fugitives")))
-	return TEAM_COLOR_RED if (slot_idx % 2 == 1) else TEAM_COLOR_BLUE
+	if slot_color_order.size() < PLAYER_COLORS.size():
+		randomize_match_colors()
+	var order_idx: int = slot_color_order[posmod(slot_idx, slot_color_order.size())]
+	return PLAYER_COLORS[posmod(order_idx, PLAYER_COLORS.size())]
 
 
 func get_fighter_sprite_tint(_slot_idx: int) -> Color:

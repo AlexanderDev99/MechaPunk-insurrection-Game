@@ -32,7 +32,6 @@ func _draw() -> void:
 	var pulse: float = 0.5 + 0.5 * sin(_t * 2.1)
 	var c_cyan := Color(0.0, 0.94, 1.0, 1.0)
 	var c_mag := Color(1.0, 0.09, 0.41, 1.0)
-	var c_yel := Color(1.0, 0.74, 0.0, 1.0)
 	var c_ink := Color(0.025, 0.018, 0.06, 0.96)
 
 	if not cover_mode:
@@ -86,34 +85,12 @@ func _draw() -> void:
 			])
 		)
 
-	# Rieles superiores e inferiores estilo cómic tinta negra + línea láser Cian -> Magenta + franjas hazard
+	# Riel superior estilo cómic tinta negra + línea láser Cian -> Magenta
 	if show_hazard_rails:
 		# Borde superior tinta negra + láser cian/magenta
 		draw_rect(Rect2(0.0, 0.0, w, 6.0), c_ink)
 		draw_rect(Rect2(0.0, 4.0, w * 0.5, 2.5), Color(c_cyan.r, c_cyan.g, c_cyan.b, 0.85))
 		draw_rect(Rect2(w * 0.5, 4.0, w * 0.5, 2.5), Color(c_mag.r, c_mag.g, c_mag.b, 0.85))
-
-		# Franja industrial de advertencia amarillo/negro en la parte inferior
-		var rail_h: float = 8.0
-		var rail_y: float = h - rail_h
-		draw_rect(Rect2(0.0, rail_y - 2.0, w, rail_h + 2.0), c_ink)
-		var step: float = 28.0
-		var scroll_x: float = fmod(_t * 14.0, step)
-		var x_pos: float = -step + scroll_x
-		while x_pos < w + step:
-			draw_polygon(
-				PackedVector2Array([
-					Vector2(x_pos, h),
-					Vector2(x_pos + 13.0, h),
-					Vector2(x_pos + 21.0, rail_y),
-					Vector2(x_pos + 8.0, rail_y),
-				]),
-				PackedColorArray([c_yel, c_yel, c_yel, c_yel])
-			)
-			x_pos += step
-
-		draw_rect(Rect2(0.0, rail_y - 2.5, w * 0.5, 2.5), Color(c_cyan.r, c_cyan.g, c_cyan.b, 0.90))
-		draw_rect(Rect2(w * 0.5, rail_y - 2.5, w * 0.5, 2.5), Color(c_mag.r, c_mag.g, c_mag.b, 0.90))
 
 	# Escuadras gruesas estilo cómic-tinta en las 4 esquinas
 	var m: float = 10.0
@@ -121,6 +98,6 @@ func _draw() -> void:
 	var c_l := Color(c_cyan.r, c_cyan.g, c_cyan.b, 0.72 + 0.18 * pulse)
 	var c_r := Color(c_mag.r, c_mag.g, c_mag.b, 0.72 + 0.18 * (1.0 - pulse))
 	draw_polyline(PackedVector2Array([Vector2(m, m + arm), Vector2(m, m), Vector2(m + arm, m)]), c_l, 3.0)
-	draw_polyline(PackedVector2Array([Vector2(m, h - m - arm - 8.0), Vector2(m, h - m - 8.0), Vector2(m + arm, h - m - 8.0)]), c_l, 3.0)
+	draw_polyline(PackedVector2Array([Vector2(m, h - m - arm), Vector2(m, h - m), Vector2(m + arm, h - m)]), c_l, 3.0)
 	draw_polyline(PackedVector2Array([Vector2(w - m - arm, m), Vector2(w - m, m), Vector2(w - m, m + arm)]), c_r, 3.0)
-	draw_polyline(PackedVector2Array([Vector2(w - m - arm, h - m - 8.0), Vector2(w - m, h - m - 8.0), Vector2(w - m, h - m - arm - 8.0)]), c_r, 3.0)
+	draw_polyline(PackedVector2Array([Vector2(w - m - arm, h - m), Vector2(w - m, h - m), Vector2(w - m, h - m - arm)]), c_r, 3.0)
