@@ -343,6 +343,13 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
 text = "2v2"
 
+[node name="Btn3v3" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow"]
+focus_mode = 0
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = "3v3"
+
 [node name="FillAiBtn" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls"]
 focus_mode = 0
 layout_mode = 2

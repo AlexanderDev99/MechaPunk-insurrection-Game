@@ -35,6 +35,11 @@ var _shake_mag: float = 0.0
 var _is_carrier: bool = false
 var _pulse_time: float = 0.0
 var _pop_tween: Tween = null
+var _combo_panel: PanelContainer = null
+var _combo_label: Label = null
+var _combo_style: StyleBoxFlat = null
+var _combo_tween: Tween = null
+var _parry_badge_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -47,11 +52,16 @@ func _ready() -> void:
 	shield_fill.color = team_color
 	dash_track.visible = show_dash_bar
 	carrier_glow.visible = false
+	_ensure_combo_badge()
 	set_instability(0.0, false)
 
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
+	if _parry_badge_timer > 0.0:
+		_parry_badge_timer = maxf(0.0, _parry_badge_timer - delta)
+		if _parry_badge_timer <= 0.0 and is_instance_valid(_combo_panel):
+			_hide_combo_badge()
 
 	if _shake_timer > 0.0:
 		_shake_timer -= delta
@@ -110,7 +120,7 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 		shield_fill.color = team_color
 		dash_track.visible = show_dash_bar
 		if dt == "ai":
-			set_meta_text("IA ACTIVA [B]", Color(0.8, 0.86, 0.94))
+			set_meta_text("IA ACTIVA", Color(0.8, 0.86, 0.94))
 		else:
 			set_dash_cooldown(0.0, 1.5)
 
@@ -187,6 +197,126 @@ func set_meta_text(text: String, tint: Color = Color(1.0, 0.85, 0.35, 1.0)) -> v
 
 func set_carrier(is_carrier: bool) -> void:
 	_is_carrier = is_carrier
+
+
+func _ensure_combo_badge() -> void:
+	if _combo_panel != null or not card_root:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "ComboBadge"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 25
+	panel.position = Vector2(10.0, -30.0)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	sb.border_width_left = 3
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	sb.border_color = player_color
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(2, 2)
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.text = "2 HITS!"
+	panel.add_child(lbl)
+
+	card_root.add_child(panel)
+	_combo_panel = panel
+	_combo_label = lbl
+	_combo_style = sb
+
+
+func set_combo(count: int, move_label: String = "") -> void:
+	_ensure_combo_badge()
+	if not is_instance_valid(_combo_panel):
+		return
+	if count < 2:
+		if _parry_badge_timer <= 0.0:
+			_hide_combo_badge()
+		return
+
+	_parry_badge_timer = 0.0
+	var suffix := ""
+	if count >= 7:
+		suffix = " — ¡IMPARABLE!"
+	elif count >= 5:
+		suffix = " — ¡BRUTAL!"
+	elif not move_label.is_empty():
+		suffix = " · %s" % move_label
+
+	_combo_label.text = "%d HITS!%s" % [count, suffix]
+	var accent := Color(1.0, 0.86, 0.24, 1.0) if count >= 4 else player_color
+	_combo_style.border_color = accent
+	_combo_label.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.45))
+
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_panel.visible = true
+	_combo_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_combo_panel.reset_size()
+	_combo_panel.pivot_offset = _combo_panel.size * 0.5
+	var pop_scale := clampf(1.18 + float(mini(count, 6)) * 0.04, 1.22, 1.42)
+	_combo_panel.scale = Vector2(pop_scale, pop_scale)
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func flash_parry_badge() -> void:
+	_ensure_combo_badge()
+	if not is_instance_valid(_combo_panel):
+		return
+	_parry_badge_timer = 0.95
+	_combo_label.text = "★ PARRY PERFECTO!"
+	_combo_style.border_color = Color(0.32, 0.98, 1.0, 1.0)
+	_combo_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.48, 1.0))
+
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_panel.visible = true
+	_combo_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_combo_panel.reset_size()
+	_combo_panel.pivot_offset = _combo_panel.size * 0.5
+	_combo_panel.scale = Vector2(1.36, 1.36)
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _hide_combo_badge() -> void:
+	if not is_instance_valid(_combo_panel) or not _combo_panel.visible:
+		return
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "modulate:a", 0.0, 0.18)
+	_combo_tween.tween_callback(func() -> void:
+		if is_instance_valid(_combo_panel):
+			_combo_panel.visible = false
+			_combo_panel.modulate.a = 1.0
+	)
+
+
+func clear_combat_badges() -> void:
+	_parry_badge_timer = 0.0
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	if is_instance_valid(_combo_panel):
+		_combo_panel.visible = false
+		_combo_panel.modulate.a = 1.0
+		_combo_panel.scale = Vector2.ONE
 
 
 func _get_smash_color(val: float) -> Color:

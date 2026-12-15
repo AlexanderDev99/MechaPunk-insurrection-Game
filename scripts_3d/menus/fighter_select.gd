@@ -10,6 +10,7 @@ const SELECT_TIME_LIMIT: float = 45.0
 const COLS_PER_FACTION: int = 4
 const BTN_1V1_ID: String = "__btn_1v1"
 const BTN_2V2_ID: String = "__btn_2v2"
+const BTN_3V3_ID: String = "__btn_3v3"
 const BTN_FILL_AI_ID: String = "__btn_fill_ai"
 const BTN_IA_DIFF_ID: String = "__btn_ia_diff"
 
@@ -33,6 +34,7 @@ const TEX_BTN_GOLD: Texture2D = preload("res://assets/ui/pixel/ui_btn_gold.png")
 @onready var random_holder: Control = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/RandomHolder
 @onready var btn_1v1: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn1v1
 @onready var btn_2v2: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn2v2
+@onready var btn_3v3: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn3v3
 @onready var fill_ai_btn: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FillAiBtn
 @onready var ia_diff_btn: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/IaDiffBtn
 @onready var sec_panel: PanelContainer = $MainMargin/VBox/RosterWrap/RosterGrid/SecPanel
@@ -70,6 +72,9 @@ var _banner_was_visible: bool = false
 var _warn_override_timer: float = 0.0
 var _warn_tween: Tween = null
 var _bg_time: float = 0.0
+var _status_prompt_box: HBoxContainer = null
+var _dyn_controls_bar: HBoxContainer = null
+var _ready_banner_row: HBoxContainer = null
 
 
 class TacticalSelectBackdrop extends Control:
@@ -144,12 +149,14 @@ func _ready() -> void:
 
 	btn_1v1.pressed.connect(func() -> void: _change_format(2))
 	btn_2v2.pressed.connect(func() -> void: _change_format(4))
+	btn_3v3.pressed.connect(func() -> void: _change_format(6))
 	fill_ai_btn.pressed.connect(_on_fill_ai_pressed)
 	ia_diff_btn.pressed.connect(_on_ia_diff_pressed)
 	_setup_center_btn_overlays()
 
 	GameConfig.slots_changed.connect(_on_slots_or_devices_changed)
-	GameConfig.devices_changed.connect(func(_m: String) -> void: _on_slots_or_devices_changed())
+	GameConfig.devices_changed.connect(_on_devices_changed_signal)
+	GameConfig.controller_prompts_changed.connect(_on_controller_prompts_changed)
 
 	var mode_txt: String = "VS IA" if GameConfig.game_mode == "vs_ai" else "LOCAL"
 	mode_lbl.text = mode_txt
@@ -166,8 +173,72 @@ func _ready() -> void:
 	_refresh_ia_diff_btn()
 	_refresh_all()
 	_update_timer_ui()
+
+	if is_instance_valid(back_btn):
+		back_btn.visible = false
+	if is_instance_valid(ready_banner_btn):
+		ready_banner_btn.text = ""
+		_ready_banner_row = HBoxContainer.new()
+		_ready_banner_row.name = "ReadyBannerPromptRow"
+		_ready_banner_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_ready_banner_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_ready_banner_row.add_theme_constant_override("separation", 10)
+		_ready_banner_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ready_banner_btn.add_child(_ready_banner_row)
+	var status_hbox := status_msg.get_parent() as HBoxContainer
+	if status_hbox:
+		_status_prompt_box = HBoxContainer.new()
+		_status_prompt_box.name = "StatusPromptBox"
+		_status_prompt_box.alignment = BoxContainer.ALIGNMENT_CENTER
+		status_hbox.add_child(_status_prompt_box)
+	if is_instance_valid(controls_hint):
+		controls_hint.visible = false
+		var bbar := back_btn.get_parent() as HBoxContainer
+		var dyn_bar := HBoxContainer.new()
+		dyn_bar.name = "DynamicControlsBar"
+		dyn_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dyn_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		bbar.add_child(dyn_bar)
+		bbar.move_child(dyn_bar, controls_hint.get_index() + 1)
+		_dyn_controls_bar = dyn_bar
+		_refresh_bottom_prompt_bar()
+
 	AudioManager.play_music("select", 0.65)
-	AudioManager.attach_ui_sounds(self, [back_btn])
+	AudioManager.attach_ui_sounds(self)
+
+
+func _exit_tree() -> void:
+	if GameConfig.slots_changed.is_connected(_on_slots_or_devices_changed):
+		GameConfig.slots_changed.disconnect(_on_slots_or_devices_changed)
+	if GameConfig.devices_changed.is_connected(_on_devices_changed_signal):
+		GameConfig.devices_changed.disconnect(_on_devices_changed_signal)
+	if GameConfig.controller_prompts_changed.is_connected(_on_controller_prompts_changed):
+		GameConfig.controller_prompts_changed.disconnect(_on_controller_prompts_changed)
+
+
+func _on_devices_changed_signal(_m: String) -> void:
+	_on_slots_or_devices_changed()
+
+
+func _on_controller_prompts_changed(_fam: String) -> void:
+	_refresh_bottom_prompt_bar()
+	_refresh_all()
+
+
+func _refresh_bottom_prompt_bar() -> void:
+	if not is_instance_valid(_dyn_controls_bar):
+		return
+	var items: Array = [
+		{"action": "move", "label": "Mover"},
+		{"action": "confirm", "label": "Elegir"},
+		{"action": "cancel", "label": "Soltar / Atrás"},
+		{"action": "dpad", "label": "1v1/2v2/3v3"},
+	]
+	if GameConfig.game_mode == "local":
+		items.append({"action": "attack_basic", "label": "Completar IA"})
+	items.append({"action": "attack_kick", "label": "Dif. IA"})
+	items.append({"action": "pause", "label": "Combatir"})
+	ControllerPrompts.populate_prompt_bar(_dyn_controls_bar, items, 18, 10)
 
 
 func _on_slots_or_devices_changed() -> void:
@@ -197,6 +268,7 @@ func _setup_center_btn_overlays() -> void:
 	var pairs: Dictionary = {
 		BTN_1V1_ID: btn_1v1,
 		BTN_2V2_ID: btn_2v2,
+		BTN_3V3_ID: btn_3v3,
 		BTN_FILL_AI_ID: fill_ai_btn,
 		BTN_IA_DIFF_ID: ia_diff_btn,
 	}
@@ -213,7 +285,7 @@ func _setup_center_btn_overlays() -> void:
 
 
 func _is_center_btn_id(entry_id: String) -> bool:
-	return entry_id == BTN_1V1_ID or entry_id == BTN_2V2_ID or entry_id == BTN_FILL_AI_ID or entry_id == BTN_IA_DIFF_ID
+	return entry_id == BTN_1V1_ID or entry_id == BTN_2V2_ID or entry_id == BTN_3V3_ID or entry_id == BTN_FILL_AI_ID or entry_id == BTN_IA_DIFF_ID
 
 
 func _get_center_nav_column() -> Array[String]:
@@ -233,6 +305,10 @@ func _activate_center_btn(entry_id: String) -> bool:
 			return true
 		BTN_2V2_ID:
 			_change_format(4)
+			AudioManager.play_sfx("ui_accept", -3.0, 0.04)
+			return true
+		BTN_3V3_ID:
+			_change_format(6)
 			AudioManager.play_sfx("ui_accept", -3.0, 0.04)
 			return true
 		BTN_FILL_AI_ID:
@@ -255,7 +331,12 @@ func _on_fill_ai_pressed() -> void:
 		_refresh_all()
 		return
 
-	var empty_count: int = int(GameConfig.get_team_validation()["empty"])
+	var val_local: Dictionary = GameConfig.get_team_validation()
+	if int(val_local["humans"]) < 2:
+		_show_temp_warning("Se necesitan al menos 2 jugadores reales para completar con IA.")
+		AudioManager.play_sfx("ui_cancel", -2.0, 0.04)
+		return
+	var empty_count: int = int(val_local["empty"])
 	if empty_count <= 0:
 		_show_temp_warning("Todos los espacios ya tienen jugadores reales.")
 		AudioManager.play_sfx("ui_cancel", -2.0, 0.04)
@@ -307,7 +388,7 @@ func _ensure_valid_cursors() -> void:
 	for i in range(GameConfig.slots.size()):
 		var cur_id: String = String(_slot_cursor.get(i, ""))
 		if _is_center_btn_id(cur_id):
-			var visible_match: bool = (cur_id == BTN_2V2_ID) or (cur_id in center_col)
+			var visible_match: bool = (cur_id == BTN_2V2_ID) or (cur_id == BTN_3V3_ID) or (cur_id in center_col)
 			if not visible_match:
 				_slot_cursor[i] = "random"
 		elif cur_id == "" or (cur_id != "random" and not _tile_buttons.has(cur_id)):
@@ -504,13 +585,17 @@ func _move_slot_cursor_2d(slot_idx: int, dx: int, dy: int) -> void:
 	if cur_id == "random" or _is_center_btn_id(cur_id):
 		if dy != 0:
 			var center_col: Array[String] = _get_center_nav_column()
-			var eff_id: String = BTN_1V1_ID if cur_id == BTN_2V2_ID else cur_id
+			var eff_id: String = BTN_1V1_ID if (cur_id == BTN_2V2_ID or cur_id == BTN_3V3_ID) else cur_id
 			var c_idx: int = center_col.find(eff_id)
 			if c_idx == -1:
 				c_idx = 0
 			next_id = center_col[posmod(c_idx + dy, center_col.size())]
 		elif dx != 0:
 			if cur_id == BTN_1V1_ID and dx > 0:
+				next_id = BTN_2V2_ID
+			elif cur_id == BTN_2V2_ID and dx > 0:
+				next_id = BTN_3V3_ID
+			elif cur_id == BTN_3V3_ID and dx < 0:
 				next_id = BTN_2V2_ID
 			elif cur_id == BTN_2V2_ID and dx < 0:
 				next_id = BTN_1V1_ID
@@ -683,7 +768,8 @@ func _input(event: InputEvent) -> void:
 			KEY_TAB:
 				get_viewport().set_input_as_handled()
 				AudioManager.play_sfx("ui_move", -4.0, 0.04)
-				_change_format(4 if GameConfig.match_slot_count == 2 else 2)
+				var nxt_t: int = 4 if GameConfig.match_slot_count == 2 else (6 if GameConfig.match_slot_count == 4 else 2)
+				_change_format(nxt_t)
 				return
 			KEY_1:
 				get_viewport().set_input_as_handled()
@@ -694,6 +780,11 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				AudioManager.play_sfx("ui_move", -4.0, 0.04)
 				_change_format(4)
+				return
+			KEY_3:
+				get_viewport().set_input_as_handled()
+				AudioManager.play_sfx("ui_move", -4.0, 0.04)
+				_change_format(6)
 				return
 			KEY_F:
 				get_viewport().set_input_as_handled()
@@ -772,8 +863,12 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
 				AudioManager.play_sfx("ui_move", -4.0, 0.04)
 				get_viewport().set_input_as_handled()
-				var next_fmt: int = 4 if GameConfig.match_slot_count == 2 else 2
-				_change_format(next_fmt)
+				var step_f: int = -1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1
+				var fmts: Array[int] = [2, 4, 6]
+				var fi: int = fmts.find(GameConfig.match_slot_count)
+				if fi == -1:
+					fi = 0
+				_change_format(fmts[posmod(fi + step_f, fmts.size())])
 			JOY_BUTTON_Y:
 				get_viewport().set_input_as_handled()
 				_on_ia_diff_pressed()
@@ -1130,10 +1225,11 @@ func _ensure_pedestals(count: int) -> void:
 	_pedestals.clear()
 
 	slots_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slots_row.add_theme_constant_override("separation", 92 if count == 2 else 12)
+	slots_row.add_theme_constant_override("separation", 92 if count == 2 else (12 if count == 4 else 6))
 
 	for i in range(count):
 		var ped := BrawlhallaPedestal.new()
+		ped.set_compact_mode(count >= 6)
 		if count == 2:
 			ped.custom_minimum_size = Vector2(360, 0)
 			ped.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1229,6 +1325,7 @@ func _refresh_all() -> void:
 
 	_style_format_btn(btn_1v1, GameConfig.match_slot_count == 2)
 	_style_format_btn(btn_2v2, GameConfig.match_slot_count == 4)
+	_style_format_btn(btn_3v3, GameConfig.match_slot_count == 6)
 
 	var is_local: bool = (GameConfig.game_mode == "local")
 	fill_ai_btn.visible = is_local
@@ -1238,9 +1335,13 @@ func _refresh_all() -> void:
 			fill_ai_btn.disabled = false
 			fill_ai_btn.text = "✕ QUITAR IAs"
 			_style_format_btn(fill_ai_btn, true)
-		elif empty_slots > 0:
+		elif empty_slots > 0 and humans >= 2:
 			fill_ai_btn.disabled = false
 			fill_ai_btn.text = "+ COMPLETAR IA"
+			_style_format_btn(fill_ai_btn, false)
+		elif empty_slots > 0:
+			fill_ai_btn.disabled = true
+			fill_ai_btn.text = "MÍN. 2 JUGADORES"
 			_style_format_btn(fill_ai_btn, false)
 		else:
 			fill_ai_btn.disabled = true
@@ -1249,12 +1350,6 @@ func _refresh_all() -> void:
 
 	_refresh_ia_diff_btn()
 	_ensure_valid_cursors()
-
-	if is_instance_valid(controls_hint):
-		if is_local:
-			controls_hint.text = "[WASD/Flechas/Stick] Mover  |  [Enter/A/Clic] Confirmar  |  [Esc/B] Soltar  |  [Tab/LB/RB] 1v1/2v2  |  [C/X] IA  |  [F/Y] Dificultad"
-		else:
-			controls_hint.text = "[WASD/Flechas/Stick] Mover  |  [Enter/A/Clic] Confirmar  |  [Esc/B] Soltar/Volver  |  [Tab/LB/RB] 1v1/2v2  |  [F/Y] Dif. IA  |  [Start] Combatir"
 
 	_update_faction_badge(fug_count_lbl, fug, max_fac, Color(0.32, 0.74, 1.0, 1.0))
 	_update_faction_badge(sec_count_lbl, sec, max_fac, Color(1.0, 0.36, 0.40, 1.0))
@@ -1266,17 +1361,32 @@ func _refresh_all() -> void:
 
 	if _warn_override_timer <= 0.0:
 		if can_start:
-			status_msg.text = "✓ FUGITIVOS %d vs SEGURIDAD %d — PULSA [A / ENTER / START]" % [fug, sec]
+			status_msg.text = "✓ FUGITIVOS %d vs SEGURIDAD %d" % [fug, sec]
 			status_msg.modulate = Color(0.32, 0.98, 0.62, 1.0)
+			if is_instance_valid(_status_prompt_box):
+				_status_prompt_box.visible = true
+				ControllerPrompts.populate_prompt_bar(_status_prompt_box, [
+					{"action": "confirm", "label": "Iniciar"},
+				], 18, 12)
 		else:
 			status_msg.text = String(val["error_message"])
 			status_msg.modulate = Color(1.0, 0.80, 0.30, 1.0)
+			if is_instance_valid(_status_prompt_box):
+				if bool(val.get("can_fill_ai", false)):
+					_status_prompt_box.visible = true
+					var fam_fill: String = GameConfig.get_primary_controller_family()
+					var fill_item: Dictionary = {"key": "C", "label": "Completar IA"} if fam_fill == "keyboard" else {"action": "attack_basic", "label": "Completar IA"}
+					ControllerPrompts.populate_prompt_bar(_status_prompt_box, [fill_item], 18, 12, fam_fill)
+				else:
+					_status_prompt_box.visible = false
+	elif is_instance_valid(_status_prompt_box):
+		_status_prompt_box.visible = false
 
 	var show_banner: bool = can_start and not _launching
 	ready_banner_btn.visible = show_banner
 	status_bar.visible = not show_banner
 	if show_banner:
-		ready_banner_btn.text = "⚡ ¡LISTO PARA COMBATIR! (%d vs %d) — PULSA [A / ENTER / START] ⚡" % [fug, sec]
+		_refresh_ready_banner_prompts(fug, sec)
 		if not _banner_was_visible:
 			AudioManager.play_sfx("keycard_pickup", -2.0, 0.0)
 			ready_banner_btn.pivot_offset = ready_banner_btn.size * 0.5
@@ -1455,6 +1565,47 @@ func _refresh_all() -> void:
 			face_left,
 			pcol
 		)
+
+
+func _refresh_ready_banner_prompts(fug: int, sec: int) -> void:
+	if not is_instance_valid(_ready_banner_row):
+		return
+	for ch in _ready_banner_row.get_children():
+		ch.queue_free()
+
+	var l1 := Label.new()
+	l1.text = "⚡ ¡LISTO PARA COMBATIR! (%d vs %d) — PULSA" % [fug, sec]
+	l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l1.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l1.add_theme_font_size_override("font_size", 15)
+	l1.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88, 1.0))
+	l1.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	l1.add_theme_constant_override("outline_size", 6)
+	_ready_banner_row.add_child(l1)
+
+	var fam: String = GameConfig.get_primary_controller_family()
+	_ready_banner_row.add_child(ControllerPrompts.create_action_glyph("confirm", 24, fam))
+	if fam != "keyboard":
+		var slash := Label.new()
+		slash.text = "/"
+		slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slash.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slash.add_theme_font_size_override("font_size", 15)
+		slash.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45, 1.0))
+		slash.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+		slash.add_theme_constant_override("outline_size", 5)
+		_ready_banner_row.add_child(slash)
+		_ready_banner_row.add_child(ControllerPrompts.create_action_glyph("pause", 24, fam))
+
+	var l2 := Label.new()
+	l2.text = "⚡"
+	l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l2.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l2.add_theme_font_size_override("font_size", 15)
+	l2.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88, 1.0))
+	l2.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	l2.add_theme_constant_override("outline_size", 6)
+	_ready_banner_row.add_child(l2)
 
 
 func _style_format_btn(btn: Button, selected: bool) -> void:

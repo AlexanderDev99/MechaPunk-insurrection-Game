@@ -6,6 +6,7 @@ extends Node
 ## - Atenuación automática en Pausa y Victoria + control de volumen Música / SFX
 
 const MUSIC_PATHS: Dictionary = {
+	"intro": "res://assets/audio/music/bgm_intro.wav",
 	"menu": "res://assets/audio/music/bgm_menu.wav",
 	"select": "res://assets/audio/music/bgm_select.wav",
 	"foundry": "res://assets/audio/music/bgm_foundry.wav",
@@ -18,6 +19,16 @@ const MUSIC_PATHS: Dictionary = {
 	"halo": "res://assets/audio/music/bgm_halo.wav",
 	"zombies": "res://assets/audio/music/bgm_zombies.wav",
 	"space": "res://assets/audio/music/bgm_space.wav",
+	"train": "res://assets/audio/music/bgm_tren.wav",
+	"ship": "res://assets/audio/music/bgm_barco.wav",
+	"castle": "res://assets/audio/music/bgm_castillo.wav",
+	"jungle": "res://assets/audio/music/bgm_selva.wav",
+	"quantum": "res://assets/audio/music/bgm_cuantico.wav",
+	"temple": "res://assets/audio/music/bgm_templo.wav",
+	"spaceship": "res://assets/audio/music/bgm_nave.wav",
+	"tetris": "res://assets/audio/music/bgm_tetris.wav",
+	"christmas": "res://assets/audio/music/bgm_navidad.wav",
+	"halloween": "res://assets/audio/music/bgm_halloween.wav",
 	"overtime": "res://assets/audio/music/bgm_overtime.wav",
 }
 

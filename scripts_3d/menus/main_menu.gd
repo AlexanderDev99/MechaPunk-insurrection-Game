@@ -21,6 +21,9 @@ extends Control
 
 var _t: float = 0.0
 var _logo_base_y: float = 0.0
+var _impact_shake: float = 0.0
+var _impact_cover_boost: float = 0.0
+var _impact_logo_boost: float = 0.0
 var _profile_btn: Button = null
 var _profile_modal: PanelContainer = null
 var _profile_body_lbl: Label = null
@@ -32,6 +35,9 @@ var _profile_close_btn: Button = null
 var _fps_toggle_btn: Button = null
 var _music_toggle_btn: Button = null
 var _sfx_toggle_btn: Button = null
+var _diagram_controls_btn: Button = null
+var _intro_replay_btn: Button = null
+var _devices_prompt_bar: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -43,12 +49,13 @@ func _ready() -> void:
 	_logo_base_y = title_glow.position.y
 
 	_build_profile_save_ui()
+	_build_secondary_nav_extras()
 
-	# Navegación bidireccional intuitiva entre fila primaria (3 botones) y fila secundaria (3 botones)
+	# Navegación bidireccional intuitiva entre fila primaria y secundaria
 	vs_ai_btn.focus_neighbor_right = local_btn.get_path()
 	vs_ai_btn.focus_neighbor_left = online_btn.get_path()
-	vs_ai_btn.focus_neighbor_bottom = controls_btn.get_path()
-	vs_ai_btn.focus_neighbor_top = controls_btn.get_path()
+	vs_ai_btn.focus_neighbor_bottom = _diagram_controls_btn.get_path()
+	vs_ai_btn.focus_neighbor_top = _diagram_controls_btn.get_path()
 
 	local_btn.focus_neighbor_left = vs_ai_btn.get_path()
 	local_btn.focus_neighbor_right = online_btn.get_path()
@@ -57,28 +64,29 @@ func _ready() -> void:
 
 	online_btn.focus_neighbor_left = local_btn.get_path()
 	online_btn.focus_neighbor_right = vs_ai_btn.get_path()
-	online_btn.focus_neighbor_bottom = quit_btn.get_path()
-	online_btn.focus_neighbor_top = quit_btn.get_path()
+	online_btn.focus_neighbor_bottom = _intro_replay_btn.get_path()
+	online_btn.focus_neighbor_top = _intro_replay_btn.get_path()
 
-	controls_btn.focus_neighbor_right = _profile_btn.get_path()
-	controls_btn.focus_neighbor_left = quit_btn.get_path()
-	controls_btn.focus_neighbor_top = vs_ai_btn.get_path()
-	controls_btn.focus_neighbor_bottom = vs_ai_btn.get_path()
-
-	_profile_btn.focus_neighbor_left = controls_btn.get_path()
-	_profile_btn.focus_neighbor_right = quit_btn.get_path()
-	_profile_btn.focus_neighbor_top = local_btn.get_path()
-	_profile_btn.focus_neighbor_bottom = local_btn.get_path()
-
-	quit_btn.focus_neighbor_left = _profile_btn.get_path()
-	quit_btn.focus_neighbor_right = controls_btn.get_path()
-	quit_btn.focus_neighbor_top = online_btn.get_path()
-	quit_btn.focus_neighbor_bottom = online_btn.get_path()
+	controls_btn.text = "⚙  OPCIONES"
+	var sec_chain: Array[Button] = [_diagram_controls_btn, controls_btn, _profile_btn, _intro_replay_btn, quit_btn]
+	for i in range(sec_chain.size()):
+		var sb := sec_chain[i]
+		sb.focus_neighbor_left = sec_chain[(i - 1 + sec_chain.size()) % sec_chain.size()].get_path()
+		sb.focus_neighbor_right = sec_chain[(i + 1) % sec_chain.size()].get_path()
+		var up_target: Button = vs_ai_btn if i <= 1 else (local_btn if i == 2 else online_btn)
+		sb.focus_neighbor_top = up_target.get_path()
+		sb.focus_neighbor_bottom = up_target.get_path()
 
 	vs_ai_btn.pressed.connect(_on_vs_ai_pressed)
 	local_btn.pressed.connect(_on_local_pressed)
 	online_btn.pressed.connect(_on_online_pressed)
 	controls_btn.pressed.connect(_on_open_controls)
+	_diagram_controls_btn.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes_3d/menus/controls_menu.tscn")
+	)
+	_intro_replay_btn.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes_3d/menus/intro_sequence.tscn")
+	)
 	_profile_btn.pressed.connect(_on_open_profile)
 	close_controls_btn.pressed.connect(_on_close_controls)
 	quit_btn.pressed.connect(func() -> void:
@@ -138,7 +146,34 @@ func _ready() -> void:
 	ctrl_vb.add_child(_sfx_toggle_btn)
 	ctrl_vb.move_child(_sfx_toggle_btn, _music_toggle_btn.get_index() + 1)
 
-	devices_label.text = "MECHAPUNK INSURRECTION  //  [A] Aceptar  |  [B] Atrás  |  [F11] Pantalla"
+	devices_label.visible = false
+	var dock := devices_label.get_parent() as VBoxContainer
+	_devices_prompt_bar = HBoxContainer.new()
+	_devices_prompt_bar.name = "DevicesPromptBar"
+	_devices_prompt_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock.add_child(_devices_prompt_bar)
+	ControllerPrompts.attach_dynamic_prompt_bar(self, _devices_prompt_bar, [
+		{"action": "move", "label": "Navegar"},
+		{"action": "confirm", "label": "Aceptar"},
+		{"action": "cancel", "label": "Atrás"},
+		{"action": "fullscreen", "label": "Pantalla"},
+	], 20, 11)
+	var modal_hdr := controls_modal.get_node_or_null("VBox/Header") as Label
+	if modal_hdr:
+		modal_hdr.text = "MECHAPUNK INSURRECTION — OPCIONES Y AJUSTES"
+	var modal_body := controls_modal.get_node_or_null("VBox/Body") as Label
+	if modal_body:
+		modal_body.text = "OBJETIVO:\nRetén la Tarjeta Maestra cuando el reloj llegue a 00:00.\n• Portar la tarjeta emite un aura y reduce 10% tu velocidad.\n• Un Ataque Cargado, rotura de escudo o KO obliga a soltarla.\n• Si queda suelta al llegar a 00:00, se activa TIEMPO EXTRA (3.0s)."
+	close_controls_btn.text = "CERRAR"
+	var modal_vb := controls_modal.get_node_or_null("VBox") as VBoxContainer
+	if modal_vb:
+		var opt_hint := HBoxContainer.new()
+		opt_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+		modal_vb.add_child(opt_hint)
+		ControllerPrompts.attach_dynamic_prompt_bar(self, opt_hint, [
+			{"action": "confirm", "label": "Aceptar"},
+			{"action": "cancel", "label": "Cerrar"},
+		], 18, 11)
 	vib_val_btn.text = GameConfig.get_vibration_label()
 	fullscreen_btn.text = GameConfig.get_display_mode_label()
 	AudioManager.set_pause_ducking(false)
@@ -146,6 +181,65 @@ func _ready() -> void:
 	AudioManager.attach_ui_sounds(self, [quit_btn, close_controls_btn, _profile_close_btn])
 	vs_ai_btn.grab_focus()
 	_setup_modal_focus_chains()
+	if GameConfig.menu_impact_entrance:
+		GameConfig.menu_impact_entrance = false
+		_play_impact_entrance()
+
+
+func _play_impact_entrance() -> void:
+	AudioManager.play_sfx("hit_heavy", 1.0, 0.0)
+	GameConfig.vibrate_joypad("any", -1, 0.85, 0.92, 0.25)
+	_impact_shake = 18.0
+	_impact_cover_boost = 0.22
+	_impact_logo_boost = 0.42
+
+	var flash := ColorRect.new()
+	flash.name = "ImpactEntranceFlash"
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.z_index = 60
+	flash.color = Color(0.85, 0.98, 1.0, 0.85)
+	add_child(flash)
+
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(flash, "color:a", 0.0, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_impact_cover_boost", 0.0, 0.34).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_impact_logo_boost", 0.0, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	var dock := get_node_or_null("BottomCommandDock") as Control
+	if dock:
+		var base_top: float = dock.offset_top
+		var base_bot: float = dock.offset_bottom
+		dock.offset_top = base_top + 44.0
+		dock.offset_bottom = base_bot + 44.0
+		dock.modulate.a = 0.0
+		tw.tween_property(dock, "offset_top", base_top, 0.30).set_delay(0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(dock, "offset_bottom", base_bot, 0.30).set_delay(0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(dock, "modulate:a", 1.0, 0.24).set_delay(0.06)
+
+	tw.chain().tween_callback(flash.queue_free)
+
+
+func _build_secondary_nav_extras() -> void:
+	var sec_row := controls_btn.get_parent() as HBoxContainer
+	controls_btn.custom_minimum_size = Vector2(180, 40)
+	_profile_btn.custom_minimum_size = Vector2(198, 40)
+	quit_btn.custom_minimum_size = Vector2(126, 40)
+
+	_diagram_controls_btn = controls_btn.duplicate() as Button
+	_diagram_controls_btn.name = "ControlsDiagramButton"
+	_diagram_controls_btn.text = "CONTROLES"
+	_diagram_controls_btn.custom_minimum_size = Vector2(168, 40)
+	sec_row.add_child(_diagram_controls_btn)
+	sec_row.move_child(_diagram_controls_btn, 0)
+
+	_intro_replay_btn = controls_btn.duplicate() as Button
+	_intro_replay_btn.name = "ReplayIntroButton"
+	_intro_replay_btn.text = "▶ VER INTRO"
+	_intro_replay_btn.custom_minimum_size = Vector2(156, 40)
+	sec_row.add_child(_intro_replay_btn)
+	sec_row.move_child(_intro_replay_btn, sec_row.get_child_count() - 2)
 
 
 func _build_profile_save_ui() -> void:
@@ -238,9 +332,17 @@ func _build_profile_save_ui() -> void:
 	vb.add_child(btn_row)
 
 	_profile_close_btn = close_controls_btn.duplicate() as Button
-	_profile_close_btn.text = "CERRAR [B / ESC]"
+	_profile_close_btn.text = "CERRAR"
 	_profile_close_btn.pressed.connect(_on_close_profile)
 	vb.add_child(_profile_close_btn)
+
+	var prof_hint := HBoxContainer.new()
+	prof_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(prof_hint)
+	ControllerPrompts.attach_dynamic_prompt_bar(self, prof_hint, [
+		{"action": "confirm", "label": "Aceptar"},
+		{"action": "cancel", "label": "Cerrar"},
+	], 18, 11)
 
 	add_child(_profile_modal)
 
@@ -254,15 +356,22 @@ func _refresh_profile_modal_text(status_msg: String = "") -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var s: float = 1.025 + 0.018 * sin(_t * 0.38)
+	var s: float = 1.025 + 0.018 * sin(_t * 0.38) + _impact_cover_boost
 	cover_art.pivot_offset = cover_art.size * 0.5
 	cover_art.scale = Vector2(s, s)
 
 	# Flotación sutil y brillo vivo del logotipo MechaPunk Insurrection
 	title_glow.pivot_offset = title_glow.size * 0.5
-	var ls: float = 1.0 + 0.016 * sin(_t * 1.9)
+	var ls: float = 1.0 + 0.016 * sin(_t * 1.9) + _impact_logo_boost
 	title_glow.scale = Vector2(ls, ls)
 	title_glow.modulate = Color(1.0, 1.0, 1.0, 1.0).lerp(Color(1.08, 1.04, 1.12, 1.0), 0.35 + 0.35 * sin(_t * 2.4))
+
+	if _impact_shake > 0.2:
+		_impact_shake = lerpf(_impact_shake, 0.0, clampf(11.0 * delta, 0.0, 1.0))
+		position = Vector2(randf_range(-_impact_shake, _impact_shake), randf_range(-_impact_shake, _impact_shake))
+	elif position != Vector2.ZERO:
+		position = Vector2.ZERO
+		_impact_shake = 0.0
 
 
 func _input(event: InputEvent) -> void:

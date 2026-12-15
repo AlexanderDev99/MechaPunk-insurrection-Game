@@ -62,6 +62,8 @@ var _dash_dodge_chance: float = 0.0
 var _flee_hp: float = 0.0
 var _flee_range: float = 0.0
 var _chase_with_card: bool = false
+var _ai_combo_remaining: int = 0
+var _ai_want_air_followup: bool = false
 
 
 func setup(owner_fighter: CharacterBody3D) -> void:
@@ -137,7 +139,31 @@ func step(delta: float) -> float:
 	if bool(fighter.get("is_dashing")):
 		return 0.0
 
-	if int(fighter.get("current_attack")) != 0 or bool(fighter.get("is_blocking")):
+	var cur_atk: int = int(fighter.get("current_attack"))
+	if cur_atk != 0:
+		# Hit-cancel de IA para encadenar combos de 2-3 golpes o persecución aérea tras Uppercut
+		if bool(fighter.get("_hit_cancel_ready")):
+			if cur_atk == 6 and _ai_want_air_followup and int(fighter.get("jumps_left")) > 0:
+				_ai_want_air_followup = false
+				fighter.call("_cancel_attack")
+				fighter.call("_ai_jump", float(int(fighter.get("facing_dir"))))
+				return float(int(fighter.get("facing_dir")))
+			elif _ai_combo_remaining > 0 and cur_atk in [1, 9, 4]:
+				_ai_combo_remaining -= 1
+				var next_atk: int = 5 # AttackKind.COMBO_FINISHER
+				if cur_atk == 1 or cur_atk == 9:
+					next_atk = 6 if (randf() < 0.22 and _behavior in ["aggressive", "apex"]) else 4 # UPPERCUT o COMBO_2
+				elif cur_atk == 4:
+					if randf() < 0.25 and _behavior in ["aggressive", "apex"]:
+						next_atk = 6 # UPPERCUT
+						_ai_want_air_followup = true
+					else:
+						next_atk = 5 # COMBO_FINISHER
+				fighter.call("_cancel_attack")
+				fighter.call("_start_attack", next_atk, not fighter.is_on_floor())
+		return 0.0
+
+	if bool(fighter.get("is_blocking")):
 		return 0.0
 
 	sense(delta)
@@ -299,29 +325,68 @@ func act(delta: float) -> float:
 			var dir_face: int = int(sign(pdx)) if absf(pdx) > 0.05 else int(fighter.get("facing_dir"))
 			fighter.call("_update_facing", dir_face)
 
-			if absf(pdx) < 2.25 and absf(pdy) < 1.10 and float(fighter.get("ai_attack_cd")) <= 0.0:
-				fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
-				var target_has_card: bool = bool(perception.visible_enemy.get("has_keycard"))
-				var target_pct: float = float(perception.visible_enemy.get("instability"))
-				var want_heavy: bool = (target_has_card and absf(pdx) < 1.40 and randf() < _heavy_chance) \
-					or (target_pct >= 105.0 and absf(pdx) < 1.45 and randf() < _heavy_chance * 0.4) \
-					or (_behavior == "aggressive" and absf(pdx) < 1.45 and randf() < 0.45) \
-					or (_behavior == "apex" and absf(pdx) < 1.6)
-				if want_heavy and fighter.is_on_floor():
-					fighter.set("is_charging_heavy", true)
-					fighter.set("charge_time", 0.0)
-					fighter.set("ai_charge_goal", randf_range(_charge_min, _charge_max))
-					var sp := fighter.get("sprite") as AnimatedSprite3D
-					if is_instance_valid(sp):
-						sp.play("attack_heavy")
-						sp.pause()
-						sp.frame = 2
-				elif absf(pdx) >= 1.12:
-					fighter.call("_start_attack", 2, not fighter.is_on_floor()) # AttackKind.KICK = 2
-				else:
-					fighter.set("queued_kick_followup", true if _behavior == "apex" else (randf() < _combo_chance))
-					fighter.call("_start_attack", 1, not fighter.is_on_floor()) # AttackKind.JAB = 1
-				return 0.0
+			if float(fighter.get("ai_attack_cd")) <= 0.0:
+				# 1. Air Spike (Meteoro) si la IA está en el aire justo encima del rival
+				if (not fighter.is_on_floor()) and pdy < -0.45 and pdy > -2.1 and absf(pdx) < 1.35:
+					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
+					_ai_combo_remaining = 0
+					fighter.call("_start_attack", 8, true) # AttackKind.AIR_SPIKE = 8
+					return 0.0
+
+				# 2. Uppercut antiaéreo si el rival está encima al alcance
+				if pdy > 0.65 and pdy < 2.15 and absf(pdx) < 1.40 and randf() < maxf(0.35, _combo_chance * 0.8):
+					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
+					_ai_combo_remaining = 0
+					_ai_want_air_followup = (_behavior == "apex") or (randf() < _combo_chance * 0.6)
+					fighter.call("_start_attack", 6, not fighter.is_on_floor()) # AttackKind.UPPERCUT = 6
+					return 0.0
+
+				# 3. Combate frontal (combos de 3 golpes, Barrida, Dash Strike, Patada, Cargado)
+				if absf(pdx) < 2.25 and absf(pdy) < 1.15:
+					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
+					var target_has_card: bool = bool(perception.visible_enemy.get("has_keycard"))
+					var target_pct: float = float(perception.visible_enemy.get("instability"))
+					var want_heavy: bool = (target_has_card and absf(pdx) < 1.40 and randf() < _heavy_chance) \
+						or (target_pct >= 105.0 and absf(pdx) < 1.45 and randf() < _heavy_chance * 0.4) \
+						or (_behavior == "aggressive" and absf(pdx) < 1.45 and randf() < 0.35) \
+						or (_behavior == "apex" and absf(pdx) < 1.50 and randf() < 0.32)
+					if want_heavy and fighter.is_on_floor():
+						_ai_combo_remaining = 0
+						fighter.set("is_charging_heavy", true)
+						fighter.set("charge_time", 0.0)
+						fighter.set("ai_charge_goal", randf_range(_charge_min, _charge_max))
+						var sp := fighter.get("sprite") as AnimatedSprite3D
+						if is_instance_valid(sp):
+							sp.play("attack_heavy")
+							sp.pause()
+							sp.frame = 2
+					elif absf(pdx) >= 1.25:
+						var mid_roll := randf()
+						if fighter.is_on_floor() and mid_roll < 0.38:
+							# Dash Strike con posible continuación de combo
+							_ai_combo_remaining = 2 if (randf() < _combo_chance * 0.75) else (1 if randf() < _combo_chance else 0)
+							fighter.call("_start_attack", 9, false) # AttackKind.DASH_STRIKE = 9
+						elif fighter.is_on_floor() and mid_roll < 0.68:
+							_ai_combo_remaining = 0
+							fighter.call("_start_attack", 7, false) # AttackKind.LOW_SWEEP = 7
+						else:
+							_ai_combo_remaining = 0
+							fighter.call("_start_attack", 2, not fighter.is_on_floor()) # AttackKind.KICK = 2
+					else:
+						# Corta distancia: abrir cadena de 2 o 3 golpes según dificultad, o Barrida baja
+						if fighter.is_on_floor() and randf() < 0.22:
+							_ai_combo_remaining = 0
+							fighter.call("_start_attack", 7, false) # AttackKind.LOW_SWEEP = 7
+						else:
+							var chain_hits := 0
+							if _behavior == "apex":
+								chain_hits = 2
+							elif randf() < _combo_chance:
+								chain_hits = 2 if randf() < _combo_chance * 0.75 else 1
+							_ai_combo_remaining = chain_hits
+							fighter.set("queued_kick_followup", false)
+							fighter.call("_start_attack", 1, not fighter.is_on_floor()) # AttackKind.JAB = 1
+					return 0.0
 			return _navigate_toward(perception.visible_enemy.global_position)
 
 		AIState.CHASE_ENEMY:

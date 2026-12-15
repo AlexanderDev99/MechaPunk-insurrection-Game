@@ -11,6 +11,9 @@ const FIGHTER_SCENE: PackedScene = preload("res://scenes_3d/player_3d.tscn")
 const SMASH_CARD_SCENE: PackedScene = preload("res://scenes_3d/smash_fighter_card.tscn")
 const AMBIENT_FX_SCRIPT: GDScript = preload("res://scripts_3d/arena_ambient_fx.gd")
 const DYNAMIC_STAGE_SCRIPT: GDScript = preload("res://scripts_3d/arena_dynamic_stage.gd")
+const DIAGRAM_SCRIPT: GDScript = preload("res://scripts_3d/ui/controls_diagram_panel.gd")
+const TEX_VICTORY_FUGITIVES: Texture2D = preload("res://assets/ui/victory_logo_fugitives.png")
+const TEX_VICTORY_GUARDS: Texture2D = preload("res://assets/ui/victory_logo_guards.png")
 const TEX_PANEL_CYAN: Texture2D = preload("res://assets/ui/pixel/ui_panel_cyan.png")
 const TEX_BTN_STEEL: Texture2D = preload("res://assets/ui/pixel/ui_btn_steel.png")
 const TEX_BTN_GOLD: Texture2D = preload("res://assets/ui/pixel/ui_btn_gold.png")
@@ -126,6 +129,16 @@ var _vfx_pool_manager: VFXPoolManager3D = null
 var _backdrop_base_pos: Vector3 = Vector3.ZERO
 var _backdrop_has_base_pos: bool = false
 var _round_elapsed_sec: float = 0.0
+var _help_prompt_panel: PanelContainer = null
+var _controls_overlay: PanelContainer = null
+var _controls_diagram: ControlsDiagramPanel = null
+var _controls_close_btn: Button = null
+var _victory_backdrop: ColorRect = null
+var _victory_flash_rect: ColorRect = null
+var _victory_logo_tex: TextureRect = null
+var _victory_action_row: HBoxContainer = null
+var _victory_hint_bar: HBoxContainer = null
+var _last_winner_team: String = ""
 
 
 func _ready() -> void:
@@ -141,13 +154,7 @@ func _ready() -> void:
 
 	# Eliminar instancias estáticas de plantilla de la escena para instanciar los slots dinámicos
 	if GameConfig.game_mode == "vs_ai":
-		var vs_slots := GameConfig.get_active_slots()
-		if not vs_slots.is_empty():
-			var p1_dev := String(vs_slots[0]["device_type"])
-			if p1_dev == "empty" or p1_dev == "ai":
-				vs_slots[0]["device_type"] = "keyboard"
-				vs_slots[0]["joypad_id"] = -1
-				vs_slots[0]["picked"] = false
+		GameConfig.sync_vs_ai_devices(true)
 	if has_node("Player3D"):
 		$Player3D.queue_free()
 	if has_node("Sentinel3D"):
@@ -167,9 +174,9 @@ func _ready() -> void:
 	GameConfig.slots_changed.connect(_sync_fighter_devices_live)
 
 	controls_panel.visible = false
-	help_pill.visible = true
-	help_pill.text = "[ESC/Start] Pausa | [H] Controles | [F3] FPS | [Tab/L3] Ubicar | [T] 00:10"
+	help_pill.visible = false
 	_update_controls_help_text()
+	_setup_dynamic_controls_hud()
 
 	_setup_final_alert_system()
 	_setup_arena_ambient_fx()
@@ -304,6 +311,8 @@ func _spawn_match_fighters() -> void:
 		f.instability_changed.connect(func(v: float) -> void: card.set_instability(v, true))
 		f.shield_changed.connect(func(cur: float, mx: float) -> void: card.set_shield(cur, mx))
 		f.dash_cooldown_changed.connect(func(rem: float, tot: float) -> void: card.set_dash_cooldown(rem, tot))
+		f.combo_updated.connect(func(cnt: int, move_lbl: String) -> void: card.set_combo(cnt, move_lbl))
+		f.parried_hit.connect(func(atk: Node) -> void: _on_fighter_parried(f, atk))
 		f.landed_hit.connect(_on_fighter_landed_hit)
 		f.keycard_drop_requested.connect(_on_keycard_drop_requested)
 		f.shield_broken.connect(_on_shield_broken)
@@ -363,15 +372,13 @@ func _stabilize_glb_materials(node: Node, is_background: bool = false) -> void:
 func _update_controls_help_text() -> void:
 	var lbl := controls_panel.get_node_or_null("ControlsLabel") as Label
 	if lbl:
-		lbl.text = "MECHAPUNK INSURRECTION — CONTROLES (TECLADO Y CUALQUIER MANDO)\n" \
-			+ "TECLADO: [A/D] Mover | [W/Espacio] Salto/Doble Salto | [S] Bajar\n" \
-			+ "         [Shift/L] Slide Dash | [C/Ctrl] Escudo | [J/Clic Izq] Lead Jab\n" \
-			+ "         [I/E] Flying Kick | [K/Clic Der] Cross Punch | [Tab] Ubicar\n" \
-			+ "MANDO (Xbox / PlayStation / Switch):\n" \
-			+ "         [Stick Izq / D-Pad] Mover | [A / X] Salto y Doble Salto\n" \
-			+ "         [X] Lead Jab | [Y] Flying Kick | [B] Cross Punch\n" \
-			+ "         [RB/RT o R1/R2] Slide Dash | [LB/LT o L1/L2] Escudo\n" \
-			+ "         [Click Stick Izq / L3] Ubicar tu personaje | [Start] Pausa"
+		lbl.text = "MECHAPUNK INSURRECTION — CONTROLES Y COMBOS (TECLADO / MANDO)\n" \
+			+ "TECLADO: [A/D] Mover | [W/Espacio] Salto/Doble | [S] Bajar | [Shift/L] Dash\n" \
+			+ "         [J/Clic Izq] x3 Combo | [I/E] Patada | [K/Clic Der] Cargado | [C/Ctrl] Escudo\n" \
+			+ "MANDO:   [Stick/D-Pad] Mover | [A] Salto | [X] x3 Combo | [Y] Patada | [B] Cargado\n" \
+			+ "         [RB/RT] Dash | [LB/LT] Escudo | [L3/Tab] Ubicar | [Start] Pausa\n" \
+			+ "TÉCNICAS: [Arriba + Golpe] Uppercut (lanza al aire) | [Abajo + Golpe] Barrida / Meteoro aéreo\n" \
+			+ "         [Dash + Golpe] Dash Strike | [Escudo justo al impacto] ★ Parry Perfecto"
 
 
 func _style_overlay_btn(btn: Button, primary: bool = false) -> void:
@@ -406,38 +413,107 @@ func _style_overlay_btn(btn: Button, primary: bool = false) -> void:
 
 
 func _build_pause_and_victory_buttons() -> void:
+	var hud := get_node_or_null("HUD") as CanvasLayer
+	if hud:
+		_victory_backdrop = ColorRect.new()
+		_victory_backdrop.name = "VictoryBackdrop"
+		_victory_backdrop.visible = false
+		_victory_backdrop.z_index = 58
+		_victory_backdrop.process_mode = Node.PROCESS_MODE_ALWAYS
+		_victory_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_victory_backdrop.color = Color(0.02, 0.015, 0.055, 0.72)
+		_victory_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_victory_backdrop)
+
+		_victory_flash_rect = ColorRect.new()
+		_victory_flash_rect.name = "VictoryFlash"
+		_victory_flash_rect.visible = false
+		_victory_flash_rect.z_index = 62
+		_victory_flash_rect.process_mode = Node.PROCESS_MODE_ALWAYS
+		_victory_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_victory_flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
+		_victory_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_victory_flash_rect)
+
 	victory_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	victory_overlay.z_index = 60
+	victory_overlay.offset_left = -380.0
+	victory_overlay.offset_top = -235.0
+	victory_overlay.offset_right = 380.0
+	victory_overlay.offset_bottom = 235.0
+	var transparent_sb := StyleBoxEmpty.new()
+	victory_overlay.add_theme_stylebox_override("panel", transparent_sb)
+
 	var v_vbox := victory_overlay.get_node("VBox") as VBoxContainer
 	if v_vbox:
+		v_vbox.add_theme_constant_override("separation", 14)
+		victory_title.visible = false
+		if not v_vbox.has_node("VictoryLogoTex"):
+			var logo_tr := TextureRect.new()
+			logo_tr.name = "VictoryLogoTex"
+			logo_tr.custom_minimum_size = Vector2(680, 260)
+			logo_tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			logo_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			logo_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			logo_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			logo_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v_vbox.add_child(logo_tr)
+			v_vbox.move_child(logo_tr, 0)
+			_victory_logo_tex = logo_tr
 		var hint_lbl := v_vbox.get_node_or_null("RestartHint") as Label
 		if hint_lbl:
-			hint_lbl.text = "Usa [Stick/D-Pad] + [A] Aceptar  |  [R] Nueva Ronda"
+			hint_lbl.visible = false
+			if not v_vbox.has_node("VictoryPromptBar"):
+				var vbar := HBoxContainer.new()
+				vbar.name = "VictoryPromptBar"
+				vbar.alignment = BoxContainer.ALIGNMENT_CENTER
+				v_vbox.add_child(vbar)
+				v_vbox.move_child(vbar, hint_lbl.get_index() + 1)
+				_victory_hint_bar = vbar
+				ControllerPrompts.attach_dynamic_prompt_bar(self, vbar, [
+					{"action": "move", "label": "Elegir"},
+					{"action": "confirm", "label": "Aceptar"},
+					{"action": "rematch", "label": "Revancha"},
+				], 20, 12)
 		if not v_vbox.has_node("ActionRow"):
 			var row := HBoxContainer.new()
 			row.name = "ActionRow"
 			row.alignment = BoxContainer.ALIGNMENT_CENTER
-			row.add_theme_constant_override("separation", 12)
+			row.add_theme_constant_override("separation", 14)
 			var b_rematch := Button.new()
-			b_rematch.text = "↻ NUEVA RONDA [A]"
+			b_rematch.text = "↻ REVANCHA"
+			b_rematch.custom_minimum_size = Vector2(180, 44)
 			b_rematch.pressed.connect(_start_new_round)
 			_style_overlay_btn(b_rematch, true)
 			_victory_rematch_btn = b_rematch
 
+			var b_chars := Button.new()
+			b_chars.text = "VOLVER A ELEGIR"
+			b_chars.custom_minimum_size = Vector2(210, 44)
+			b_chars.pressed.connect(func() -> void:
+				GameConfig.reset_human_picks()
+				_goto_scene("res://scenes_3d/menus/fighter_select.tscn")
+			)
+			_style_overlay_btn(b_chars, false)
+
 			var b_arena := Button.new()
 			b_arena.text = "CAMBIAR ESCENARIO"
+			b_arena.custom_minimum_size = Vector2(210, 44)
 			b_arena.pressed.connect(func() -> void: _goto_scene("res://scenes_3d/menus/stage_select.tscn"))
 			_style_overlay_btn(b_arena, false)
 
-			var b_menu := Button.new()
-			b_menu.text = "MENÚ PRINCIPAL"
-			b_menu.pressed.connect(func() -> void: _goto_scene("res://scenes_3d/menus/main_menu.tscn"))
-			_style_overlay_btn(b_menu, false)
+			b_rematch.focus_neighbor_right = b_chars.get_path()
+			b_rematch.focus_neighbor_left = b_arena.get_path()
+			b_chars.focus_neighbor_left = b_rematch.get_path()
+			b_chars.focus_neighbor_right = b_arena.get_path()
+			b_arena.focus_neighbor_left = b_chars.get_path()
+			b_arena.focus_neighbor_right = b_rematch.get_path()
 
 			row.add_child(b_rematch)
+			row.add_child(b_chars)
 			row.add_child(b_arena)
-			row.add_child(b_menu)
 			v_vbox.add_child(row)
+			_victory_action_row = row
 			AudioManager.attach_ui_sounds(victory_overlay)
 
 	var panel := PanelContainer.new()
@@ -476,14 +552,19 @@ func _build_pause_and_victory_buttons() -> void:
 
 	var dev_lbl := Label.new()
 	dev_lbl.name = "DevSummary"
-	dev_lbl.text = "[A] Aceptar  |  [B] Continuar"
-	dev_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dev_lbl.add_theme_font_size_override("font_size", 11)
-	dev_lbl.modulate = Color(0.75, 0.85, 0.92)
+	dev_lbl.visible = false
 	vb.add_child(dev_lbl)
 
+	var pause_hint_bar := HBoxContainer.new()
+	pause_hint_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(pause_hint_bar)
+	ControllerPrompts.attach_dynamic_prompt_bar(self, pause_hint_bar, [
+		{"action": "confirm", "label": "Aceptar"},
+		{"action": "cancel", "label": "Continuar"},
+	], 18, 11)
+
 	var b_resume := Button.new()
-	b_resume.text = "▶ CONTINUAR [A / B]"
+	b_resume.text = "▶ CONTINUAR"
 	b_resume.set_meta("_mecha_skip_pressed_sfx", true)
 	b_resume.pressed.connect(func() -> void: _set_paused(false))
 	_style_overlay_btn(b_resume, true)
@@ -573,6 +654,14 @@ func _build_pause_and_victory_buttons() -> void:
 	_pause_fps_btn = b_fps
 	vb.add_child(b_fps)
 
+	var b_ctrl := Button.new()
+	b_ctrl.text = "VER CONTROLES"
+	b_ctrl.pressed.connect(func() -> void:
+		_toggle_controls_overlay(true)
+	)
+	_style_overlay_btn(b_ctrl, false)
+	vb.add_child(b_ctrl)
+
 	var b_save := Button.new()
 	b_save.text = "GUARDAR PROGRESO [SAVE]"
 	b_save.pressed.connect(func() -> void:
@@ -597,12 +686,6 @@ func _build_pause_and_victory_buttons() -> void:
 	b_arenas.pressed.connect(func() -> void: _goto_scene("res://scenes_3d/menus/stage_select.tscn"))
 	_style_overlay_btn(b_arenas, false)
 	vb.add_child(b_arenas)
-
-	var b_home := Button.new()
-	b_home.text = "MENÚ PRINCIPAL"
-	b_home.pressed.connect(func() -> void: _goto_scene("res://scenes_3d/menus/main_menu.tscn"))
-	_style_overlay_btn(b_home, false)
-	vb.add_child(b_home)
 
 	$HUD.add_child(panel)
 	AudioManager.attach_ui_sounds(panel, [b_resume])
@@ -668,6 +751,10 @@ func _resolve_arena_theme() -> String:
 		return "spaceship"
 	if "tetris" in low:
 		return "tetris"
+	if "navidad" in low or "christmas" in low or "xmas" in low:
+		return "christmas"
+	if "halloween" in low or "cripta" in low or "calabaza" in low:
+		return "halloween"
 	if "doom" in low or "infierno" in low:
 		return "doom"
 	if "halo" in low or "anillo" in low:
@@ -712,23 +799,6 @@ func _get_arena_music_id() -> String:
 	var th: String = _resolve_arena_theme()
 	if AudioManager.MUSIC_PATHS.has(th):
 		return th
-	match th:
-		"train":
-			return "cargo"
-		"ship":
-			return "rooftop"
-		"castle":
-			return "cryo"
-		"jungle":
-			return "zombies"
-		"quantum":
-			return "servers"
-		"temple":
-			return "doom"
-		"spaceship":
-			return "space"
-		"tetris":
-			return "halo"
 	return "foundry"
 
 
@@ -752,10 +822,16 @@ func _start_new_round() -> void:
 	overtime_holder_team = ""
 	victory_overlay.visible = false
 	overtime_bar.visible = false
-	if is_instance_valid(_vfx_pool_manager):
-		_vfx_pool_manager.reset_all_pools()
+	if is_instance_valid(_victory_backdrop):
+		_victory_backdrop.visible = false
+	if is_instance_valid(_victory_flash_rect):
+		_victory_flash_rect.visible = false
+	if is_instance_valid(_controls_overlay):
+		_controls_overlay.visible = false
+	if is_instance_valid(_help_prompt_panel):
+		_help_prompt_panel.visible = true
 	if is_instance_valid(EventManager):
-		var fmt_str := "2v2" if GameConfig.match_slot_count >= 4 else "1v1"
+		var fmt_str := "3v3" if GameConfig.match_slot_count >= 6 else ("2v2" if GameConfig.match_slot_count >= 4 else "1v1")
 		EventManager.emit_round_started(GameConfig.selected_arena_id, fmt_str, round_duration)
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo:
@@ -782,6 +858,7 @@ func _start_new_round() -> void:
 		var card: SmashFighterCard = fighter_cards[slot_idx]
 		card.set_instability(0.0, false)
 		card.set_carrier(false)
+		card.clear_combat_badges()
 
 	if GameConfig.vs_intro_active:
 		_deploy_descent_started = false
@@ -826,7 +903,7 @@ func _process(delta: float) -> void:
 			f.ai_passive_dummy = not _ai_bots_active
 			if f.device_type == "ai" and fighter_cards.has(f.slot_index):
 				var card: SmashFighterCard = fighter_cards[f.slot_index]
-				card.set_meta_text("IA ACTIVA [B]" if _ai_bots_active else "DUMMY [B]", Color(0.85, 0.9, 0.96))
+				card.set_meta_text("IA ACTIVA" if _ai_bots_active else "MODO DUMMY", Color(0.85, 0.9, 0.96))
 		_show_event_banner("BOTS CPU: %s" % ("ACTIVOS" if _ai_bots_active else "MODO DUMMY"), Color(1.0, 0.75, 0.3), 1.0)
 
 	if Input.is_action_just_pressed("debug_fast_clock") and phase == MatchPhase.PLAYING:
@@ -843,6 +920,16 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
+		GameConfig.ensure_focus_on_joypad(get_viewport(), event, _controls_close_btn)
+		if event is InputEventJoypadButton and event.pressed and not event.is_echo():
+			if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+				_controls_diagram.cycle_mode(-1)
+				get_viewport().set_input_as_handled()
+			elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				_controls_diagram.cycle_mode(1)
+				get_viewport().set_input_as_handled()
+		return
 	if _is_paused:
 		GameConfig.ensure_focus_on_joypad(get_viewport(), event, _pause_resume_btn)
 		if event is InputEventJoypadButton and event.pressed and not event.is_echo():
@@ -854,6 +941,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_H):
+			_toggle_controls_overlay(false)
+			get_viewport().set_input_as_handled()
+		return
 	if _is_paused:
 		if event.is_action_pressed("ui_cancel"):
 			_set_paused(false)
@@ -865,8 +957,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_paused(true)
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_H:
-			controls_panel.visible = not controls_panel.visible
-			help_pill.visible = not controls_panel.visible
+			_toggle_controls_overlay(true)
+			get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton and event.pressed and not event.is_echo():
 		if event.button_index == JOY_BUTTON_START and phase != MatchPhase.FINISHED:
 			_set_paused(true)
@@ -960,29 +1052,227 @@ func _update_match_flow(delta: float) -> void:
 
 func _finish_match(winner_team: String) -> void:
 	phase = MatchPhase.FINISHED
+	_last_winner_team = winner_team
+	var captured_round := _round_id
 	for f in fighters:
 		f.controls_locked = true
 	overtime_bar.visible = false
 	event_banner.visible = false
+	controls_panel.visible = false
+	if is_instance_valid(_controls_overlay):
+		_controls_overlay.visible = false
+	if is_instance_valid(_trackers_layer):
+		_trackers_layer.visible = false
+	if is_instance_valid(_help_prompt_panel):
+		_help_prompt_panel.visible = false
 
-	if winner_team == "fugitives":
-		victory_title.text = "¡INSURRECCIÓN EXITOSA! GANAN LOS REBELDES"
-		victory_title.modulate = Color(0.22, 0.95, 1.0, 1.0)
-		victory_lore.text = "Compuerta principal desbloqueada a tiempo.\nLos Rebeldes escapan de la megafábrica y los Guardias son desmantelados por negligencia."
+	_hide_final_alert_banners()
+
+	var is_fug := (winner_team == "fugitives")
+	if is_instance_valid(_victory_logo_tex):
+		_victory_logo_tex.texture = TEX_VICTORY_FUGITIVES if is_fug else TEX_VICTORY_GUARDS
+	if is_fug:
+		victory_lore.text = "Compuerta principal desbloqueada a tiempo. Los Rebeldes toman la libertad."
+		victory_lore.modulate = Color(0.75, 0.96, 1.0, 1.0)
 	else:
-		victory_title.text = "¡SECTOR BLOQUEADO! GANAN LOS GUARDIAS"
-		victory_title.modulate = Color(1.0, 0.28, 0.55, 1.0)
-		victory_lore.text = "Los Guardias aseguraron la Tarjeta Maestra.\nLas unidades rebeldes son enviadas directamente al horno de reciclaje."
+		victory_lore.text = "Tarjeta Maestra asegurada. El sector queda sellado bajo control de Seguridad."
+		victory_lore.modulate = Color(1.0, 0.78, 0.86, 1.0)
 
 	if is_instance_valid(EventManager):
 		EventManager.emit_round_finished(winner_team, GameConfig.selected_arena_id, _round_elapsed_sec)
 
+	# 1. Ralentización dramática (Slow-Motion) justo al finalizar la partida
+	hitstop_active = false
+	Engine.time_scale = 0.16
+	shake_strength = 0.24
+	AudioManager.duck_music_briefly(2.0)
+	AudioManager.play_sfx("hit_heavy", 1.0, 0.0)
+	GameConfig.vibrate_joypad("any", -1, 0.92, 0.96, 0.30)
+
+	await get_tree().create_timer(0.95, true, false, true).timeout
+	if captured_round != _round_id or phase != MatchPhase.FINISHED:
+		Engine.time_scale = 1.0
+		return
+
+	# 2. Recuperar tiempo normal + entrada brusca e impactante del Logo de Victoria
+	Engine.time_scale = 1.0
+	shake_strength = 0.36
+	AudioManager.play_sfx("victory", 0.6, 0.0)
+	_reveal_victory_impact(is_fug)
+
+
+func _reveal_victory_impact(is_fugitives: bool) -> void:
+	if phase != MatchPhase.FINISHED:
+		return
+
+	var accent := Color(0.0, 0.95, 1.0, 0.78) if is_fugitives else Color(1.0, 0.16, 0.44, 0.78)
+	if is_instance_valid(_victory_backdrop):
+		_victory_backdrop.visible = true
+		_victory_backdrop.modulate.a = 0.0
+		var btw := create_tween()
+		btw.tween_property(_victory_backdrop, "modulate:a", 1.0, 0.22)
+
+	if is_instance_valid(_victory_flash_rect):
+		_victory_flash_rect.visible = true
+		_victory_flash_rect.color = accent
+		var ftw := create_tween()
+		ftw.tween_property(_victory_flash_rect, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 	victory_overlay.visible = true
-	_hide_final_alert_banners()
-	AudioManager.duck_music_briefly(1.6)
-	AudioManager.play_sfx("victory", 0.0, 0.0)
+	victory_overlay.modulate.a = 1.0
+
+	if is_instance_valid(_victory_logo_tex):
+		_victory_logo_tex.pivot_offset = _victory_logo_tex.custom_minimum_size * 0.5
+		_victory_logo_tex.scale = Vector2(2.75, 2.75)
+		_victory_logo_tex.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		var ltw := create_tween()
+		ltw.set_parallel(true)
+		ltw.tween_property(_victory_logo_tex, "modulate:a", 1.0, 0.10)
+		ltw.tween_property(_victory_logo_tex, "scale", Vector2(0.94, 0.94), 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		ltw.chain().tween_property(_victory_logo_tex, "scale", Vector2(1.05, 1.05), 0.09).set_trans(Tween.TRANS_SINE)
+		ltw.chain().tween_property(_victory_logo_tex, "scale", Vector2(1.0, 1.0), 0.11).set_trans(Tween.TRANS_QUAD)
+
+	victory_lore.modulate.a = 0.0
+	if is_instance_valid(_victory_action_row):
+		_victory_action_row.modulate.a = 0.0
+		_victory_action_row.scale = Vector2(0.86, 0.86)
+		_victory_action_row.pivot_offset = _victory_action_row.size * 0.5
+	if is_instance_valid(_victory_hint_bar):
+		_victory_hint_bar.modulate.a = 0.0
+
+	var ui_tw := create_tween()
+	ui_tw.tween_interval(0.20)
+	ui_tw.set_parallel(true)
+	ui_tw.tween_property(victory_lore, "modulate:a", 1.0, 0.22)
+	if is_instance_valid(_victory_action_row):
+		ui_tw.tween_property(_victory_action_row, "modulate:a", 1.0, 0.22)
+		ui_tw.tween_property(_victory_action_row, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(_victory_hint_bar):
+		ui_tw.tween_property(_victory_hint_bar, "modulate:a", 1.0, 0.25)
+
 	if is_instance_valid(_victory_rematch_btn):
 		_victory_rematch_btn.grab_focus()
+
+
+func _setup_dynamic_controls_hud() -> void:
+	var hud := get_node_or_null("HUD") as CanvasLayer
+	if not hud:
+		return
+
+	# Barra compacta superior izquierda con íconos reales (Xbox / PS / Teclado)
+	var pill := PanelContainer.new()
+	pill.name = "DynamicHelpPill"
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.offset_left = 14.0
+	pill.offset_top = 12.0
+	var sb_p := StyleBoxFlat.new()
+	sb_p.bg_color = Color(0.035, 0.03, 0.09, 0.86)
+	sb_p.border_width_left = 3
+	sb_p.border_width_right = 2
+	sb_p.border_width_top = 1
+	sb_p.border_width_bottom = 2
+	sb_p.border_color = Color(0.0, 0.90, 1.0, 0.80)
+	sb_p.content_margin_left = 8.0
+	sb_p.content_margin_right = 8.0
+	sb_p.content_margin_top = 4.0
+	sb_p.content_margin_bottom = 4.0
+	pill.add_theme_stylebox_override("panel", sb_p)
+
+	var hbox := HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(hbox)
+	hud.add_child(pill)
+	_help_prompt_panel = pill
+	ControllerPrompts.attach_dynamic_prompt_bar(self, hbox, [
+		{"action": "pause", "label": "Pausa"},
+		{"key": "H", "label": "Controles"},
+		{"action": "ping", "label": "Ubicar"},
+		{"key": "F3", "label": "FPS"},
+	], 18, 10)
+
+	# Overlay completo con diagrama de controles dentro de la arena
+	var ov := PanelContainer.new()
+	ov.name = "ArenaControlsOverlay"
+	ov.visible = false
+	ov.z_index = 65
+	ov.process_mode = Node.PROCESS_MODE_ALWAYS
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.offset_left = 44.0
+	ov.offset_top = 28.0
+	ov.offset_right = -44.0
+	ov.offset_bottom = -28.0
+	var sb_ov := StyleBoxFlat.new()
+	sb_ov.bg_color = Color(0.025, 0.02, 0.065, 0.96)
+	sb_ov.border_width_left = 4
+	sb_ov.border_width_right = 4
+	sb_ov.border_width_top = 4
+	sb_ov.border_width_bottom = 4
+	sb_ov.border_color = Color(0.0, 0.94, 1.0, 0.95)
+	sb_ov.content_margin_left = 18.0
+	sb_ov.content_margin_right = 18.0
+	sb_ov.content_margin_top = 14.0
+	sb_ov.content_margin_bottom = 14.0
+	ov.add_theme_stylebox_override("panel", sb_ov)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	ov.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "MECHAPUNK INSURRECTION — DIAGRAMA DE CONTROLES"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 18)
+	hdr.add_theme_color_override("font_color", Color(0.0, 0.94, 1.0, 1.0))
+	vb.add_child(hdr)
+
+	var diag := DIAGRAM_SCRIPT.new() as ControlsDiagramPanel
+	diag.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	diag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(diag)
+	_controls_diagram = diag
+
+	var close_btn := Button.new()
+	close_btn.text = "CERRAR"
+	close_btn.custom_minimum_size = Vector2(200, 38)
+	_style_overlay_btn(close_btn, true)
+	close_btn.pressed.connect(func() -> void:
+		_toggle_controls_overlay(false)
+	)
+	var ov_footer := HBoxContainer.new()
+	ov_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	ov_footer.add_theme_constant_override("separation", 18)
+	ov_footer.add_child(close_btn)
+	var ov_hint := HBoxContainer.new()
+	ov_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	ov_footer.add_child(ov_hint)
+	ControllerPrompts.attach_dynamic_prompt_bar(self, ov_hint, [
+		{"actions": ["block", "dash"], "joiner": "/", "label": "Cambiar Vista"},
+		{"action": "cancel", "label": "Cerrar"},
+	], 18, 11)
+	vb.add_child(ov_footer)
+	_controls_close_btn = close_btn
+
+	hud.add_child(ov)
+	AudioManager.attach_ui_sounds(ov, [close_btn])
+	_controls_overlay = ov
+
+
+func _toggle_controls_overlay(show_ov: bool) -> void:
+	if not is_instance_valid(_controls_overlay):
+		return
+	_controls_overlay.visible = show_ov
+	if show_ov:
+		get_tree().paused = true
+		if is_instance_valid(_controls_diagram):
+			_controls_diagram.grab_default_focus()
+	else:
+		get_tree().paused = _is_paused
+		if _is_paused and is_instance_valid(_pause_resume_btn):
+			_pause_resume_btn.grab_focus()
+		else:
+			var fo := get_viewport().gui_get_focus_owner()
+			if fo:
+				fo.release_focus()
 
 
 func _update_clock_ui() -> void:
@@ -1139,6 +1429,16 @@ func _on_shield_broken(fighter: Node) -> void:
 	AudioManager.play_sfx("shield_break", 0.0, 0.04)
 	var tag := (fighter as PlayerFighter3D).player_tag if fighter is PlayerFighter3D else "ROBOT"
 	_show_event_banner("¡ESCUDO ROTO! %s ATURDIDO (1.2s)" % tag, Color(1.0, 0.72, 0.15), 1.3)
+
+
+func _on_fighter_parried(defender: PlayerFighter3D, _attacker: Node) -> void:
+	shake_strength = maxf(shake_strength, 0.14)
+	_trigger_hitstop(0.075)
+	if is_instance_valid(defender):
+		if fighter_cards.has(defender.slot_index):
+			var card: SmashFighterCard = fighter_cards[defender.slot_index]
+			card.flash_parry_badge()
+		_show_event_banner("★ ¡PARRY PERFECTO! %s CONTRAATACA" % defender.player_tag, Color(0.32, 0.98, 1.0, 1.0), 1.15)
 
 
 func _on_fighter_landed_hit(_target: Node, is_heavy: bool, charge_ratio: float) -> void:

@@ -8,7 +8,7 @@ extends Control
 @onready var format_btn: Button = $MainMargin/VBox/Columns/HostPanel/VBox/FormatRow/FormatBtn
 @onready var join_room_btn: Button = $MainMargin/VBox/Columns/JoinPanel/VBox/JoinBtn
 @onready var status_banner: Label = $MainMargin/VBox/StatusBanner
-@onready var back_btn: Button = $MainMargin/VBox/Footer/BackBtn
+@onready var footer_row: HBoxContainer = $MainMargin/VBox/Footer
 
 const ONLINE_FORMATS := ["1v1 (2 Jugadores)", "2v2 (4 Jugadores)"]
 var _fmt_idx: int = 0
@@ -16,7 +16,6 @@ var _fmt_idx: int = 0
 
 func _ready() -> void:
 	GameConfig.in_match = false
-	back_btn.pressed.connect(_go_back)
 	format_btn.pressed.connect(_cycle_format)
 	create_room_btn.pressed.connect(func() -> void:
 		status_banner.text = "Crear Sala (Host): la conexión en red ENet se implementará en la Fase 2."
@@ -27,8 +26,18 @@ func _ready() -> void:
 		status_banner.modulate = Color(1.0, 0.78, 0.25, 1.0)
 	)
 	format_btn.text = ONLINE_FORMATS[_fmt_idx]
+	var dyn_bar := HBoxContainer.new()
+	dyn_bar.name = "FooterPromptBar"
+	dyn_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dyn_bar.alignment = BoxContainer.ALIGNMENT_END
+	footer_row.add_child(dyn_bar)
+	ControllerPrompts.attach_dynamic_prompt_bar(self, dyn_bar, [
+		{"action": "move", "label": "Navegar"},
+		{"action": "confirm", "label": "Aceptar"},
+		{"action": "cancel", "label": "Volver"},
+	], 20, 11)
 	AudioManager.play_music("select", 0.65)
-	AudioManager.attach_ui_sounds(self, [back_btn])
+	AudioManager.attach_ui_sounds(self)
 	create_room_btn.grab_focus()
 
 

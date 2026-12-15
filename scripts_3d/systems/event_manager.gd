@@ -7,6 +7,8 @@ extends Node
 
 # --- Eventos de Combate ---
 signal fighter_hit(attacker: Node, target: Node, damage_pct: float, is_heavy: bool, charge_ratio: float, world_pos: Vector3)
+signal fighter_parried(defender: Node, attacker: Node, world_pos: Vector3)
+signal fighter_combo_updated(attacker: Node, combo_count: int, move_label: String, world_pos: Vector3)
 signal fighter_ko(fighter: Node, world_pos: Vector3)
 signal fighter_respawned(fighter: Node, world_pos: Vector3)
 signal fighter_shield_broken(fighter: Node, world_pos: Vector3)
@@ -57,6 +59,18 @@ func emit_fighter_hit(attacker: Node, target: Node, damage_pct: float, is_heavy:
 	_record("fighter_hit", "%.1f%% (%s)" % [damage_pct, "HEAVY" if is_heavy else "LIGHT"])
 	fighter_hit.emit(attacker, target, damage_pct, is_heavy, charge_ratio, world_pos)
 	emit_sound_stimulus(attacker, world_pos, 10.5 if is_heavy else 6.5, "impact_heavy" if is_heavy else "impact_light")
+
+
+func emit_fighter_parried(defender: Node, attacker: Node, world_pos: Vector3) -> void:
+	_record("fighter_parried", defender.name if is_instance_valid(defender) else "unknown")
+	fighter_parried.emit(defender, attacker, world_pos)
+	emit_sound_stimulus(defender, world_pos, 11.0, "parry")
+
+
+func emit_fighter_combo_updated(attacker: Node, combo_count: int, move_label: String, world_pos: Vector3) -> void:
+	if combo_count >= 2:
+		_record("fighter_combo", "%dx %s" % [combo_count, move_label])
+	fighter_combo_updated.emit(attacker, combo_count, move_label, world_pos)
 
 
 func emit_fighter_ko(fighter: Node, world_pos: Vector3) -> void:

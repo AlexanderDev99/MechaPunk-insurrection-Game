@@ -45,6 +45,10 @@ var _stat_bli_fill: ColorRect = null
 var _stat_pod_fill: ColorRect = null
 var _stats_box: HBoxContainer = null
 var _empty_hint_lbl: Label = null
+var _vb_plate: VBoxContainer = null
+var _stat_tracks: Array[Control] = []
+var _stat_labels: Array[Label] = []
+var _compact_mode: bool = false
 
 var _head_badge: PanelContainer = null
 var _head_badge_lbl: Label = null
@@ -56,6 +60,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pedestal_tex = load("res://assets/ui/pixel/pedestal_base.png") as Texture2D
 	_build_ui()
+	resized.connect(_apply_responsive_plate_layout)
+	call_deferred("_apply_responsive_plate_layout")
+
+
+func set_compact_mode(compact: bool) -> void:
+	_compact_mode = compact
+	if is_inside_tree():
+		_apply_responsive_plate_layout()
+		_refresh_plate_ui()
 
 
 func _build_ui() -> void:
@@ -75,6 +88,7 @@ func _build_ui() -> void:
 
 	# 2. Placa inferior blindada estilo Brawlhalla / Arcade MechaPunk
 	_nameplate = PanelContainer.new()
+	_nameplate.clip_contents = true
 	_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nameplate.anchor_left = 0.0
 	_nameplate.anchor_right = 1.0
@@ -88,6 +102,7 @@ func _build_ui() -> void:
 	add_child(_nameplate)
 
 	var inner := Control.new()
+	inner.clip_contents = true
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -139,9 +154,11 @@ func _build_ui() -> void:
 	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(vb)
+	_vb_plate = vb
 
 	# Fila 1: Dispositivo + Facción
 	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 4)
 	row1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(row1)
 
@@ -153,6 +170,7 @@ func _build_ui() -> void:
 	row1.add_child(_slot_dev_lbl)
 
 	_faction_lbl = Label.new()
+	_faction_lbl.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_faction_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_faction_lbl.add_theme_font_size_override("font_size", 9)
 	_faction_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -160,6 +178,7 @@ func _build_ui() -> void:
 
 	# Fila 2: Nombre del Luchador + Estado LISTO
 	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 4)
 	row2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(row2)
 
@@ -173,6 +192,7 @@ func _build_ui() -> void:
 	row2.add_child(_fighter_name_lbl)
 
 	_ready_chip = Label.new()
+	_ready_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_ready_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ready_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_ready_chip.add_theme_font_size_override("font_size", 10)
@@ -217,16 +237,20 @@ func _add_stat_meter(parent: HBoxContainer, code: String, bar_col: Color) -> Col
 
 	var lbl := Label.new()
 	lbl.text = code
+	lbl.set_meta("full_code", code)
+	lbl.set_meta("short_code", code.substr(0, 1))
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.modulate = Color(0.82, 0.90, 0.98, 0.95)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.add_child(lbl)
+	_stat_labels.append(lbl)
 
 	var track := Control.new()
 	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	track.custom_minimum_size = Vector2(40, 10)
+	track.custom_minimum_size = Vector2(22, 10)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.add_child(track)
+	_stat_tracks.append(track)
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -375,9 +399,41 @@ func _spawn_burst_sparks(count: int) -> void:
 		})
 
 
+func _is_compact_plate() -> bool:
+	return _compact_mode or (size.x > 10.0 and size.x < 235.0)
+
+
+func _apply_responsive_plate_layout() -> void:
+	if not is_instance_valid(_vb_plate):
+		return
+	var compact: bool = _is_compact_plate()
+	_vb_plate.offset_left = 10.0 if compact else 12.0
+	_vb_plate.offset_right = -6.0 if compact else -9.0
+	_vb_plate.offset_top = 6.0 if compact else 7.0
+	_vb_plate.offset_bottom = -4.0 if compact else -5.0
+	_vb_plate.add_theme_constant_override("separation", 2 if compact else 3)
+
+	_slot_dev_lbl.add_theme_font_size_override("font_size", 8 if compact else 9)
+	_faction_lbl.add_theme_font_size_override("font_size", 8 if compact else 9)
+	_fighter_name_lbl.add_theme_font_size_override("font_size", 11 if compact else 15)
+	_ready_chip.add_theme_font_size_override("font_size", 8 if compact else 10)
+	_subtitle_lbl.add_theme_font_size_override("font_size", 8 if compact else 9)
+	_stats_box.add_theme_constant_override("separation", 4 if compact else 6)
+
+	for lbl in _stat_labels:
+		if is_instance_valid(lbl):
+			lbl.add_theme_font_size_override("font_size", 7 if compact else 8)
+			lbl.text = String(lbl.get_meta("short_code")) if compact else String(lbl.get_meta("full_code"))
+	for tr in _stat_tracks:
+		if is_instance_valid(tr):
+			tr.custom_minimum_size = Vector2(18, 9) if compact else Vector2(36, 10)
+
+
 func _refresh_plate_ui() -> void:
 	if _nameplate == null:
 		return
+	_apply_responsive_plate_layout()
+	var compact: bool = _is_compact_plate()
 
 	var is_empty: bool = (device_type == "empty")
 	var sb := StyleBoxFlat.new()
@@ -449,26 +505,40 @@ func _refresh_plate_ui() -> void:
 		return
 
 	_empty_hint_lbl.visible = false
-	_slot_dev_lbl.text = "%s · %s" % [tag_text, device_label]
+	var dev_shown: String = device_label
+	if compact:
+		if dev_shown.begins_with("MANDO "):
+			dev_shown = dev_shown.replace("MANDO ", "M")
+		elif dev_shown == "TECLADO":
+			dev_shown = "KB"
+		elif dev_shown == "CPU IA":
+			dev_shown = "IA"
+	_slot_dev_lbl.text = "%s · %s" % [tag_text, dev_shown]
 	_slot_dev_lbl.modulate = player_color.lerp(Color.WHITE, 0.22)
 
 	if is_random_hover and not is_picked:
-		_faction_lbl.text = "SORPRESA"
+		_faction_lbl.text = "AZAR" if compact else "SORPRESA"
 		_faction_lbl.modulate = Color(1.0, 0.86, 0.28, 1.0)
 		_fighter_name_lbl.text = "ALEATORIO [?]"
 		_fighter_name_lbl.modulate = Color(1.0, 0.94, 0.56, 1.0)
-		_ready_chip.text = "PULSA [A]"
+		_ready_chip.text = "?" if compact else "ELIGE AZAR"
 		_ready_chip.modulate = Color(1.0, 0.86, 0.28, 1.0)
-		_subtitle_lbl.text = "Asigna un luchador válido al azar"
+		_subtitle_lbl.text = "Luchador válido al azar"
 		_stats_box.visible = false
 		return
 
 	_stats_box.visible = true
-	_faction_lbl.text = String(char_data.get("faction_label", ""))
+	var fac_txt: String = String(char_data.get("faction_label", ""))
+	if compact:
+		if fac_txt == "REBELDES":
+			fac_txt = "REB."
+		elif fac_txt == "GUARDIAS":
+			fac_txt = "GUA."
+	_faction_lbl.text = fac_txt
 	_faction_lbl.modulate = team_color.lerp(Color.WHITE, 0.18)
 	_fighter_name_lbl.text = String(char_data.get("name", ""))
 	_fighter_name_lbl.modulate = Color.WHITE if is_picked else Color(0.90, 0.95, 1.0, 0.94)
-	_ready_chip.text = "✓ LISTO" if is_picked else "ELIGE..."
+	_ready_chip.text = ("✓" if is_picked else "...") if compact else ("✓ LISTO" if is_picked else "ELIGE...")
 	_ready_chip.modulate = Color(0.28, 0.98, 0.58, 1.0) if is_picked else Color(1.0, 0.86, 0.30, 0.95)
 	_subtitle_lbl.text = String(char_data.get("subtitle", ""))
 

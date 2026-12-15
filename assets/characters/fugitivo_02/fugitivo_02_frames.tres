@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=71 format=3]
+[gd_resource type="SpriteFrames" load_steps=97 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/idle/frame_000.png" id="idle_0"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/idle/frame_001.png" id="idle_1"]
@@ -14,6 +14,8 @@
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/run/frame_003.png" id="run_3"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/run/frame_004.png" id="run_4"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/run/frame_005.png" id="run_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/run/frame_006.png" id="run_6"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/run/frame_007.png" id="run_7"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/jump/frame_003.png" id="jump_3"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/jump/frame_004.png" id="jump_4"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/jump/frame_005.png" id="jump_5"]
@@ -70,6 +72,30 @@
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/cross_punch/frame_003.png" id="cross_punch_3"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/cross_punch/frame_004.png" id="cross_punch_4"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/cross_punch/frame_005.png" id="cross_punch_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_000.png" id="uppercut_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_001.png" id="uppercut_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_002.png" id="uppercut_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_003.png" id="uppercut_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_004.png" id="uppercut_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_uppercut/frame_005.png" id="uppercut_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_000.png" id="low_sweep_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_001.png" id="low_sweep_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_002.png" id="low_sweep_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_003.png" id="low_sweep_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_004.png" id="low_sweep_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_low_sweep/frame_005.png" id="low_sweep_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_000.png" id="air_spike_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_001.png" id="air_spike_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_002.png" id="air_spike_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_003.png" id="air_spike_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_004.png" id="air_spike_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_air_spike/frame_005.png" id="air_spike_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_000.png" id="dash_strike_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_001.png" id="dash_strike_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_002.png" id="dash_strike_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_003.png" id="dash_strike_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_004.png" id="dash_strike_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_02/attack_dash_strike/frame_005.png" id="dash_strike_5"]
 
 [resource]
 animations = [{
@@ -120,10 +146,16 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": ExtResource("run_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("run_7")
 }],
 "loop": true,
 "name": &"run",
-"speed": 13.0
+"speed": 14.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -347,4 +379,96 @@ animations = [{
 "loop": false,
 "name": &"attack_heavy",
 "speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("uppercut_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_5")
+}],
+"loop": false,
+"name": &"attack_uppercut",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("low_sweep_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_5")
+}],
+"loop": false,
+"name": &"attack_low_sweep",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("air_spike_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_5")
+}],
+"loop": false,
+"name": &"attack_air_spike",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("dash_strike_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_5")
+}],
+"loop": false,
+"name": &"attack_dash_strike",
+"speed": 16.0
 }]

@@ -9,6 +9,7 @@ signal devices_changed(message: String)
 signal slots_changed()
 signal display_mode_changed(is_fullscreen: bool)
 signal fps_counter_changed(enabled: bool)
+signal controller_prompts_changed(family: String)
 
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -26,6 +27,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 5.9,
 		"kb_taken_mult": 1.0,
 		"power_mult": 1.0,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.04,
+		"shield_damage_mult": 1.0,
+		"air_combo_bonus": 1.08,
 		"stat_speed": 80,
 		"stat_weight": 62,
 		"stat_power": 72,
@@ -45,6 +50,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 5.55,
 		"kb_taken_mult": 0.92,
 		"power_mult": 1.12,
+		"archetype": "heavy",
+		"combo_speed_mult": 0.94,
+		"shield_damage_mult": 1.26,
+		"air_combo_bonus": 1.0,
 		"stat_speed": 68,
 		"stat_weight": 76,
 		"stat_power": 84,
@@ -64,6 +73,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 6.35,
 		"kb_taken_mult": 1.10,
 		"power_mult": 0.94,
+		"archetype": "speedster",
+		"combo_speed_mult": 1.16,
+		"shield_damage_mult": 0.92,
+		"air_combo_bonus": 1.05,
 		"stat_speed": 95,
 		"stat_weight": 48,
 		"stat_power": 64,
@@ -83,6 +96,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 5.25,
 		"kb_taken_mult": 0.84,
 		"power_mult": 1.14,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.0,
+		"shield_damage_mult": 1.12,
+		"air_combo_bonus": 1.04,
 		"stat_speed": 64,
 		"stat_weight": 86,
 		"stat_power": 88,
@@ -102,6 +119,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 4.95,
 		"kb_taken_mult": 0.78,
 		"power_mult": 1.20,
+		"archetype": "heavy",
+		"combo_speed_mult": 0.90,
+		"shield_damage_mult": 1.38,
+		"air_combo_bonus": 0.96,
 		"stat_speed": 52,
 		"stat_weight": 95,
 		"stat_power": 96,
@@ -121,6 +142,10 @@ const CHARACTERS: Array[Dictionary] = [
 		"move_speed": 5.65,
 		"kb_taken_mult": 0.90,
 		"power_mult": 1.08,
+		"archetype": "speedster",
+		"combo_speed_mult": 1.14,
+		"shield_damage_mult": 0.98,
+		"air_combo_bonus": 1.10,
 		"stat_speed": 76,
 		"stat_weight": 78,
 		"stat_power": 82,
@@ -326,6 +351,28 @@ const ARENAS: Array[Dictionary] = [
 		"accent_color": Color(1.0, 0.28, 0.76, 1.0),
 		"layout_id": "tetris",
 	},
+	{
+		"id": "navidad",
+		"category": "extra",
+		"name": "TALLER CIBER-NAVIDAD",
+		"tag": "★ EXTRA // INVERNAL FESTIVO",
+		"description": "Cubierta invernal con bloques y lápidas de hielo, árbol navideño en el extremo derecho, guirnaldas con luces multicolores, regalos y bastones bajo nevada.",
+		"scene_path": "res://scenes_3d/arena_navidad_3d.tscn",
+		"preview_path": "res://assets/environment/bg_navidad_far.png",
+		"accent_color": Color(0.22, 0.96, 0.80, 1.0),
+		"layout_id": "christmas",
+	},
+	{
+		"id": "halloween",
+		"category": "extra",
+		"name": "CRIPTA NEÓN DE HALLOWEEN",
+		"tag": "★ EXTRA // TORMENTA GÓTICA",
+		"description": "Puente de roca agrietada con arco gótico, lápidas, calabazas y velas distribuidas entre plataformas asimétricas bajo lluvia intensa y relámpagos.",
+		"scene_path": "res://scenes_3d/arena_halloween_3d.tscn",
+		"preview_path": "res://assets/environment/bg_halloween_far.png",
+		"accent_color": Color(1.0, 0.46, 0.12, 1.0),
+		"layout_id": "halloween",
+	},
 ]
 
 const JOY_DEADZONE: float = 0.25
@@ -339,6 +386,8 @@ const PLAYER_COLORS: Array[Color] = [
 	Color(0.16, 0.58, 1.0, 1.0), # Azul
 	Color(1.0, 0.84, 0.14, 1.0), # Amarillo
 	Color(0.18, 0.90, 0.44, 1.0), # Verde
+	Color(0.76, 0.32, 1.0, 1.0), # Púrpura Neón
+	Color(1.0, 0.52, 0.12, 1.0), # Naranja Eléctrico
 ]
 
 const VIBRATION_STEP: float = 0.25
@@ -382,9 +431,9 @@ var in_match: bool = false
 var vs_intro_active: bool = false
 var vibration_intensity: float = 1.0
 var show_fps_counter: bool = false
-var slot_color_order: Array[int] = [0, 1, 2, 3]
+var slot_color_order: Array[int] = [0, 1, 2, 3, 4, 5]
 
-# Formato de partida: 2 (1v1) o 4 (2v2)
+# Formato de partida: 2 (1v1), 4 (2v2) o 6 (3v3)
 var match_slot_count: int = 2
 var slots: Array[Dictionary] = []
 
@@ -396,6 +445,10 @@ var ai_enabled: bool = true
 
 # --- Enrutado vivo de dispositivos (VS IA: último-gana / Local: primer-input-gana) ---
 var _live_sources: Dictionary = {}   # claves: "keyboard", "pad:<id>"
+var _pad_connect_order: Array[int] = []
+var _last_prompt_family: String = "keyboard"
+var intro_played_this_session: bool = false
+var menu_impact_entrance: bool = false
 
 
 func _ready() -> void:
@@ -404,6 +457,10 @@ func _ready() -> void:
 	randomize_match_colors()
 	_setup_universal_ui_gamepad_bindings()
 	_init_default_slots()
+	for pid in Input.get_connected_joypads():
+		if not (pid in _pad_connect_order):
+			_pad_connect_order.append(pid)
+	_last_prompt_family = get_primary_controller_family()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	auto_assign_connected_devices(false)
 
@@ -457,12 +514,20 @@ func _route_live_input(event: InputEvent) -> void:
 
 	_live_sources[src] = true
 
-	# VS IA: solo forzar "any" en P1 cuando hay 1 humano; con 2 humanos mantener dispositivos aislados.
+	# VS IA: modo entrenamiento 1 jugador — cambia en caliente entre Teclado y Mando según lo conectado / usado.
 	if game_mode == "vs_ai":
-		if count_active_humans() <= 1 and String(slots[0]["device_type"]) != "any":
-			slots[0]["device_type"] = "any"
-			slots[0]["joypad_id"] = -1
-			slots_changed.emit()
+		if pad_id == -1:
+			if Input.get_connected_joypads().is_empty() and String(slots[0]["device_type"]) != "keyboard":
+				slots[0]["device_type"] = "keyboard"
+				slots[0]["joypad_id"] = -1
+				slots_changed.emit()
+				devices_changed.emit("")
+		else:
+			if String(slots[0]["device_type"]) != "joypad" or int(slots[0]["joypad_id"]) != pad_id:
+				slots[0]["device_type"] = "joypad"
+				slots[0]["joypad_id"] = pad_id
+				slots_changed.emit()
+				devices_changed.emit("")
 		return
 
 	# Local: cada fuente humana toma el primer hueco libre la primera vez que se usa.
@@ -535,7 +600,7 @@ func toggle_fullscreen() -> String:
 
 
 func get_display_mode_label() -> String:
-	return "PANTALLA: COMPLETA [F11]" if is_fullscreen() else "PANTALLA: VENTANA 720p [F11]"
+	return "PANTALLA: COMPLETA" if is_fullscreen() else "PANTALLA: VENTANA 720p"
 
 
 func set_fps_counter(enabled: bool, emit_save_event: bool = true) -> String:
@@ -551,7 +616,7 @@ func toggle_fps_counter() -> String:
 
 
 func get_fps_counter_label() -> String:
-	return "CONTADOR FPS: ACTIVADO [F3]" if show_fps_counter else "CONTADOR FPS: OCULTO [F3]"
+	return "CONTADOR FPS: ACTIVADO" if show_fps_counter else "CONTADOR FPS: OCULTO"
 
 
 func randomize_match_colors() -> void:
@@ -630,6 +695,8 @@ func _init_default_slots() -> void:
 		{"slot": 1, "tag": "P2", "character_id": "centinela_03", "device_type": "empty",    "joypad_id": -1, "picked": false},
 		{"slot": 2, "tag": "P3", "character_id": "fugitivo_02",  "device_type": "empty",    "joypad_id": -1, "picked": false},
 		{"slot": 3, "tag": "P4", "character_id": "centinela_01", "device_type": "empty",    "joypad_id": -1, "picked": false},
+		{"slot": 4, "tag": "P5", "character_id": "fugitivo_03",  "device_type": "empty",    "joypad_id": -1, "picked": false},
+		{"slot": 5, "tag": "P6", "character_id": "centinela_02", "device_type": "empty",    "joypad_id": -1, "picked": false},
 	]
 
 
@@ -646,7 +713,7 @@ func count_active_humans() -> int:
 
 
 func has_vs_ai_p2_human() -> bool:
-	return game_mode == "vs_ai" and match_slot_count >= 4 and slots.size() > 1 and is_human_device(String(slots[1]["device_type"]))
+	return false
 
 
 func has_active_ai() -> bool:
@@ -668,129 +735,54 @@ func clear_local_ai_slots() -> void:
 			changed = true
 	if changed:
 		slots_changed.emit()
+
+
 func can_join_vs_ai_p2() -> bool:
-	return game_mode == "vs_ai" and match_slot_count >= 4 and count_active_humans() < 2
+	return false
 
 
-func join_vs_ai_p2(source_type: String, pad_id: int = -1) -> Dictionary:
-	if not can_join_vs_ai_p2():
-		return {"ok": false, "message": "P2 ya está activo o el formato no es 2v2 VS IA."}
-
-	var pads: Array[int] = Input.get_connected_joypads()
-	if source_type == "joypad" and pad_id >= 0:
-		if String(slots[0]["device_type"]) == "joypad" and int(slots[0]["joypad_id"]) == pad_id:
-			return {"ok": false, "message": "Ese mando ya controla a P1. Usa otro mando o Teclado."}
-		if String(slots[0]["device_type"]) == "any":
-			var p1_pad: int = -1
-			if not _live_sources.has("keyboard"):
-				for pid in pads:
-					if pid != pad_id and _live_sources.has("pad:%d" % pid):
-						p1_pad = pid
-						break
-			if p1_pad >= 0:
-				slots[0]["device_type"] = "joypad"
-				slots[0]["joypad_id"] = p1_pad
-			else:
-				slots[0]["device_type"] = "keyboard"
-				slots[0]["joypad_id"] = -1
-		slots[1]["device_type"] = "joypad"
-		slots[1]["joypad_id"] = pad_id
-		slots[1]["picked"] = false
-	else:
-		if String(slots[0]["device_type"]) == "joypad":
-			slots[1]["device_type"] = "keyboard"
-			slots[1]["joypad_id"] = -1
-			slots[1]["picked"] = false
-		elif pads.size() >= 1:
-			var first_pad: int = pads[0]
-			if _live_sources.has("pad:%d" % first_pad) and not _live_sources.has("keyboard"):
-				slots[0]["device_type"] = "joypad"
-				slots[0]["joypad_id"] = first_pad
-				slots[1]["device_type"] = "keyboard"
-				slots[1]["joypad_id"] = -1
-				slots[1]["picked"] = false
-			else:
-				slots[0]["device_type"] = "keyboard"
-				slots[0]["joypad_id"] = -1
-				slots[1]["device_type"] = "joypad"
-				slots[1]["joypad_id"] = first_pad
-				slots[1]["picked"] = false
-		else:
-			return {"ok": false, "message": "Conecta al menos 1 mando para jugar 2 jugadores en VS IA 2v2 (Teclado + Mando o 2 Mandos)."}
-
-	sync_vs_ai_bots()
-	slots_changed.emit()
-	return {"ok": true, "message": "¡P2 se unió al modo VS IA 2v2!"}
+func join_vs_ai_p2(_source_type: String, _pad_id: int = -1) -> Dictionary:
+	return {"ok": false, "message": "El modo VS IA es exclusivamente para 1 jugador (usa Multijugador Local para varios jugadores)."}
 
 
 func leave_vs_ai_p2() -> void:
-	if game_mode != "vs_ai" or slots.size() < 2:
-		return
-	slots[0]["device_type"] = "any"
-	slots[0]["joypad_id"] = -1
-	slots[1]["device_type"] = "ai"
-	slots[1]["joypad_id"] = -1
-	slots[1]["picked"] = true
-	sync_vs_ai_bots()
+	sync_vs_ai_devices(true)
 	slots_changed.emit()
+
+
+func _pick_preferred_vs_ai_pad() -> int:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		return -1
+	var ordered: Array[int] = []
+	for pid in _pad_connect_order:
+		if pid in pads and not (pid in ordered):
+			ordered.append(pid)
+	for pid in pads:
+		if not (pid in ordered):
+			ordered.append(pid)
+	for pid in ordered:
+		if get_joypad_family(pid) == "xbox":
+			return pid
+	return ordered[0]
 
 
 func sync_vs_ai_devices(preserve_existing_picks: bool = true) -> void:
 	if game_mode != "vs_ai":
 		return
-	var pads: Array[int] = Input.get_connected_joypads()
-	if match_slot_count < 4:
-		if not pads.is_empty():
-			slots[0]["device_type"] = "joypad"
-			slots[0]["joypad_id"] = pads[0]
-		else:
-			slots[0]["device_type"] = "keyboard"
-			slots[0]["joypad_id"] = -1
-		if not preserve_existing_picks:
-			slots[0]["picked"] = false
-		for i in range(1, slots.size()):
-			slots[i]["device_type"] = "ai"
-			slots[i]["joypad_id"] = -1
-			slots[i]["picked"] = true
+	var pref_pad: int = _pick_preferred_vs_ai_pad()
+	if pref_pad >= 0:
+		slots[0]["device_type"] = "joypad"
+		slots[0]["joypad_id"] = pref_pad
 	else:
-		var p2_was_ai: bool = (slots.size() > 1 and String(slots[1]["device_type"]) == "ai")
-		if pads.is_empty():
-			slots[0]["device_type"] = "keyboard"
-			slots[0]["joypad_id"] = -1
-			if not preserve_existing_picks:
-				slots[0]["picked"] = false
-			for i in range(1, slots.size()):
-				slots[i]["device_type"] = "ai"
-				slots[i]["joypad_id"] = -1
-				slots[i]["picked"] = true
-		elif pads.size() == 1:
-			slots[0]["device_type"] = "keyboard"
-			slots[0]["joypad_id"] = -1
-			slots[1]["device_type"] = "joypad"
-			slots[1]["joypad_id"] = pads[0]
-			if not preserve_existing_picks:
-				slots[0]["picked"] = false
-				slots[1]["picked"] = false
-			elif p2_was_ai and not in_match:
-				slots[1]["picked"] = false
-			for i in range(2, slots.size()):
-				slots[i]["device_type"] = "ai"
-				slots[i]["joypad_id"] = -1
-				slots[i]["picked"] = true
-		else:
-			slots[0]["device_type"] = "joypad"
-			slots[0]["joypad_id"] = pads[0]
-			slots[1]["device_type"] = "joypad"
-			slots[1]["joypad_id"] = pads[1]
-			if not preserve_existing_picks:
-				slots[0]["picked"] = false
-				slots[1]["picked"] = false
-			elif p2_was_ai and not in_match:
-				slots[1]["picked"] = false
-			for i in range(2, slots.size()):
-				slots[i]["device_type"] = "ai"
-				slots[i]["joypad_id"] = -1
-				slots[i]["picked"] = true
+		slots[0]["device_type"] = "keyboard"
+		slots[0]["joypad_id"] = -1
+	if not preserve_existing_picks:
+		slots[0]["picked"] = false
+	for i in range(1, slots.size()):
+		slots[i]["device_type"] = "ai"
+		slots[i]["joypad_id"] = -1
+		slots[i]["picked"] = true
 
 	if not in_match:
 		sync_vs_ai_bots()
@@ -835,7 +827,7 @@ func reset_human_picks() -> void:
 
 
 func set_match_format(count: int) -> void:
-	match_slot_count = 4 if count >= 4 else 2
+	match_slot_count = 6 if count >= 6 else (4 if count >= 4 else 2)
 	if game_mode == "local":
 		for s in slots:
 			if String(s["device_type"]) == "ai":
@@ -979,8 +971,14 @@ func get_team_validation() -> Dictionary:
 	var can_start: bool = enough_players and all_humans_ready and has_both_teams and not has_duplicates
 	var err: String = ""
 
+	var can_fill_ai: bool = (game_mode == "local" and humans >= 2 and empty > 0)
 	if not enough_players:
-		err = "Faltan %d jugador(es) (%d/%d). Conecta más mandos o pulsa '+ COMPLETAR IA'." % [empty, humans + ais, total]
+		if game_mode == "local" and humans < 2:
+			err = "Mínimo 2 jugadores reales en Local (%d/2). Conecta un mando." % humans
+		elif can_fill_ai:
+			err = "Faltan %d espacio(s) (%d/%d). Conecta mandos o completa con IA." % [empty, humans + ais, total]
+		else:
+			err = "Faltan %d jugador(es) (%d/%d)." % [empty, humans + ais, total]
 	elif not all_humans_ready:
 		err = "Esperando selección de %d jugador(es)..." % (humans - humans_picked)
 	elif has_duplicates:
@@ -997,6 +995,7 @@ func get_team_validation() -> Dictionary:
 		"all_humans_ready": all_humans_ready,
 		"ais": ais,
 		"empty": empty,
+		"can_fill_ai": can_fill_ai,
 		"fugitives": fugitives,
 		"security": security,
 		"has_duplicates": has_duplicates,
@@ -1099,7 +1098,13 @@ func _force_resolve_balance_and_uniques() -> void:
 	slots_changed.emit()
 
 
+func can_fill_local_ai() -> bool:
+	return game_mode == "local" and count_active_humans() >= 2 and int(get_team_validation()["empty"]) > 0
+
+
 func fill_empty_slots_with_ai() -> int:
+	if game_mode == "local" and count_active_humans() < 2:
+		return 0
 	var active: Array[Dictionary] = get_active_slots()
 	var filled: int = 0
 	for s in active:
@@ -1242,12 +1247,18 @@ func auto_assign_connected_devices(emit_banner: bool = true) -> void:
 
 
 func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
+	if connected:
+		if not (device_id in _pad_connect_order):
+			_pad_connect_order.append(device_id)
+	else:
+		_pad_connect_order.erase(device_id)
+	_refresh_prompt_family()
+
 	var active_count: int = mini(match_slot_count, slots.size())
 
 	if connected:
 		if game_mode == "vs_ai":
-			if not in_match:
-				sync_vs_ai_devices(true)
+			sync_vs_ai_devices(true)
 			slots_changed.emit()
 			devices_changed.emit("")
 			return
@@ -1273,35 +1284,21 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 	else:
 		_live_sources.erase("pad:%d" % device_id)
 		Input.stop_joy_vibration(device_id)
+		if game_mode == "vs_ai":
+			sync_vs_ai_devices(true)
+			slots_changed.emit()
+			devices_changed.emit("")
+			return
+
 		var old_idx := _find_slot_with_joypad(device_id)
 		if old_idx != -1:
 			var spare_pad: int = _find_unassigned_connected_joypad(active_count, device_id)
-			if spare_pad != -1 and (game_mode == "local" or old_idx == 0):
+			if spare_pad != -1 and game_mode == "local":
 				slots[old_idx]["device_type"] = "joypad"
 				slots[old_idx]["joypad_id"] = spare_pad
 				slots_changed.emit()
 				devices_changed.emit("")
 				return
-
-			if game_mode == "vs_ai":
-				if not in_match:
-					sync_vs_ai_devices(true)
-					slots_changed.emit()
-					devices_changed.emit("")
-					return
-				if old_idx == 1:
-					leave_vs_ai_p2()
-					devices_changed.emit("")
-					return
-				if old_idx == 0:
-					if has_vs_ai_p2_human():
-						leave_vs_ai_p2()
-					else:
-						slots[0]["device_type"] = "keyboard"
-						slots[0]["joypad_id"] = -1
-						slots_changed.emit()
-					devices_changed.emit("")
-					return
 
 			if game_mode == "local" and old_idx < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
 				slots[old_idx]["device_type"] = "keyboard"
@@ -1465,6 +1462,61 @@ func get_connected_devices_summary() -> String:
 	return " | ".join(parts)
 
 
+func get_joypad_family(device_id: int) -> String:
+	var low := Input.get_joy_name(device_id).strip_edges().to_lower()
+	if "xbox" in low or "xinput" in low or "microsoft" in low:
+		return "xbox"
+	if "ps5" in low or "dualsense" in low or "ps4" in low or "dualshock" in low or "sony" in low or "playstation" in low or "wireless controller" in low:
+		return "playstation"
+	return "xbox"
+
+
+func get_primary_controller_family() -> String:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		return "keyboard"
+	var ordered: Array[int] = []
+	for pid in _pad_connect_order:
+		if pid in pads and not (pid in ordered):
+			ordered.append(pid)
+	for pid in pads:
+		if not (pid in ordered):
+			ordered.append(pid)
+	# Regla: si hay varios controles diferentes conectados, SIEMPRE priorizar Xbox
+	var families: Array[String] = []
+	for pid in ordered:
+		var fam: String = get_joypad_family(pid)
+		if not (fam in families):
+			families.append(fam)
+	if families.size() > 1 and ("xbox" in families):
+		return "xbox"
+	return get_joypad_family(ordered[0])
+
+
+func get_controller_status_label() -> String:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		return "TECLADO (SIN MANDO CONECTADO)"
+	var fam: String = get_primary_controller_family()
+	var families: Array[String] = []
+	for pid in pads:
+		var f := get_joypad_family(pid)
+		if not (f in families):
+			families.append(f)
+	if fam == "xbox" and families.size() > 1:
+		return "MANDO XBOX DETECTADO (PRIORIDAD ACTIVA · %d MANDOS)" % pads.size()
+	if fam == "playstation":
+		return "MANDO PLAYSTATION DETECTADO (%d CONECTADO%s)" % [pads.size(), "S" if pads.size() > 1 else ""]
+	return "MANDO XBOX DETECTADO (%d CONECTADO%s)" % [pads.size(), "S" if pads.size() > 1 else ""]
+
+
+func _refresh_prompt_family() -> void:
+	var next_fam: String = get_primary_controller_family()
+	if next_fam != _last_prompt_family:
+		_last_prompt_family = next_fam
+	controller_prompts_changed.emit(next_fam)
+
+
 # =============================================================================
 # CONSULTAS DE ENTRADA AISLADAS POR DISPOSITIVO (TECLADO vs CUALQUIER MANDO)
 # =============================================================================
@@ -1524,6 +1576,29 @@ func _kb_down() -> bool:
 
 func _joy_down(pid: int) -> bool:
 	return Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y) > 0.62 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_DOWN)
+
+
+func is_holding_up(device_type: String, joypad_id: int) -> bool:
+	if device_type == "any":
+		if _kb_up():
+			return true
+		for pid in Input.get_connected_joypads():
+			if _joy_up(pid):
+				return true
+		return false
+	if device_type == "keyboard":
+		return _kb_up()
+	elif device_type == "joypad" and joypad_id >= 0:
+		return _joy_up(joypad_id)
+	return false
+
+
+func _kb_up() -> bool:
+	return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
+
+
+func _joy_up(pid: int) -> bool:
+	return Input.get_joy_axis(pid, JOY_AXIS_LEFT_Y) < -0.58 or Input.is_joy_button_pressed(pid, JOY_BUTTON_DPAD_UP)
 
 
 func is_holding_jump(device_type: String, joypad_id: int) -> bool:

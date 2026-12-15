@@ -21,9 +21,11 @@ const ROUND_PRESETS: Array[float] = [180.0, 90.0, 60.0]
 @onready var stages_scroll: ScrollContainer = $MainMargin/VBox/Body/StagesScroll
 @onready var stages_col: VBoxContainer = $MainMargin/VBox/Body/StagesScroll/StagesCol
 @onready var back_btn: Button = $MainMargin/VBox/Footer/BackBtn
+@onready var hint_lbl: Label = $MainMargin/VBox/Footer/HintLbl
 
 var _stage_buttons: Dictionary = {} # stage_id -> Button
 var _difficulty_btn: Button = null
+var _footer_prompt_bar: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -43,6 +45,22 @@ func _ready() -> void:
 	_build_stage_tiles()
 	_refresh_rules_ui()
 	_update_preview(GameConfig.selected_stage_choice)
+
+	if is_instance_valid(back_btn):
+		back_btn.visible = false
+	if is_instance_valid(hint_lbl):
+		hint_lbl.visible = false
+		var footer := back_btn.get_parent() as HBoxContainer
+		_footer_prompt_bar = HBoxContainer.new()
+		_footer_prompt_bar.name = "FooterPromptBar"
+		_footer_prompt_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_footer_prompt_bar.alignment = BoxContainer.ALIGNMENT_END
+		footer.add_child(_footer_prompt_bar)
+		ControllerPrompts.attach_dynamic_prompt_bar(self, _footer_prompt_bar, [
+			{"action": "move", "label": "Elegir"},
+			{"action": "confirm", "label": "Confirmar"},
+			{"action": "cancel", "label": "Atrás"},
+		], 20, 11)
 
 	AudioManager.play_music("select", 0.65)
 	AudioManager.attach_ui_sounds(self, [back_btn])
@@ -70,7 +88,7 @@ func _go_back() -> void:
 
 
 func _on_cycle_format() -> void:
-	var next_fmt: int = 4 if GameConfig.match_slot_count == 2 else 2
+	var next_fmt: int = 4 if GameConfig.match_slot_count == 2 else (6 if GameConfig.match_slot_count == 4 else 2)
 	GameConfig.set_match_format(next_fmt)
 	_refresh_rules_ui()
 

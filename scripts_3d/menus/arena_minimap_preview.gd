@@ -170,3 +170,21 @@ func _draw() -> void:
 			draw_rect(Rect2(w * 0.75, h * 0.56, w * 0.14, h * 0.12), Color(0.22, 0.56, 1.0, 0.95), true)
 			draw_rect(Rect2(w * 0.43, h * 0.68, w * 0.14, h * 0.12), Color(1.0, 0.86, 0.18, 0.32), true)
 			draw_rect(Rect2(w * 0.43, h * 0.22, w * 0.14, h * 0.16), Color(1.0, 0.86, 0.18, 0.95), true)
+
+		"christmas":
+			# Cubierta ancha + rampa y bloque de hielo derecho (con árbol) + 2 plataformas con soportes + isla izq
+			draw_rect(Rect2(w * 0.22, h * 0.68, w * 0.46, h * 0.14), solid_col, true)
+			draw_rect(Rect2(w * 0.68, h * 0.66, w * 0.08, h * 0.06), solid_col, true)
+			draw_rect(Rect2(w * 0.76, h * 0.63, w * 0.18, h * 0.28), Color(0.55, 0.88, 1.0, 0.92), true)
+			draw_rect(Rect2(w * 0.83, h * 0.34, w * 0.06, h * 0.29), Color(0.14, 0.88, 0.46, 0.95), true)
+			draw_rect(Rect2(w * 0.25, h * 0.44, w * 0.16, h * 0.06), oneway_col, true)
+			draw_rect(Rect2(w * 0.50, h * 0.44, w * 0.16, h * 0.06), oneway_col, true)
+			draw_rect(Rect2(w * 0.04, h * 0.48, w * 0.15, h * 0.09), oneway_col, true)
+
+		"halloween":
+			# Puente central con arco + losa sup-izq + losa sup-central + losa inf-der
+			draw_rect(Rect2(w * 0.30, h * 0.56, w * 0.40, h * 0.16), solid_col, true)
+			draw_rect(Rect2(w * 0.32, h * 0.72, w * 0.12, h * 0.24), solid_col, true)
+			draw_rect(Rect2(w * 0.08, h * 0.32, w * 0.22, h * 0.06), oneway_col, true)
+			draw_rect(Rect2(w * 0.39, h * 0.24, w * 0.22, h * 0.06), top_col, true)
+			draw_rect(Rect2(w * 0.70, h * 0.74, w * 0.22, h * 0.06), oneway_col, true)
