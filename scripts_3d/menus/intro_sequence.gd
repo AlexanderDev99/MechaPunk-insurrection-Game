@@ -60,8 +60,6 @@ var _last_snd_char: int = 0
 var _slide_time: float = 0.0
 var _arrow_pulse_t: float = 0.0
 var _ending: bool = false
-var _frame_style: StyleBoxFlat = null
-var _dialog_style: StyleBoxFlat = null
 
 
 func _ready() -> void:
@@ -69,11 +67,6 @@ func _ready() -> void:
 	GameConfig.intro_played_this_session = true
 	Engine.time_scale = 1.0
 	get_tree().paused = false
-
-	_frame_style = frame_panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	frame_panel.add_theme_stylebox_override("panel", _frame_style)
-	_dialog_style = dialog_panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	dialog_panel.add_theme_stylebox_override("panel", _dialog_style)
 
 	ControllerPrompts.attach_dynamic_prompt_bar(self, prompt_bar, [
 		{"action": "confirm", "label": "Continuar / Completar"},
@@ -89,7 +82,6 @@ func _show_slide(idx: int) -> void:
 	_slide_idx = idx
 	_slide_time = 0.0
 	var data: Dictionary = SLIDES[idx]
-	var accent: Color = data["accent"]
 
 	var tex := load(String(data["image"])) as Texture2D
 	slide_tex.texture = tex
@@ -98,11 +90,6 @@ func _show_slide(idx: int) -> void:
 	slide_tex.position = Vector2.ZERO
 	var tw := create_tween()
 	tw.tween_property(slide_tex, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_SINE)
-
-	if _frame_style:
-		_frame_style.border_color = accent
-	if _dialog_style:
-		_dialog_style.border_color = accent
 
 	_full_text = String(data["text"])
 	_chars_shown = 0.0

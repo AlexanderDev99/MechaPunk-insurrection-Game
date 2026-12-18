@@ -254,7 +254,7 @@ func _update_oneway_platform_mask() -> void:
 				if global_position.y < p.global_position.y - 0.08 and global_position.y > p.global_position.y - 1.45:
 					inside_underside = true
 					break
-	var enable_oneway := (drop_through_timer <= 0.0) and (velocity.y <= 0.15) and (not inside_underside)
+	var enable_oneway := (velocity.y <= 0.15) and (not inside_underside)
 	set_collision_mask_value(2, enable_oneway)
 
 
@@ -331,10 +331,9 @@ func _run_tactical_ai(delta: float) -> float:
 	if dy > 1.0 and ai_jump_cd <= 0.0 and jumps_left > 0:
 		if is_on_floor() or velocity.y < -0.5:
 			_ai_jump(signf(dx))
-	elif dy < -1.2 and is_on_floor() and global_position.y > 0.4:
-		drop_through_timer = 0.24
-		set_collision_mask_value(2, false)
-		global_position.y -= 0.09
+	elif dy < -1.2 and is_on_floor() and global_position.y > 0.4 and absf(dx) < 0.8:
+		var edge_dir := signf(-global_position.x)
+		return edge_dir if absf(edge_dir) > 0.1 else 1.0
 
 	if absf(dx) < 0.3:
 		return 0.0

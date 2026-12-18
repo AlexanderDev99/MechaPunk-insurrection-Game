@@ -311,22 +311,22 @@ func _populate_keyboard_view() -> void:
 
 	_kb_left_col.add_child(_make_kb_card("A / D  o  ← / →", "MOVERSE", "Desplazamiento lateral y carrera"))
 	_kb_left_col.add_child(_make_kb_card("W / ESPACIO / ARR", "SALTO / DOBLE SALTO", "Salto parabólico y Front Flip"))
-	_kb_left_col.add_child(_make_kb_card("S / ABJ", "BAJAR PLATAFORMA", "Caída rápida en el aire / Barrida"))
-	_kb_left_col.add_child(_make_kb_card("SHIFT / L", "SLIDE DASH", "Impulso invulnerable (+ Golpe = Dash Strike)"))
-	_kb_left_col.add_child(_make_kb_card("C / CTRL / U", "ESCUDO / PARRY", "Bloqueo · Parry perfecto en los primeros 0.16s"))
-	_kb_left_col.add_child(_make_kb_card("TAB", "UBICAR JUGADOR", "Ilumina tu mecha en pantalla"))
+	_kb_left_col.add_child(_make_kb_card("S / ABJ", "CAÍDA RÁPIDA / BARRIDA", "Acelera caída aérea · +Golpe = Barrida"))
+	_kb_left_col.add_child(_make_kb_card("SHIFT / L", "SLIDE DASH", "Esquiva invulnerable (+ Golpe = Dash Strike)"))
+	_kb_left_col.add_child(_make_kb_card("C / CTRL / U", "ESCUDO · +IA (MENÚ)", "Bloqueo / Parry · Local: Completar con IA"))
+	_kb_left_col.add_child(_make_kb_card("TAB", "UBICAR · 1v1/2v2/3v3", "Baliza en pelea · Cambia formato en selección"))
 
 	var h2 := Label.new()
-	h2.text = "COMBATE, COMBOS Y MENÚS (TECLADO / RATÓN)"
+	h2.text = "COMBATE, ARMAS Y MENÚS (TECLADO / RATÓN)"
 	h2.add_theme_font_size_override("font_size", 13)
 	h2.add_theme_color_override("font_color", Color(1.0, 0.24, 0.56, 1.0))
 	_kb_right_col.add_child(h2)
 
-	_kb_right_col.add_child(_make_kb_card("J / Z / CLIC IZQ", "COMBO x3", "Jab → Gancho → Finisher (+ Arriba/Abajo)"))
-	_kb_right_col.add_child(_make_kb_card("I / E", "PATADA VOLADORA", "Alcance medio y remate de combo"))
-	_kb_right_col.add_child(_make_kb_card("K / X / CLIC DER", "GOLPE CARGADO", "Mantén para cargar · Hace soltar la Tarjeta"))
-	_kb_right_col.add_child(_make_kb_card("ENTER / ESC", "ACEPTAR / PAUSA", "Confirmar en menús · Pausar o volver"))
-	_kb_right_col.add_child(_make_kb_card("H / F3 / F11", "AYUDA / FPS / PANTALLA", "Diagrama en pelea · FPS · Pantalla completa"))
+	_kb_right_col.add_child(_make_kb_card("J / Z / CLIC IZQ", "COMBO x3 · ARMA (X)", "Jab → Gancho → Finisher · Ráfaga / Martillo / Granada"))
+	_kb_right_col.add_child(_make_kb_card("I / E", "PATADA VOLADORA", "Alcance medio y remate aéreo"))
+	_kb_right_col.add_child(_make_kb_card("K / X / CLIC DER", "CARGADO · ARMA (B)", "Mantén: Bola Plasma / Martillo (3s) / Roba Tarjeta"))
+	_kb_right_col.add_child(_make_kb_card("H", "CAMBIAR DISP. / AYUDA", "Local: Mando ↔ Teclado · Pelea: Controles"))
+	_kb_right_col.add_child(_make_kb_card("ENTER / ESC / F", "ACEPTAR / PAUSA / IA", "Confirmar · Pausa / Atrás · Dif. IA (F) · FPS (F3)"))
 
 
 func _make_kb_card(key_label: String, title_txt: String, sub_txt: String) -> PanelContainer:

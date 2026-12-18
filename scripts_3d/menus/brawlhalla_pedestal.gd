@@ -48,7 +48,10 @@ var _empty_hint_lbl: Label = null
 var _vb_plate: VBoxContainer = null
 var _stat_tracks: Array[Control] = []
 var _stat_labels: Array[Label] = []
+
 var _compact_mode: bool = false
+var effective_team: String = ""
+var is_waiting_rebind: bool = false
 
 var _head_badge: PanelContainer = null
 var _head_badge_lbl: Label = null
@@ -295,7 +298,9 @@ func update_state(
 	p_is_picked: bool,
 	p_is_random_hover: bool,
 	p_face_left: bool,
-	p_player_color: Color
+	p_player_color: Color,
+	p_effective_team: String = "",
+	p_is_waiting_rebind: bool = false
 ) -> void:
 	var prev_cid: String = character_id
 	var prev_random: bool = is_random_hover
@@ -310,6 +315,8 @@ func update_state(
 	is_random_hover = p_is_random_hover
 	face_left = p_face_left
 	player_color = p_player_color
+	effective_team = p_effective_team
+	is_waiting_rebind = p_is_waiting_rebind
 
 	var is_empty: bool = (device_type == "empty")
 
@@ -327,7 +334,11 @@ func update_state(
 			_lock_phase = ""
 	else:
 		char_data = GameConfig.get_character(character_id)
-		team_color = GameConfig.get_faction_color(String(char_data.get("faction", "fugitives")))
+		var raw_fac: String = String(char_data.get("faction", "fugitives"))
+		if raw_fac == "special" and (effective_team == "fugitives" or effective_team == "security"):
+			team_color = GameConfig.get_faction_color(effective_team)
+		else:
+			team_color = GameConfig.get_faction_color(raw_fac)
 		if _loaded_frames_cid != character_id:
 			_loaded_frames_cid = character_id
 			_sprite_frames = load(String(char_data["sprite_frames"])) as SpriteFrames
@@ -505,16 +516,21 @@ func _refresh_plate_ui() -> void:
 		return
 
 	_empty_hint_lbl.visible = false
-	var dev_shown: String = device_label
-	if compact:
-		if dev_shown.begins_with("MANDO "):
-			dev_shown = dev_shown.replace("MANDO ", "M")
-		elif dev_shown == "TECLADO":
-			dev_shown = "KB"
-		elif dev_shown == "CPU IA":
-			dev_shown = "IA"
-	_slot_dev_lbl.text = "%s · %s" % [tag_text, dev_shown]
-	_slot_dev_lbl.modulate = player_color.lerp(Color.WHITE, 0.22)
+	if is_waiting_rebind and device_type == "keyboard":
+		_head_badge_lbl.text = "%s · ESPERA MANDO" % tag_text
+		_slot_dev_lbl.text = "%s · %s" % [tag_text, "ESP. MANDO" if compact else "ESPERANDO MANDO..."]
+		_slot_dev_lbl.modulate = Color(1.0, 0.86, 0.28, 1.0)
+	else:
+		var dev_shown: String = device_label
+		if compact:
+			if dev_shown.begins_with("MANDO "):
+				dev_shown = dev_shown.replace("MANDO ", "M")
+			elif dev_shown == "TECLADO":
+				dev_shown = "KB"
+			elif dev_shown == "CPU IA":
+				dev_shown = "IA"
+		_slot_dev_lbl.text = "%s · %s" % [tag_text, dev_shown]
+		_slot_dev_lbl.modulate = player_color.lerp(Color.WHITE, 0.22)
 
 	if is_random_hover and not is_picked:
 		_faction_lbl.text = "AZAR" if compact else "SORPRESA"
@@ -528,14 +544,24 @@ func _refresh_plate_ui() -> void:
 		return
 
 	_stats_box.visible = true
+	var raw_fac: String = String(char_data.get("faction", "fugitives"))
 	var fac_txt: String = String(char_data.get("faction_label", ""))
-	if compact:
+	var fac_col: Color = team_color.lerp(Color.WHITE, 0.18)
+	if raw_fac == "special":
+		if effective_team == "fugitives" or effective_team == "security":
+			var is_reb: bool = (effective_team == "fugitives")
+			fac_txt = ("ESP·REB" if is_reb else "ESP·GUA") if compact else ("ESPECIAL · REBELDES" if is_reb else "ESPECIAL · GUARDIAS")
+			fac_col = GameConfig.get_faction_color(effective_team).lerp(Color.WHITE, 0.20)
+		else:
+			fac_txt = "ESP." if compact else "ESPECIAL"
+			fac_col = Color(1.0, 0.78, 0.22, 1.0)
+	elif compact:
 		if fac_txt == "REBELDES":
 			fac_txt = "REB."
 		elif fac_txt == "GUARDIAS":
 			fac_txt = "GUA."
 	_faction_lbl.text = fac_txt
-	_faction_lbl.modulate = team_color.lerp(Color.WHITE, 0.18)
+	_faction_lbl.modulate = fac_col
 	_fighter_name_lbl.text = String(char_data.get("name", ""))
 	_fighter_name_lbl.modulate = Color.WHITE if is_picked else Color(0.90, 0.95, 1.0, 0.94)
 	_ready_chip.text = ("✓" if is_picked else "...") if compact else ("✓ LISTO" if is_picked else "ELIGE...")

@@ -238,14 +238,15 @@ func _build_visuals(arena_data: Dictionary) -> void:
 		if dt == "empty":
 			continue
 		var cfg: Dictionary = GameConfig.get_character(String(s["character_id"]))
+		var eff_team: String = GameConfig.get_slot_effective_team(s)
 		var entry: Dictionary = {
 			"slot": int(s["slot"]),
 			"tag": "IA" if dt == "ai" else String(s["tag"]),
 			"device_label": GameConfig.get_slot_device_label(s),
-			"player_color": GameConfig.get_faction_color(String(cfg["faction"])),
+			"player_color": GameConfig.get_faction_color(eff_team),
 			"cfg": cfg,
 		}
-		if String(cfg["faction"]) == "fugitives":
+		if eff_team == "fugitives":
 			fug_list.append(entry)
 		else:
 			sec_list.append(entry)

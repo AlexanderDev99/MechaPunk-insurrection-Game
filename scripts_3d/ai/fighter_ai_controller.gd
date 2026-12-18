@@ -11,6 +11,7 @@ enum AIState {
 	PATROL,
 	RECOVER,
 	SEEK_KEYCARD,
+	SEEK_WEAPON,
 	EVADE_CARRIER,
 	CHASE_ENEMY,
 	ATTACK,
@@ -23,6 +24,7 @@ const STATE_NAMES: Dictionary = {
 	AIState.PATROL: "PATROL",
 	AIState.RECOVER: "RECOVER",
 	AIState.SEEK_KEYCARD: "SEEK_KEYCARD",
+	AIState.SEEK_WEAPON: "SEEK_WEAPON",
 	AIState.EVADE_CARRIER: "EVADE_CARRIER",
 	AIState.CHASE_ENEMY: "CHASE_ENEMY",
 	AIState.ATTACK: "ATTACK",
@@ -128,12 +130,31 @@ func step(delta: float) -> float:
 		_ai_dash_decision_cd -= delta
 
 	if bool(fighter.get("is_charging_heavy")):
-		var c_time: float = float(fighter.get("charge_time")) + delta
-		fighter.set("charge_time", c_time)
-		if c_time >= float(fighter.get("ai_charge_goal")):
-			fighter.set("last_charge_ratio", clampf(c_time / 0.65, 0.0, 1.0))
-			fighter.set("is_charging_heavy", false)
-			fighter.call("_start_attack", 3, not fighter.is_on_floor()) # AttackKind.HEAVY = 3
+		sense(delta)
+		var charge_mode: String = String(fighter.get("_charge_weapon_mode"))
+		var c_time: float = float(fighter.get("charge_time"))
+		if charge_mode == "hammer":
+			var enemy_far: bool = perception.visible_enemy == null or perception.enemy_distance > 4.2 or absf(perception.visible_enemy.global_position.y - fighter.global_position.y) > 2.2
+			var enemy_behind: bool = false
+			if perception.visible_enemy != null:
+				var hx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
+				if absf(hx) > 0.45 and int(sign(hx)) != int(fighter.get("facing_dir")):
+					enemy_behind = true
+			var cancel_hammer: bool = (not fighter.is_on_floor()) or perception.keycard_loose or (c_time > 0.22 and enemy_far) or (c_time > 0.28 and enemy_behind)
+			fighter.call("ai_step_weapon_charge", delta, cancel_hammer, false)
+		elif charge_mode == "plasma":
+			var pdx_p: float = 0.0
+			var pdy_p: float = 0.0
+			if perception.visible_enemy != null:
+				pdx_p = perception.visible_enemy.global_position.x - fighter.global_position.x
+				pdy_p = perception.visible_enemy.global_position.y - fighter.global_position.y
+				if c_time < 0.18 and absf(pdx_p) > 0.25:
+					fighter.call("_update_facing", int(sign(pdx_p)))
+			var plasma_bad_shot: bool = c_time > 0.24 and (perception.visible_enemy == null or absf(pdy_p) > 2.35 or absf(pdx_p) > 11.5)
+			var cancel_plasma: bool = perception.keycard_loose or plasma_bad_shot
+			fighter.call("ai_step_weapon_charge", delta, cancel_plasma, false)
+		else:
+			fighter.call("ai_step_weapon_charge", delta, perception.keycard_loose, false)
 		return 0.0
 
 	if bool(fighter.get("is_dashing")):
@@ -175,13 +196,15 @@ func step(delta: float) -> float:
 func sense(delta: float) -> void:
 	perception.decay_memory(delta)
 	var all_fighters := fighter.get_tree().get_nodes_in_group("fighters")
+	var all_crates := fighter.get_tree().get_nodes_in_group("supply_crates")
 	var kc_node := fighter.get("keycard_ref") as Node
 	perception.update_sensors(
 		fighter,
 		all_fighters,
 		kc_node,
 		fighter.is_on_floor(),
-		String(fighter.get("team"))
+		String(fighter.get("team")),
+		all_crates
 	)
 
 
@@ -191,11 +214,19 @@ func think(_delta: float) -> void:
 	var has_card: bool = bool(fighter.get("has_keycard"))
 	var cur_shield: float = float(fighter.get("shield_hp"))
 	var cur_attack_cd: float = float(fighter.get("ai_attack_cd"))
+	var active_weapon: String = String(fighter.get("active_weapon_id"))
+	var weapon_ready: bool = active_weapon != "" and not bool(fighter.get("_pending_clear_weapon")) and int(fighter.get("weapon_ammo")) > 0
+	var weapon_cd: float = float(fighter.get("weapon_cd_timer"))
+	var enemy_dx: float = 999.0
+	var enemy_dy: float = 999.0
+	if perception.visible_enemy != null:
+		enemy_dx = perception.visible_enemy.global_position.x - fighter.global_position.x
+		enemy_dy = perception.visible_enemy.global_position.y - fighter.global_position.y
 
 	# Prioridad 1: Supervivencia ante bordes/abismo
 	if perception.in_edge_danger:
 		next_state = AIState.RECOVER
-	# Prioridad 2: Capturar Tarjeta Maestra suelta de inmediato
+	# Prioridad 2: Capturar Tarjeta Maestra suelta de inmediato (siempre por encima de las armas)
 	elif perception.keycard_loose and perception.keycard_visible:
 		next_state = AIState.SEEK_KEYCARD
 	# Prioridad 3: Esquiva con dash ante ataque enemigo
@@ -204,36 +235,68 @@ func think(_delta: float) -> void:
 	# Prioridad 4: Huir solo si está mal de vida
 	elif _flee_hp > 0.0 and cur_shield <= _flee_hp and perception.enemy_in_vision and perception.enemy_distance < _flee_range:
 		next_state = AIState.FLEE
-	# Prioridad 5: Si porta la tarjeta
+	# Prioridad 5: Si porta la tarjeta (puede usar armas de forma defensiva o recoger una caja muy cercana sin riesgo)
 	elif has_card:
 		if perception.enemy_in_vision:
-			if perception.enemy_distance < 1.35 and fighter.is_on_floor():
+			if weapon_ready and weapon_cd <= 0.0 and cur_attack_cd <= 0.0 and _can_fire_weapon_now(active_weapon, enemy_dx, enemy_dy, true):
+				next_state = AIState.ATTACK
+			elif perception.enemy_distance < 1.35 and fighter.is_on_floor():
 				if cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < _defend_chance:
 					next_state = AIState.DEFEND
 				elif cur_attack_cd <= 0.0:
 					next_state = AIState.ATTACK
 				else:
 					next_state = AIState.EVADE_CARRIER
-			elif _chase_with_card:
+			elif not weapon_ready and perception.crate_available and perception.crate_distance <= 3.8 and perception.enemy_distance > 3.2:
+				next_state = AIState.SEEK_WEAPON
+			elif _chase_with_card and active_weapon != "plasma_rifle":
 				next_state = AIState.CHASE_ENEMY
 			else:
 				next_state = AIState.EVADE_CARRIER
 		else:
-			next_state = AIState.EVADE_CARRIER
+			if not weapon_ready and perception.crate_available and perception.crate_distance <= 5.5:
+				next_state = AIState.SEEK_WEAPON
+			else:
+				next_state = AIState.EVADE_CARRIER
 	# Prioridad 6: Defensa ocasional (nunca bloqueo perfecto contra ataques cargados del jugador)
 	elif perception.enemy_in_vision and perception.enemy_distance < 1.8 and perception.enemy_is_charging and fighter.is_on_floor() and cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < _defend_chance:
 		next_state = AIState.DEFEND
-	# Prioridad 7: Combate cuerpo a cuerpo en rango
-	elif perception.enemy_in_vision and perception.enemy_distance <= perception.attack_range and cur_attack_cd <= 0.0:
+	# Prioridad 7: Combate con arma equipada o cuerpo a cuerpo
+	elif weapon_ready and perception.enemy_in_vision and weapon_cd <= 0.0 and cur_attack_cd <= 0.0 and _can_fire_weapon_now(active_weapon, enemy_dx, enemy_dy, false):
 		next_state = AIState.ATTACK
-	# Prioridad 8: Perseguir enemigo detectado o investigar estímulo sonoro
+	elif not weapon_ready and perception.enemy_in_vision and perception.enemy_distance <= perception.attack_range and cur_attack_cd <= 0.0:
+		next_state = AIState.ATTACK
+	# Prioridad 8: Buscar caja de armas cercana si la tarjeta no está suelta ni se debe interceptar al portador encima
+	elif not weapon_ready and perception.crate_available:
+		var crate_seek_max: float = 8.5 if _behavior == "cautious" else (12.5 if _behavior == "balanced" else 16.0)
+		if perception.ally_has_keycard or not perception.enemy_in_vision:
+			crate_seek_max += 3.5
+		var carrier_urgent: bool = perception.enemy_has_keycard and perception.enemy_distance <= 3.6 and perception.crate_distance > 2.2
+		if not carrier_urgent and perception.crate_distance <= crate_seek_max:
+			next_state = AIState.SEEK_WEAPON
+		elif perception.enemy_in_vision or perception.has_heard_stimulus:
+			next_state = AIState.CHASE_ENEMY
+		else:
+			next_state = AIState.PATROL
+	# Prioridad 9: Perseguir enemigo detectado o investigar estímulo sonoro
 	elif perception.enemy_in_vision or perception.has_heard_stimulus:
 		next_state = AIState.CHASE_ENEMY
-	# Prioridad 7: Patrullaje rápido entre waypoints cuando no hay rivales en arena
+	# Prioridad 10: Patrullaje rápido entre waypoints cuando no hay rivales en arena
 	else:
 		next_state = AIState.PATROL
 
 	_transition_to(next_state)
+
+
+func _can_fire_weapon_now(weapon_id: String, pdx: float, pdy: float, is_carrier: bool) -> bool:
+	match weapon_id:
+		"plasma_rifle":
+			return absf(pdy) <= 1.25 and absf(pdx) <= (7.6 if is_carrier else 9.6)
+		"hydraulic_hammer":
+			return absf(pdy) <= 1.20 and absf(pdx) <= 2.35
+		"grenade":
+			return fighter.is_on_floor() and absf(pdy) <= 1.30 and absf(pdx) <= (3.8 if is_carrier else 3.2)
+	return false
 
 
 func _transition_to(new_state: AIState) -> void:
@@ -297,9 +360,18 @@ func act(delta: float) -> float:
 		AIState.SEEK_KEYCARD:
 			var kdx: float = perception.keycard_pos.x - fighter.global_position.x
 			var kdy: float = absf(perception.keycard_pos.y - fighter.global_position.y)
-			if absf(kdx) > 4.6 and kdy < 1.4:
+			if absf(kdx) > 3.2 and kdy < 1.5:
 				_try_ai_dash(kdx)
 			return _navigate_toward(perception.keycard_pos)
+
+		AIState.SEEK_WEAPON:
+			if not perception.crate_available:
+				return _execute_patrol(delta)
+			var cdx: float = perception.crate_pos.x - fighter.global_position.x
+			var cdy: float = absf(perception.crate_pos.y - fighter.global_position.y)
+			if absf(cdx) > 4.2 and cdy < 1.3:
+				_try_ai_dash(cdx)
+			return _navigate_toward(perception.crate_pos)
 
 		AIState.EVADE_CARRIER:
 			# Mantiene la pelea activa en el centro de la arena sin escapar con dash invulnerable
@@ -324,6 +396,11 @@ func act(delta: float) -> float:
 			var pdy: float = perception.visible_enemy.global_position.y - fighter.global_position.y
 			var dir_face: int = int(sign(pdx)) if absf(pdx) > 0.05 else int(fighter.get("facing_dir"))
 			fighter.call("_update_facing", dir_face)
+
+			var active_weapon: String = String(fighter.get("active_weapon_id"))
+			var weapon_ready: bool = active_weapon != "" and not bool(fighter.get("_pending_clear_weapon")) and int(fighter.get("weapon_ammo")) > 0
+			if weapon_ready and float(fighter.get("ai_attack_cd")) <= 0.0 and float(fighter.get("weapon_cd_timer")) <= 0.0:
+				return _act_weapon_attack(active_weapon, pdx, pdy)
 
 			if float(fighter.get("ai_attack_cd")) <= 0.0:
 				# 1. Air Spike (Meteoro) si la IA está en el aire justo encima del rival
@@ -391,11 +468,21 @@ func act(delta: float) -> float:
 
 		AIState.CHASE_ENEMY:
 			if perception.visible_enemy != null:
-				var edx: float = perception.visible_enemy.global_position.x - fighter.global_position.x
-				var edy: float = absf(perception.visible_enemy.global_position.y - fighter.global_position.y)
+				var epos: Vector3 = perception.visible_enemy.global_position
+				var edx: float = epos.x - fighter.global_position.x
+				var edy: float = absf(epos.y - fighter.global_position.y)
+				var ch_weapon: String = String(fighter.get("active_weapon_id"))
+				var ch_ready: bool = ch_weapon != "" and not bool(fighter.get("_pending_clear_weapon")) and int(fighter.get("weapon_ammo")) > 0
+				if ch_ready and ch_weapon == "plasma_rifle" and absf(edx) >= 2.8 and absf(edx) <= 7.8 and edy > 1.2:
+					var plasma_x: float = clampf(epos.x - signf(edx) * 4.5, -6.8, 6.8)
+					return _navigate_toward(Vector3(plasma_x, epos.y, 0.0))
+				if ch_ready and ch_weapon == "grenade" and float(fighter.get("weapon_cd_timer")) > 0.0 and absf(edx) < 2.6:
+					var away_sign: float = -signf(edx) if absf(edx) > 0.1 else float(-int(fighter.get("facing_dir")))
+					var kite_x: float = clampf(fighter.global_position.x + away_sign * 2.8, -6.5, 6.5)
+					return _navigate_toward(Vector3(kite_x, fighter.global_position.y, 0.0))
 				if (_behavior == "apex" and absf(edx) > 2.0) or (_behavior == "aggressive" and absf(edx) > 2.8) or (absf(edx) > 4.8 and edy < 1.4):
 					_try_ai_dash(edx)
-				return _navigate_toward(perception.visible_enemy.global_position)
+				return _navigate_toward(epos)
 			if perception.has_heard_stimulus:
 				if fighter.global_position.distance_to(perception.last_heard_pos) < 1.4:
 					perception.has_heard_stimulus = false
@@ -407,6 +494,55 @@ func act(delta: float) -> float:
 			return _execute_patrol(delta)
 
 	return 0.0
+
+
+func _act_weapon_attack(weapon_id: String, pdx: float, pdy: float) -> float:
+	if perception.visible_enemy == null:
+		return 0.0
+	var enemy_pos: Vector3 = perception.visible_enemy.global_position
+	var target_has_card: bool = bool(perception.visible_enemy.get("has_keycard"))
+	var target_pct: float = float(perception.visible_enemy.get("instability"))
+	var has_card: bool = bool(fighter.get("has_keycard"))
+	var ammo: int = int(fighter.get("weapon_ammo"))
+
+	match weapon_id:
+		"plasma_rifle":
+			if (not has_card) and ammo >= 3 and fighter.is_on_floor() and _heavy_chance > 0.0 and absf(pdx) >= 3.2 and absf(pdx) <= 9.6 and absf(pdy) <= 1.15:
+				var want_orb: bool = (target_has_card or target_pct >= 85.0 or absf(enemy_pos.x) > 4.8) \
+					and randf() < clampf(_heavy_chance * 0.35, 0.0, 0.35)
+				if want_orb and bool(fighter.call("ai_start_plasma_charge", 0.5)):
+					fighter.set("ai_attack_cd", clampf(randf_range(_attack_cd_min * 0.65, _attack_cd_max * 0.75), 0.14, 0.42))
+					return 0.0
+			if absf(pdx) <= 7.6 and absf(pdy) <= 1.25:
+				if bool(fighter.call("ai_fire_plasma_burst")):
+					fighter.set("ai_attack_cd", clampf(randf_range(_attack_cd_min * 0.38, _attack_cd_max * 0.48), 0.10, 0.28))
+					return 0.0
+			var spacing_sign: float = signf(pdx) if absf(pdx) > 0.1 else float(int(fighter.get("facing_dir")))
+			var align_x: float = clampf(enemy_pos.x - spacing_sign * 4.8, -6.8, 6.8)
+			return _navigate_toward(Vector3(align_x, enemy_pos.y, 0.0))
+
+		"hydraulic_hammer":
+			if absf(pdx) <= 2.35 and absf(pdy) <= 1.20:
+				var want_slam: bool = (not has_card) and fighter.is_on_floor() and ammo >= 2 and _heavy_chance > 0.0 \
+					and absf(pdx) <= 2.15 and absf(pdy) <= 1.0 \
+					and (target_has_card or target_pct >= 90.0 or absf(enemy_pos.x) > 4.8) \
+					and randf() < clampf(_heavy_chance * 0.30, 0.0, 0.30)
+				if want_slam and bool(fighter.call("ai_start_hammer_charge")):
+					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
+					return 0.0
+				if bool(fighter.call("ai_hammer_quick")):
+					fighter.set("ai_attack_cd", clampf(randf_range(_attack_cd_min * 0.55, _attack_cd_max * 0.65), 0.12, 0.34))
+					return 0.0
+			return _navigate_toward(enemy_pos)
+
+		"grenade":
+			if fighter.is_on_floor() and absf(pdx) <= 3.8 and absf(pdy) <= 1.30:
+				if bool(fighter.call("ai_plant_grenade")):
+					fighter.set("ai_attack_cd", 0.25)
+					return 0.0
+			return _navigate_toward(enemy_pos)
+
+	return _navigate_toward(enemy_pos)
 
 
 func _execute_patrol(delta: float) -> float:
@@ -425,11 +561,39 @@ func _navigate_toward(target_pos: Vector3) -> float:
 	var dx: float = target_pos.x - fighter.global_position.x
 	var dy: float = target_pos.y - fighter.global_position.y
 
-	if dy > 1.0 and float(fighter.get("ai_jump_cd")) <= 0.0 and int(fighter.get("jumps_left")) > 0:
+	var jump_dy_thresh: float = 0.72 if absf(dx) < 1.25 else 1.0
+	if dy > jump_dy_thresh and float(fighter.get("ai_jump_cd")) <= 0.0 and int(fighter.get("jumps_left")) > 0:
 		if fighter.is_on_floor() or fighter.velocity.y < -0.45:
 			fighter.call("_ai_jump", signf(dx))
 	elif dy < -1.2 and fighter.is_on_floor() and fighter.global_position.y > 0.4:
-		fighter.call("_start_drop_through")
+		var fx: float = fighter.global_position.x
+		var fy: float = fighter.global_position.y
+		var best_edge_x: float = 0.0
+		var found_plat: bool = false
+		for p in fighter.get_tree().get_nodes_in_group("oneway_platforms"):
+			if p is Node3D:
+				var pn := p as Node3D
+				var half_w: float = float(pn.get_meta("half_width", 1.85))
+				if absf(fx - pn.global_position.x) < (half_w + 0.35) and absf(fy - pn.global_position.y) < 0.70:
+					var left_x: float = pn.global_position.x - half_w - 0.55
+					var right_x: float = pn.global_position.x + half_w + 0.55
+					var left_safe: bool = absf(left_x) < 7.2
+					var right_safe: bool = absf(right_x) < 7.2
+					if left_safe and right_safe:
+						var left_cost: float = absf(left_x - fx) + absf(target_pos.x - left_x)
+						var right_cost: float = absf(right_x - fx) + absf(target_pos.x - right_x)
+						best_edge_x = left_x if left_cost <= right_cost else right_x
+					elif left_safe:
+						best_edge_x = left_x
+					elif right_safe:
+						best_edge_x = right_x
+					else:
+						best_edge_x = left_x if absf(left_x) <= absf(right_x) else right_x
+					found_plat = true
+					break
+		if found_plat:
+			var edge_dir: float = signf(best_edge_x - fx)
+			return edge_dir if absf(edge_dir) > 0.1 else signf(-fx)
 
 	if absf(dx) < 0.28:
 		return 0.0

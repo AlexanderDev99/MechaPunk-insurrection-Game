@@ -10,6 +10,7 @@ signal slots_changed()
 signal display_mode_changed(is_fullscreen: bool)
 signal fps_counter_changed(enabled: bool)
 signal controller_prompts_changed(family: String)
+signal colors_changed()
 
 const CHARACTERS: Array[Dictionary] = [
 	{
@@ -149,6 +150,98 @@ const CHARACTERS: Array[Dictionary] = [
 		"stat_speed": 76,
 		"stat_weight": 78,
 		"stat_power": 82,
+	},
+	{
+		"id": "huma",
+		"name": "HUMA",
+		"subtitle": "Espíritu Andino",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Danzante ancestral del Diablo Huma que irrumpe en la fábrica. Agilidad suprema y combos rápidos sin lealtad fija.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/huma.png",
+		"sprite_frames": "res://assets/characters/huma/huma_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 6.25,
+		"kb_taken_mult": 1.04,
+		"power_mult": 1.02,
+		"archetype": "speedster",
+		"combo_speed_mult": 1.18,
+		"shield_damage_mult": 0.96,
+		"air_combo_bonus": 1.10,
+		"stat_speed": 94,
+		"stat_weight": 56,
+		"stat_power": 76,
+	},
+	{
+		"id": "master_chief",
+		"name": "JEFE MAESTRO",
+		"subtitle": "Spartan-117",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Supersoldado Spartan-117 en armadura Mjolnir Mk VI. Precisión táctica, blindaje equilibrado y dominio total en cualquier frente.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/master_chief.png",
+		"sprite_frames": "res://assets/characters/master_chief/master_chief_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.85,
+		"kb_taken_mult": 0.88,
+		"power_mult": 1.12,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.06,
+		"shield_damage_mult": 1.10,
+		"air_combo_bonus": 1.08,
+		"stat_speed": 78,
+		"stat_weight": 82,
+		"stat_power": 86,
+	},
+	{
+		"id": "doom_slayer",
+		"name": "DOOM SLAYER",
+		"subtitle": "Cazador Infernal",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Leyenda acorazada de eras oscuras con capa de piel y escudo sierra. Fuerza bruta demoledora que destroza defensas.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/doom_slayer.png",
+		"sprite_frames": "res://assets/characters/doom_slayer/doom_slayer_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.45,
+		"kb_taken_mult": 0.76,
+		"power_mult": 1.22,
+		"archetype": "heavy",
+		"combo_speed_mult": 0.96,
+		"shield_damage_mult": 1.40,
+		"air_combo_bonus": 1.02,
+		"stat_speed": 66,
+		"stat_weight": 96,
+		"stat_power": 98,
+	},
+	{
+		"id": "rex",
+		"name": "REX",
+		"subtitle": "Depredador Alfa",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Tiranosaurio jurásico de instinto imparable. Emboscadas feroces, mordida brutal y resistencia prehistórica en cualquier bando.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/rex.png",
+		"sprite_frames": "res://assets/characters/rex/rex_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 6.00,
+		"kb_taken_mult": 0.84,
+		"power_mult": 1.16,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.08,
+		"shield_damage_mult": 1.20,
+		"air_combo_bonus": 1.06,
+		"stat_speed": 82,
+		"stat_weight": 86,
+		"stat_power": 92,
 	},
 ]
 
@@ -378,6 +471,56 @@ const ARENAS: Array[Dictionary] = [
 const JOY_DEADZONE: float = 0.25
 const TRIGGER_THRESHOLD: float = 0.42
 
+const WEAPON_IDS: Array[String] = ["plasma_rifle", "hydraulic_hammer", "grenade"]
+const WEAPONS: Dictionary = {
+	"plasma_rifle": {
+		"id": "plasma_rifle",
+		"letter": "W",
+		"name": "RIFLE PLASMA",
+		"crate_prefix": "res://assets/weapons/crates/w/crate_w",
+		"icon": "res://assets/weapons/icons/icon_plasma_rifle.png",
+		"prop": "res://assets/weapons/props/plasma_rifle.png",
+		"color": Color(0.22, 0.94, 1.0, 1.0),
+		"max_ammo": 10,
+		"burst_cost": 1,
+		"charge_cost": 3,
+		"burst_cd": 0.13,
+		"charge_time": 0.5,
+		"min_charge": 0.45,
+		"duration": 5.0,
+	},
+	"hydraulic_hammer": {
+		"id": "hydraulic_hammer",
+		"letter": "H",
+		"name": "MARTILLO",
+		"crate_prefix": "res://assets/weapons/crates/h/crate_h",
+		"icon": "res://assets/weapons/icons/icon_hydraulic_hammer.png",
+		"prop": "res://assets/weapons/props/hydraulic_hammer.png",
+		"color": Color(1.0, 0.64, 0.16, 1.0),
+		"max_ammo": 5,
+		"quick_cost": 1,
+		"charge_cost": 2,
+		"quick_cd": 0.22,
+		"charge_time": 0.5,
+		"duration": 5.0,
+	},
+	"grenade": {
+		"id": "grenade",
+		"letter": "G",
+		"name": "GRANADA",
+		"crate_prefix": "res://assets/weapons/crates/g/crate_g",
+		"icon": "res://assets/weapons/icons/icon_grenade.png",
+		"prop": "res://assets/weapons/props/grenade.png",
+		"color": Color(1.0, 0.28, 0.24, 1.0),
+		"max_ammo": 4,
+		"plant_cost": 1,
+		"plant_cd": 1.0,
+		"duration": 5.0,
+		"blast_radius": 1.0,
+		"fuse_time": 2.4,
+	},
+}
+
 # Colores estándar por jugador (4 colores distintos asignados aleatoriamente entre los slots)
 const TEAM_COLOR_BLUE: Color = Color(0.18, 0.72, 1.0, 1.0)
 const TEAM_COLOR_RED: Color = Color(1.0, 0.22, 0.30, 1.0)
@@ -431,6 +574,7 @@ var in_match: bool = false
 var vs_intro_active: bool = false
 var vibration_intensity: float = 1.0
 var show_fps_counter: bool = false
+var weapons_enabled: bool = true
 var slot_color_order: Array[int] = [0, 1, 2, 3, 4, 5]
 
 # Formato de partida: 2 (1v1), 4 (2v2) o 6 (3v3)
@@ -449,6 +593,10 @@ var _pad_connect_order: Array[int] = []
 var _last_prompt_family: String = "keyboard"
 var intro_played_this_session: bool = false
 var menu_impact_entrance: bool = false
+var pending_rebind_slot: int = -1 # Slot en espera de conectar/usar un mando libre (Teclado -> Mando)
+var _manual_keyboard_slot: int = -1 # Slot que cambió explícitamente Mando -> Teclado
+var _released_pads: Dictionary = {} # pad_id (int) -> timestamp_msec al liberarse Mando -> Teclado
+var _disconnected_match_slots: Array[int] = [] # Slots humanos caídos a IA en partida por teclado ocupado
 
 
 func _ready() -> void:
@@ -512,6 +660,23 @@ func _route_live_input(event: InputEvent) -> void:
 	if src == "":
 		return
 
+	# Local: si hay reasignación pendiente Teclado -> Mando o un mando liberado, manejarlo antes de reclamar huecos.
+	var active_count: int = mini(match_slot_count, slots.size())
+	if pad_id >= 0 and pending_rebind_slot != -1:
+		if _find_active_slot_with_joypad(pad_id, active_count) == -1:
+			if event is InputEventJoypadButton:
+				_complete_pending_rebind_with_pad(pad_id)
+			return
+	if pad_id >= 0 and _released_pads.has(pad_id):
+		if event is InputEventJoypadMotion:
+			return
+		if Time.get_ticks_msec() - int(_released_pads[pad_id]) < 650:
+			return
+		var jb := event as InputEventJoypadButton
+		if jb == null or (jb.button_index != JOY_BUTTON_A and jb.button_index != JOY_BUTTON_START):
+			return
+		_released_pads.erase(pad_id)
+
 	_live_sources[src] = true
 
 	# VS IA: modo entrenamiento 1 jugador — cambia en caliente entre Teclado y Mando según lo conectado / usado.
@@ -537,15 +702,29 @@ func _route_live_input(event: InputEvent) -> void:
 func _claim_slot_for_source(src: String, pad_id: int) -> void:
 	var active_count: int = mini(match_slot_count, slots.size())
 	var is_kb: bool = (src == "keyboard")
+	var pads: Array[int] = _get_eligible_local_joypads()
 
-	for i in range(active_count):
-		var dt := String(slots[i]["device_type"])
-		if is_kb and dt == "keyboard":
+	if is_kb:
+		if _find_active_slot_of_type("keyboard", active_count) != -1:
 			return
-		if not is_kb and dt == "joypad" and int(slots[i]["joypad_id"]) == pad_id:
+		# Con 2 o más mandos conectados en Local, el teclado no puede reclamar ningún hueco nuevo.
+		if pads.size() >= 2:
 			return
+	else:
+		if pending_rebind_slot != -1 and _complete_pending_rebind_with_pad(pad_id):
+			return
+		if _find_active_slot_with_joypad(pad_id, active_count) != -1:
+			return
+		_auto_expand_local_format_for_pads(pads.size())
+		active_count = mini(match_slot_count, slots.size())
 
-	var target: int = _find_active_slot_of_type("empty", active_count)
+	var target: int = -1
+	if not is_kb and pads.size() >= 2:
+		var kb_idx: int = _find_active_slot_of_type("keyboard", active_count)
+		if kb_idx != -1 and kb_idx != _manual_keyboard_slot:
+			target = kb_idx
+	if target == -1:
+		target = _find_active_slot_of_type("empty", active_count)
 	if target == -1:
 		target = _find_active_slot_of_type("ai", active_count)
 	if target == -1:
@@ -556,16 +735,18 @@ func _claim_slot_for_source(src: String, pad_id: int) -> void:
 				if not _live_sources.has("pad:%d" % pid):
 					target = i
 					break
-	if target == -1 and not is_kb and not _live_sources.has("keyboard"):
-		# El teclado nunca se usó: un mando real puede ocupar su hueco.
-		target = _find_active_slot_of_type("keyboard", active_count)
 	if target == -1:
 		return
 
+	var replacing_kb: bool = (String(slots[target]["device_type"]) == "keyboard")
 	slots[target]["device_type"] = "keyboard" if is_kb else "joypad"
 	slots[target]["joypad_id"] = -1 if is_kb else pad_id
-	slots[target]["picked"] = false
-	if has_active_ai():
+	if not replacing_kb:
+		slots[target]["picked"] = false
+		slots[target]["team_override"] = ""
+	elif not is_kb and _manual_keyboard_slot == target:
+		_manual_keyboard_slot = -1
+	if has_active_ai() and not in_match:
 		sync_ai_bots_balanced()
 	slots_changed.emit()
 
@@ -625,6 +806,7 @@ func randomize_match_colors() -> void:
 		indices.append(i)
 	indices.shuffle()
 	slot_color_order = indices
+	colors_changed.emit()
 
 
 func _setup_universal_ui_gamepad_bindings() -> void:
@@ -691,12 +873,12 @@ func _add_joy_axis_to_action(action_name: String, axis: JoyAxis, axis_val: float
 
 func _init_default_slots() -> void:
 	slots = [
-		{"slot": 0, "tag": "P1", "character_id": "fugitivo_01",  "device_type": "keyboard", "joypad_id": -1, "picked": false},
-		{"slot": 1, "tag": "P2", "character_id": "centinela_03", "device_type": "empty",    "joypad_id": -1, "picked": false},
-		{"slot": 2, "tag": "P3", "character_id": "fugitivo_02",  "device_type": "empty",    "joypad_id": -1, "picked": false},
-		{"slot": 3, "tag": "P4", "character_id": "centinela_01", "device_type": "empty",    "joypad_id": -1, "picked": false},
-		{"slot": 4, "tag": "P5", "character_id": "fugitivo_03",  "device_type": "empty",    "joypad_id": -1, "picked": false},
-		{"slot": 5, "tag": "P6", "character_id": "centinela_02", "device_type": "empty",    "joypad_id": -1, "picked": false},
+		{"slot": 0, "tag": "P1", "character_id": "fugitivo_01",  "device_type": "keyboard", "joypad_id": -1, "picked": false, "team_override": ""},
+		{"slot": 1, "tag": "P2", "character_id": "centinela_03", "device_type": "empty",    "joypad_id": -1, "picked": false, "team_override": ""},
+		{"slot": 2, "tag": "P3", "character_id": "fugitivo_02",  "device_type": "empty",    "joypad_id": -1, "picked": false, "team_override": ""},
+		{"slot": 3, "tag": "P4", "character_id": "centinela_01", "device_type": "empty",    "joypad_id": -1, "picked": false, "team_override": ""},
+		{"slot": 4, "tag": "P5", "character_id": "fugitivo_03",  "device_type": "empty",    "joypad_id": -1, "picked": false, "team_override": ""},
+		{"slot": 5, "tag": "P6", "character_id": "centinela_02", "device_type": "empty",    "joypad_id": -1, "picked": false, "team_override": ""},
 	]
 
 
@@ -785,7 +967,7 @@ func sync_vs_ai_devices(preserve_existing_picks: bool = true) -> void:
 		slots[i]["picked"] = true
 
 	if not in_match:
-		sync_vs_ai_bots()
+		sync_vs_ai_bots(not preserve_existing_picks)
 
 
 func enter_vs_ai_mode() -> void:
@@ -793,7 +975,10 @@ func enter_vs_ai_mode() -> void:
 	in_match = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
 	ai_enabled = true
-	randomize_match_colors()
+	pending_rebind_slot = -1
+	_manual_keyboard_slot = -1
+	_released_pads.clear()
+	_disconnected_match_slots.clear()
 	sync_vs_ai_devices(false)
 	_reset_live_sources()
 	slots_changed.emit()
@@ -803,14 +988,20 @@ func enter_local_mode() -> void:
 	game_mode = "local"
 	in_match = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
-	randomize_match_colors()
-	# En Multijugador Local solo participan jugadores reales (sin relleno automático de IA).
-	# Si hay suficientes mandos conectados para llenar el formato (ej. 2 en 1v1, 4 en 2v2, 6 en 3v3),
-	# todos los huecos los ocupan los mandos sin dar prioridad forzada al teclado.
+	pending_rebind_slot = -1
+	_manual_keyboard_slot = -1
+	_released_pads.clear()
+	_disconnected_match_slots.clear()
+	# En Multijugador Local:
+	# - Con 0 o 1 mando conectado: Teclado + Mando 1.
+	# - Con 2 o más mandos (hasta 6): el teclado se desactiva y su slot pasa al 2.º mando;
+	#   los mandos 3..6 entran como nuevos jugadores expandiendo el formato si hace falta.
 	for i in range(slots.size()):
 		slots[i]["device_type"] = "empty"
 		slots[i]["joypad_id"] = -1
 		slots[i]["picked"] = false
+		slots[i]["team_override"] = ""
+	_auto_expand_local_format_for_pads(Input.get_connected_joypads().size())
 	_reset_live_sources()
 	auto_assign_connected_devices(false)
 
@@ -820,14 +1011,20 @@ func reset_human_picks() -> void:
 		var dt: String = String(s["device_type"])
 		if dt == "keyboard" or dt == "joypad" or dt == "any" or dt == "empty":
 			s["picked"] = false
+			s["team_override"] = ""
 	if game_mode == "vs_ai":
-		sync_vs_ai_bots()
+		sync_vs_ai_bots(true)
 	_reset_live_sources()
 	slots_changed.emit()
 
 
 func set_match_format(count: int) -> void:
+	var prev_count: int = match_slot_count
 	match_slot_count = 6 if count >= 6 else (4 if count >= 4 else 2)
+	if pending_rebind_slot >= match_slot_count:
+		pending_rebind_slot = -1
+	if _manual_keyboard_slot >= match_slot_count:
+		_manual_keyboard_slot = -1
 	if game_mode == "local":
 		for s in slots:
 			if String(s["device_type"]) == "ai":
@@ -837,35 +1034,123 @@ func set_match_format(count: int) -> void:
 		auto_assign_connected_devices(false)
 	else:
 		sync_vs_ai_devices(true)
+		if match_slot_count != prev_count and not in_match:
+			sync_vs_ai_bots(true)
 		slots_changed.emit()
 
 
-func sync_vs_ai_bots() -> void:
+func sync_vs_ai_bots(force_reroll: bool = false) -> void:
 	if game_mode != "vs_ai":
 		return
-	sync_ai_bots_balanced()
+	sync_ai_bots_balanced(force_reroll)
 
 
-func sync_ai_bots_balanced() -> void:
+func get_slot_effective_team(slot_data: Dictionary) -> String:
+	var cid: String = String(slot_data.get("character_id", ""))
+	var c: Dictionary = get_character(cid)
+	var fac: String = String(c.get("faction", "fugitives"))
+	if fac == "special":
+		var ov: String = String(slot_data.get("team_override", ""))
+		if ov == "fugitives" or ov == "security":
+			return ov
+		return "fugitives"
+	return "security" if fac == "security" else "fugitives"
+
+
+func assign_team_for_special_slot(slot_idx: int) -> String:
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = maxi(1, active.size() / 2)
+	var fug_c: int = 0
+	var sec_c: int = 0
+	for i in range(active.size()):
+		if i == slot_idx:
+			continue
+		var s: Dictionary = active[i]
+		if not is_human_device(String(s["device_type"])) or not bool(s.get("picked", false)):
+			continue
+		if get_slot_effective_team(s) == "fugitives":
+			fug_c += 1
+		else:
+			sec_c += 1
+	var assigned: String = "fugitives" if (fug_c < half and (fug_c <= sec_c or sec_c >= half)) else "security"
+	if slot_idx >= 0 and slot_idx < slots.size():
+		slots[slot_idx]["team_override"] = assigned
+	return assigned
+
+
+func toggle_special_slot_team(slot_idx: int) -> bool:
+	if slot_idx < 0 or slot_idx >= slots.size():
+		return false
+	var slot_d: Dictionary = slots[slot_idx]
+	if not bool(slot_d.get("picked", false)):
+		return false
+	var c: Dictionary = get_character(String(slot_d.get("character_id", "")))
+	if String(c.get("faction", "")) != "special":
+		return false
+	var active: Array[Dictionary] = get_active_slots()
+	var half: int = maxi(1, active.size() / 2)
+	var cur_team: String = get_slot_effective_team(slot_d)
+	var target_team: String = "security" if cur_team == "fugitives" else "fugitives"
+	var target_humans: int = 0
+	for i in range(active.size()):
+		if i == slot_idx:
+			continue
+		var s: Dictionary = active[i]
+		if is_human_device(String(s["device_type"])) and bool(s.get("picked", false)):
+			if get_slot_effective_team(s) == target_team:
+				target_humans += 1
+	if target_humans >= half:
+		return false
+	slots[slot_idx]["team_override"] = target_team
+	if has_active_ai():
+		sync_ai_bots_balanced()
+	slots_changed.emit()
+	return true
+
+
+func sync_ai_bots_balanced(force_reroll: bool = false) -> void:
 	var active: Array[Dictionary] = get_active_slots()
 	var half: int = active.size() / 2
 	var fug_count: int = 0
 	var sec_count: int = 0
 	var used_ids: Array[String] = []
+	var kept_ai: Dictionary = {}
 
 	for s in active:
 		var dt: String = String(s["device_type"])
 		if is_human_device(dt) and bool(s.get("picked", false)):
 			var hid: String = String(s["character_id"])
 			used_ids.append(hid)
-			if String(get_character(hid)["faction"]) == "fugitives":
+			if get_slot_effective_team(s) == "fugitives":
 				fug_count += 1
 			else:
 				sec_count += 1
 
+	if not force_reroll:
+		for i in range(active.size()):
+			var s: Dictionary = active[i]
+			if String(s["device_type"]) != "ai" or not bool(s.get("picked", false)):
+				continue
+			var cid: String = String(s.get("character_id", ""))
+			if cid == "" or (cid in used_ids):
+				continue
+			var raw_fac: String = String(get_character(cid).get("faction", ""))
+			var eff_team: String = get_slot_effective_team(s)
+			var valid_fac: bool = (raw_fac == "special" or raw_fac == eff_team)
+			var room_ok: bool = (fug_count < half) if eff_team == "fugitives" else (sec_count < half)
+			if valid_fac and room_ok:
+				kept_ai[i] = true
+				s["joypad_id"] = -1
+				s["team_override"] = eff_team if raw_fac == "special" else ""
+				used_ids.append(cid)
+				if eff_team == "fugitives":
+					fug_count += 1
+				else:
+					sec_count += 1
+
 	for i in range(active.size()):
 		var s: Dictionary = active[i]
-		if String(s["device_type"]) != "ai":
+		if String(s["device_type"]) != "ai" or kept_ai.has(i):
 			continue
 		s["joypad_id"] = -1
 		s["picked"] = true
@@ -875,7 +1160,7 @@ func sync_ai_bots_balanced() -> void:
 		elif fug_count >= half:
 			target_fac = "security"
 		var pick: String = _pick_character_for_faction(target_fac, used_ids)
-		s["character_id"] = pick
+		_assign_slot_character_for_team(s, pick, target_fac)
 		used_ids.append(pick)
 		if target_fac == "fugitives":
 			fug_count += 1
@@ -890,16 +1175,16 @@ func get_active_slots() -> Array[Dictionary]:
 	return result
 
 
-func can_slot_pick_character(slot_idx: int, char_id: String) -> Dictionary:
+func can_slot_pick_character(slot_idx: int, char_id: String, forced_team: String = "") -> Dictionary:
 	var active: Array[Dictionary] = get_active_slots()
 	var total: int = active.size()
 	var half: int = total / 2
-	var max_per_faction: int = half # Balanceo estricto: 1v1 o 2v2 exacto
+	var max_per_faction: int = half
 	var target_char: Dictionary = get_character(char_id)
 	var target_faction: String = String(target_char["faction"])
-	var other_same_faction: int = 0
+	var other_fug: int = 0
+	var other_sec: int = 0
 
-	# Comparar contra los demás jugadores humanos ya confirmados (los bots se reacomodan automáticamente)
 	for i in range(active.size()):
 		if i == slot_idx:
 			continue
@@ -914,15 +1199,31 @@ func can_slot_pick_character(slot_idx: int, char_id: String) -> Dictionary:
 				"reason": "duplicate",
 				"message": "¡%s ya fue elegido por %s!" % [String(target_char["name"]), String(s["tag"])],
 			}
-		var other_char: Dictionary = get_character(other_id)
-		if String(other_char["faction"]) == target_faction:
-			other_same_faction += 1
+		if get_slot_effective_team(s) == "fugitives":
+			other_fug += 1
+		else:
+			other_sec += 1
 
+	var eff_team: String = target_faction
+	if target_faction == "special":
+		if forced_team == "fugitives" or forced_team == "security":
+			eff_team = forced_team
+		else:
+			if other_fug >= max_per_faction and other_sec >= max_per_faction:
+				return {
+					"ok": false,
+					"reason": "faction_full",
+					"message": "Todos los equipos están completos.",
+				}
+			return {"ok": true, "reason": "", "message": ""}
+
+	var other_same_faction: int = other_fug if eff_team == "fugitives" else other_sec
 	if other_same_faction >= max_per_faction:
+		var fac_lbl: String = "REBELDES" if eff_team == "fugitives" else "GUARDIAS"
 		return {
 			"ok": false,
 			"reason": "faction_full",
-			"message": "Equipo %s completo (máx. %d por bando en %dv%d). Elige el bando contrario." % [String(target_char["faction_label"]), max_per_faction, half, half],
+			"message": "Equipo %s completo (máx. %d por bando en %dv%d). Elige el bando contrario." % [fac_lbl, max_per_faction, half, half],
 		}
 
 	return {"ok": true, "reason": "", "message": ""}
@@ -959,8 +1260,7 @@ func get_team_validation() -> Dictionary:
 		if seen_chars.has(cid):
 			has_duplicates = true
 		seen_chars[cid] = true
-		var c: Dictionary = get_character(cid)
-		if String(c["faction"]) == "fugitives":
+		if get_slot_effective_team(s) == "fugitives":
 			fugitives += 1
 		else:
 			security += 1
@@ -1007,6 +1307,8 @@ func get_team_validation() -> Dictionary:
 
 
 func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
+	pending_rebind_slot = -1
+	_disconnected_match_slots.clear()
 	if game_mode == "vs_ai":
 		var vs_active: Array[Dictionary] = get_active_slots()
 		var used_h: Array[String] = []
@@ -1021,9 +1323,11 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 					return false
 				var cur_cid: String = String(s["character_id"])
 				if cur_cid in used_h:
-					var fac_h: String = String(get_character(cur_cid)["faction"])
+					var fac_h: String = get_slot_effective_team(s)
 					cur_cid = _pick_character_for_faction(fac_h, used_h)
-					s["character_id"] = cur_cid
+					_assign_slot_character_for_team(s, cur_cid, fac_h)
+				elif String(get_character(cur_cid).get("faction", "")) == "special":
+					assign_team_for_special_slot(int(s["slot"]))
 				s["picked"] = true
 				used_h.append(cur_cid)
 		sync_vs_ai_bots()
@@ -1046,7 +1350,7 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 				var cid: String = String(s["character_id"])
 				if not (cid in used):
 					used.append(cid)
-					if String(get_character(cid)["faction"]) == "fugitives":
+					if get_slot_effective_team(s) == "fugitives":
 						fug_c += 1
 					else:
 						sec_c += 1
@@ -1054,7 +1358,7 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 			if is_human_device(String(s["device_type"])) and not bool(s.get("picked", false)):
 				var fac: String = "security" if (sec_c < half_l and (fug_c >= half_l or sec_c < fug_c)) else "fugitives"
 				var pick: String = _pick_character_for_faction(fac, used)
-				s["character_id"] = pick
+				_assign_slot_character_for_team(s, pick, fac)
 				s["picked"] = true
 				used.append(pick)
 				if fac == "fugitives":
@@ -1081,13 +1385,13 @@ func _force_resolve_balance_and_uniques() -> void:
 		if String(s["device_type"]) == "empty":
 			continue
 		var cid: String = String(s["character_id"])
-		var fac: String = String(get_character(cid)["faction"])
+		var fac: String = get_slot_effective_team(s)
 		var dup: bool = (cid in used_ids)
 		var overflow: bool = (fac == "fugitives" and fug_count >= half) or (fac == "security" and sec_count >= half)
 		if dup or overflow or not bool(s.get("picked", false)):
 			var target_fac: String = "fugitives" if fug_count < half else "security"
 			cid = _pick_character_for_faction(target_fac, used_ids)
-			s["character_id"] = cid
+			_assign_slot_character_for_team(s, cid, target_fac)
 			s["picked"] = true
 			fac = target_fac
 		used_ids.append(cid)
@@ -1112,7 +1416,9 @@ func fill_empty_slots_with_ai() -> int:
 			continue
 		s["device_type"] = "ai"
 		s["joypad_id"] = -1
-		s["picked"] = true
+		s["character_id"] = ""
+		s["team_override"] = ""
+		s["picked"] = false
 		filled += 1
 
 	if filled > 0:
@@ -1134,8 +1440,7 @@ func auto_balance_ai_slots(emit_signal: bool = true) -> void:
 		if dt == "keyboard" or dt == "joypad" or dt == "any":
 			var cid: String = String(s["character_id"])
 			used_ids.append(cid)
-			var c: Dictionary = get_character(cid)
-			if String(c["faction"]) == "fugitives":
+			if get_slot_effective_team(s) == "fugitives":
 				fug_count += 1
 			else:
 				sec_count += 1
@@ -1143,9 +1448,9 @@ func auto_balance_ai_slots(emit_signal: bool = true) -> void:
 	# En modo VS IA, respetar al rival elegido en slot 1 si pertenece al bando opuesto a P1
 	var keep_slot1: bool = false
 	if game_mode == "vs_ai" and active.size() >= 2 and String(active[1]["device_type"]) == "ai":
-		var p1_fac: String = String(get_character(String(active[0]["character_id"]))["faction"])
+		var p1_fac: String = get_slot_effective_team(active[0])
 		var r1_id: String = String(active[1]["character_id"])
-		var r1_fac: String = String(get_character(r1_id)["faction"])
+		var r1_fac: String = get_slot_effective_team(active[1])
 		if r1_fac != p1_fac:
 			keep_slot1 = true
 			used_ids.append(r1_id)
@@ -1169,7 +1474,7 @@ func auto_balance_ai_slots(emit_signal: bool = true) -> void:
 		elif sec_count < fug_count:
 			target_faction = "security"
 		var pick_id: String = _pick_character_for_faction(target_faction, used_ids)
-		s["character_id"] = pick_id
+		_assign_slot_character_for_team(s, pick_id, target_faction)
 		used_ids.append(pick_id)
 		if target_faction == "fugitives":
 			fug_count += 1
@@ -1180,46 +1485,171 @@ func auto_balance_ai_slots(emit_signal: bool = true) -> void:
 		slots_changed.emit()
 
 
+func _assign_slot_character_for_team(slot_d: Dictionary, char_id: String, target_team: String) -> void:
+	slot_d["character_id"] = char_id
+	var fac: String = String(get_character(char_id).get("faction", ""))
+	slot_d["team_override"] = target_team if fac == "special" else ""
+
+
 func _pick_character_for_faction(faction: String, used_ids: Array[String]) -> String:
-	var fallback: String = ""
+	var available: Array[String] = []
+	var all_eligible: Array[String] = []
 	for c in CHARACTERS:
-		if String(c["faction"]) == faction:
+		var fac: String = String(c["faction"])
+		if fac == faction or fac == "special":
 			var cid: String = String(c["id"])
-			if fallback == "":
-				fallback = cid
+			all_eligible.append(cid)
 			if not (cid in used_ids):
-				return cid
-	return fallback if fallback != "" else String(CHARACTERS[0]["id"])
+				available.append(cid)
+	if not available.is_empty():
+		return available[randi() % available.size()]
+	if not all_eligible.is_empty():
+		return all_eligible[randi() % all_eligible.size()]
+	return String(CHARACTERS[0]["id"])
+
+
+func is_slot_waiting_rebind(slot_idx: int) -> bool:
+	var active_count: int = mini(match_slot_count, slots.size())
+	if pending_rebind_slot != slot_idx or slot_idx < 0 or slot_idx >= active_count:
+		return false
+	return String(slots[slot_idx]["device_type"]) == "keyboard"
+
+
+func cancel_pending_rebind() -> void:
+	if pending_rebind_slot != -1:
+		pending_rebind_slot = -1
+		slots_changed.emit()
+
+
+func is_keyboard_available_for_slot(slot_idx: int) -> bool:
+	var active_count: int = mini(match_slot_count, slots.size())
+	for i in range(active_count):
+		if i == slot_idx:
+			continue
+		var dt := String(slots[i]["device_type"])
+		if dt == "keyboard" or dt == "any":
+			return false
+	return true
+
+
+func _complete_pending_rebind_with_pad(pad_id: int) -> bool:
+	var active_count: int = mini(match_slot_count, slots.size())
+	if pending_rebind_slot < 0 or pending_rebind_slot >= active_count:
+		pending_rebind_slot = -1
+		return false
+	if String(slots[pending_rebind_slot]["device_type"]) != "keyboard":
+		pending_rebind_slot = -1
+		return false
+	if _find_active_slot_with_joypad(pad_id, active_count) != -1:
+		return false
+	var target: int = pending_rebind_slot
+	slots[target]["device_type"] = "joypad"
+	slots[target]["joypad_id"] = pad_id
+	_released_pads.erase(pad_id)
+	_live_sources["pad:%d" % pad_id] = true
+	if _manual_keyboard_slot == target:
+		_manual_keyboard_slot = -1
+	pending_rebind_slot = -1
+	slots_changed.emit()
+	devices_changed.emit("")
+	return true
+
+
+func request_slot_device_switch(slot_idx: int) -> Dictionary:
+	var active_count: int = mini(match_slot_count, slots.size())
+	if game_mode != "local" or slot_idx < 0 or slot_idx >= active_count:
+		return {"ok": false, "status": "invalid", "message": "Solo disponible en Multijugador Local."}
+
+	var cur_type: String = String(slots[slot_idx]["device_type"])
+	var tag: String = String(slots[slot_idx]["tag"])
+
+	if cur_type == "keyboard":
+		if pending_rebind_slot == slot_idx:
+			pending_rebind_slot = -1
+			slots_changed.emit()
+			return {"ok": true, "status": "cancelled", "message": "%s canceló el cambio a mando." % tag}
+		var spare_pad: int = _find_unassigned_connected_joypad(active_count)
+		if spare_pad != -1:
+			slots[slot_idx]["device_type"] = "joypad"
+			slots[slot_idx]["joypad_id"] = spare_pad
+			_released_pads.erase(spare_pad)
+			_live_sources["pad:%d" % spare_pad] = true
+			if _manual_keyboard_slot == slot_idx:
+				_manual_keyboard_slot = -1
+			pending_rebind_slot = -1
+			slots_changed.emit()
+			devices_changed.emit("")
+			return {"ok": true, "status": "switched_to_joypad", "message": "%s cambió a MANDO %d." % [tag, spare_pad + 1]}
+		pending_rebind_slot = slot_idx
+		slots_changed.emit()
+		return {"ok": true, "status": "waiting", "message": "%s esperando conexión de un mando disponible..." % tag}
+
+	if cur_type == "joypad":
+		if not is_keyboard_available_for_slot(slot_idx):
+			var kb_idx: int = _find_active_slot_of_type("keyboard", active_count)
+			var kb_tag: String = String(slots[kb_idx]["tag"]) if kb_idx != -1 else "otro jugador"
+			return {"ok": false, "status": "blocked", "message": "El teclado ya está en uso por %s." % kb_tag}
+		var old_pad: int = int(slots[slot_idx]["joypad_id"])
+		slots[slot_idx]["device_type"] = "keyboard"
+		slots[slot_idx]["joypad_id"] = -1
+		_manual_keyboard_slot = slot_idx
+		if pending_rebind_slot == slot_idx:
+			pending_rebind_slot = -1
+		if old_pad >= 0:
+			_live_sources.erase("pad:%d" % old_pad)
+			_released_pads[old_pad] = Time.get_ticks_msec()
+		slots_changed.emit()
+		devices_changed.emit("")
+		return {"ok": true, "status": "switched_to_keyboard", "message": "%s cambió a TECLADO (Mando %d liberado)." % [tag, old_pad + 1]}
+
+	return {"ok": false, "status": "invalid", "message": "Este espacio no tiene un jugador humano asignado."}
 
 
 func auto_assign_connected_devices(emit_banner: bool = true) -> void:
-	var pads: Array[int] = Input.get_connected_joypads()
+	var pads: Array[int] = _get_ordered_connected_joypads()
+	var eligible_pads: Array[int] = _get_eligible_local_joypads()
 	var active_count: int = mini(match_slot_count, slots.size())
 
 	# 1. Liberar mandos desconectados en todos los slots
 	for i in range(slots.size()):
 		if String(slots[i]["device_type"]) == "joypad" and not (int(slots[i]["joypad_id"]) in pads):
-			slots[i]["device_type"] = "ai" if (game_mode == "vs_ai" or in_match) else "empty"
-			slots[i]["joypad_id"] = -1
-			if not in_match and game_mode == "local":
-				slots[i]["picked"] = false
+			if game_mode == "local":
+				if in_match:
+					if i < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
+						slots[i]["device_type"] = "keyboard"
+						slots[i]["joypad_id"] = -1
+					else:
+						slots[i]["device_type"] = "ai"
+						slots[i]["joypad_id"] = -1
+						if not (i in _disconnected_match_slots):
+							_disconnected_match_slots.append(i)
+				else:
+					slots[i]["device_type"] = "empty"
+					slots[i]["joypad_id"] = -1
+					slots[i]["picked"] = false
+					slots[i]["team_override"] = ""
+			else:
+				slots[i]["device_type"] = "ai"
+				slots[i]["joypad_id"] = -1
 
 	if game_mode == "vs_ai":
 		sync_vs_ai_devices(true)
 	else:
-		# En Multijugador Local:
-		# - Limpiar dispositivos humanos que quedaron en slots fuera del formato actual (ej. al bajar de 2v2 a 1v1)
+		_auto_expand_local_format_for_pads(eligible_pads.size())
+		active_count = mini(match_slot_count, slots.size())
+
+		# Limpiar dispositivos humanos que quedaron en slots fuera del formato actual
 		for i in range(active_count, slots.size()):
 			if String(slots[i]["device_type"]) != "empty":
 				slots[i]["device_type"] = "empty"
 				slots[i]["joypad_id"] = -1
 				slots[i]["picked"] = false
+				slots[i]["team_override"] = ""
+		if pending_rebind_slot >= active_count or (pending_rebind_slot >= 0 and String(slots[pending_rebind_slot]["device_type"]) != "keyboard"):
+			pending_rebind_slot = -1
 
-		# - Si hay MENOS mandos que los huecos activos (ej. 0 o 1 en 1v1, 0..3 en 2v2, 0..5 en 3v3):
-		#   el teclado tiene 1 hueco + cada mando conectado ocupa otro hueco.
-		# - Si hay IGUAL O MÁS mandos que los huecos activos (ej. 2 en 1v1, 4 en 2v2, 6 en 3v3):
-		#   los mandos reemplazan al teclado y TODOS los huecos se juegan con mando.
-		if pads.size() < active_count:
+		# Con 0 o 1 mando elegible conectado: asegurar 1 slot con teclado si no hay ninguno.
+		if eligible_pads.size() < 2:
 			if _find_active_slot_of_type("keyboard", active_count) == -1:
 				var kb_idx: int = _find_active_slot_of_type("empty", active_count)
 				if kb_idx == -1:
@@ -1228,18 +1658,31 @@ func auto_assign_connected_devices(emit_banner: bool = true) -> void:
 					slots[kb_idx]["device_type"] = "keyboard"
 					slots[kb_idx]["joypad_id"] = -1
 
-		for pad_id in pads:
+		# Con >= 2 mandos elegibles: el nuevo mando hereda el slot del teclado (salvo cambio manual a teclado); 3..6 añaden jugadores.
+		for pad_id in eligible_pads:
 			if _find_active_slot_with_joypad(pad_id, active_count) != -1:
 				continue
-			var target_idx: int = _find_active_slot_of_type("empty", active_count)
+			var target_idx: int = -1
+			if pending_rebind_slot != -1 and _complete_pending_rebind_with_pad(pad_id):
+				continue
+			if eligible_pads.size() >= 2:
+				var auto_kb: int = _find_active_slot_of_type("keyboard", active_count)
+				if auto_kb != -1 and auto_kb != _manual_keyboard_slot:
+					target_idx = auto_kb
+			if target_idx == -1:
+				target_idx = _find_active_slot_of_type("empty", active_count)
 			if target_idx == -1:
 				target_idx = _find_active_slot_of_type("ai", active_count)
-			if target_idx == -1 and pads.size() >= active_count:
-				# Reemplaza al teclado cuando ya alcanzan los mandos para todos los jugadores
-				target_idx = _find_active_slot_of_type("keyboard", active_count)
 			if target_idx != -1:
+				var replacing_kb: bool = (String(slots[target_idx]["device_type"]) == "keyboard")
 				slots[target_idx]["device_type"] = "joypad"
 				slots[target_idx]["joypad_id"] = pad_id
+				if not replacing_kb and not in_match:
+					slots[target_idx]["picked"] = false
+					slots[target_idx]["team_override"] = ""
+
+		if has_active_ai() and not in_match:
+			sync_ai_bots_balanced()
 
 	slots_changed.emit()
 	if emit_banner:
@@ -1250,11 +1693,11 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 	if connected:
 		if not (device_id in _pad_connect_order):
 			_pad_connect_order.append(device_id)
+		_released_pads.erase(device_id)
 	else:
 		_pad_connect_order.erase(device_id)
+		_released_pads.erase(device_id)
 	_refresh_prompt_family()
-
-	var active_count: int = mini(match_slot_count, slots.size())
 
 	if connected:
 		if game_mode == "vs_ai":
@@ -1264,20 +1707,50 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 			return
 
 		# Modo Local en caliente:
+		# Prioridad 0: si un jugador estaba esperando mando (Teclado -> Mando), asignarlo sin crear otro jugador.
+		if pending_rebind_slot != -1 and _complete_pending_rebind_with_pad(device_id):
+			return
+
+		# Prioridad 1 (in-game): recuperar el espacio de un jugador cuyo mando se desconectó durante la partida.
+		var active_count: int = mini(match_slot_count, slots.size())
+		if in_match and not _disconnected_match_slots.is_empty():
+			for k in range(_disconnected_match_slots.size()):
+				var d_idx: int = int(_disconnected_match_slots[k])
+				if d_idx >= 0 and d_idx < active_count and String(slots[d_idx]["device_type"]) == "ai":
+					_disconnected_match_slots.remove_at(k)
+					slots[d_idx]["device_type"] = "joypad"
+					slots[d_idx]["joypad_id"] = device_id
+					slots_changed.emit()
+					devices_changed.emit("")
+					return
+
+		var eligible_pads: Array[int] = _get_eligible_local_joypads()
+		_auto_expand_local_format_for_pads(eligible_pads.size())
+		active_count = mini(match_slot_count, slots.size())
+
 		if _find_active_slot_with_joypad(device_id, active_count) != -1:
 			slots_changed.emit()
+			devices_changed.emit("")
 			return
-		var target_idx: int = _find_active_slot_of_type("empty", active_count)
+
+		var target_idx: int = -1
+		if eligible_pads.size() >= 2:
+			var auto_kb: int = _find_active_slot_of_type("keyboard", active_count)
+			if auto_kb != -1 and auto_kb != _manual_keyboard_slot:
+				target_idx = auto_kb
+		if target_idx == -1:
+			target_idx = _find_active_slot_of_type("empty", active_count)
 		if target_idx == -1:
 			target_idx = _find_active_slot_of_type("ai", active_count)
-		if target_idx == -1:
-			target_idx = _find_active_slot_of_type("keyboard", active_count)
 
 		if target_idx != -1:
+			var replacing_kb: bool = (String(slots[target_idx]["device_type"]) == "keyboard")
 			slots[target_idx]["device_type"] = "joypad"
 			slots[target_idx]["joypad_id"] = device_id
-			slots[target_idx]["picked"] = false
-			if has_active_ai():
+			if not replacing_kb and not in_match:
+				slots[target_idx]["picked"] = false
+				slots[target_idx]["team_override"] = ""
+			if has_active_ai() and not in_match:
 				sync_ai_bots_balanced()
 		slots_changed.emit()
 		devices_changed.emit("")
@@ -1290,30 +1763,76 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 			devices_changed.emit("")
 			return
 
+		var active_count: int = mini(match_slot_count, slots.size())
 		var old_idx := _find_slot_with_joypad(device_id)
 		if old_idx != -1:
-			var spare_pad: int = _find_unassigned_connected_joypad(active_count, device_id)
-			if spare_pad != -1 and game_mode == "local":
-				slots[old_idx]["device_type"] = "joypad"
-				slots[old_idx]["joypad_id"] = spare_pad
-				slots_changed.emit()
-				devices_changed.emit("")
-				return
+			if in_match:
+				# EN PARTIDA: conserva su espacio y su personaje.
+				if old_idx < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
+					slots[old_idx]["device_type"] = "keyboard"
+					slots[old_idx]["joypad_id"] = -1
+					slots_changed.emit()
+					devices_changed.emit("")
+					return
 
-			if game_mode == "local" and old_idx < active_count and _find_active_slot_of_type("keyboard", active_count) == -1:
-				slots[old_idx]["device_type"] = "keyboard"
+				var spare_pad: int = _find_unassigned_connected_joypad(active_count, device_id)
+				if spare_pad != -1 and not _released_pads.has(spare_pad):
+					slots[old_idx]["device_type"] = "joypad"
+					slots[old_idx]["joypad_id"] = spare_pad
+					slots_changed.emit()
+					devices_changed.emit("")
+					return
+
+				slots[old_idx]["device_type"] = "ai"
 				slots[old_idx]["joypad_id"] = -1
+				if not (old_idx in _disconnected_match_slots):
+					_disconnected_match_slots.append(old_idx)
 				slots_changed.emit()
 				devices_changed.emit("")
 				return
 
-			var fallback_type: String = "ai" if (game_mode == "vs_ai" or in_match) else "empty"
-			slots[old_idx]["device_type"] = fallback_type
+			# EN SELECCIÓN DE PERSONAJES: al desconectar el mando, ese espacio de jugador se libera.
+			slots[old_idx]["device_type"] = "empty"
 			slots[old_idx]["joypad_id"] = -1
-			if fallback_type == "empty":
-				slots[old_idx]["picked"] = false
+			slots[old_idx]["picked"] = false
+			slots[old_idx]["team_override"] = ""
+			if pending_rebind_slot == old_idx:
+				pending_rebind_slot = -1
+			if _manual_keyboard_slot == old_idx:
+				_manual_keyboard_slot = -1
+			if has_active_ai():
+				sync_ai_bots_balanced()
 		slots_changed.emit()
 		devices_changed.emit("")
+
+
+func _get_ordered_connected_joypads() -> Array[int]:
+	var pads: Array[int] = Input.get_connected_joypads()
+	var ordered: Array[int] = []
+	for pid in _pad_connect_order:
+		if pid in pads and not (pid in ordered):
+			ordered.append(pid)
+	for pid in pads:
+		if not (pid in ordered):
+			ordered.append(pid)
+	return ordered
+
+
+func _get_eligible_local_joypads() -> Array[int]:
+	var result: Array[int] = []
+	for pid in _get_ordered_connected_joypads():
+		if not _released_pads.has(pid):
+			result.append(pid)
+	return result
+
+
+func _auto_expand_local_format_for_pads(pad_count: int) -> void:
+	if game_mode != "local" or in_match:
+		return
+	if pad_count >= 5 and match_slot_count < 6:
+		match_slot_count = 6
+	elif pad_count >= 3 and match_slot_count < 4:
+		match_slot_count = 4
 
 
 func _find_slot_with_joypad(pad_id: int) -> int:
@@ -1376,7 +1895,7 @@ func cycle_slot_device(slot_idx: int, allow_ai: bool = true, allow_empty: bool =
 				used.append(String(s["character_id"]))
 		slots[slot_idx]["device_type"] = "ai"
 		slots[slot_idx]["joypad_id"] = -1
-		slots[slot_idx]["character_id"] = _pick_character_for_faction(target_fac, used)
+		_assign_slot_character_for_team(slots[slot_idx], _pick_character_for_faction(target_fac, used), target_fac)
 		slots[slot_idx]["picked"] = true
 		slots_changed.emit()
 		return
@@ -1410,6 +1929,14 @@ func cycle_slot_device(slot_idx: int, allow_ai: bool = true, allow_empty: bool =
 	slots[slot_idx]["joypad_id"] = next_id
 	slots[slot_idx]["picked"] = (next_type == "ai")
 	slots_changed.emit()
+
+
+func get_weapon(weapon_id: String) -> Dictionary:
+	return WEAPONS.get(weapon_id, {})
+
+
+func pick_random_weapon_id() -> String:
+	return WEAPON_IDS[randi() % WEAPON_IDS.size()]
 
 
 func pick_random_arena(exclude_current: bool = false) -> Dictionary:
@@ -1797,6 +2324,8 @@ func stop_all_joy_vibrations() -> void:
 
 
 func get_faction_color(faction: String) -> Color:
+	if faction == "special":
+		return Color(1.0, 0.72, 0.14, 1.0)
 	return TEAM_COLOR_RED if faction == "security" else TEAM_COLOR_BLUE
 
 

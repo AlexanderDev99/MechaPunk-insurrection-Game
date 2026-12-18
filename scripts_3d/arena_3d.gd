@@ -7,6 +7,22 @@ extends Node3D
 
 enum MatchPhase { DEPLOY, PLAYING, OVERTIME, FINISHED }
 
+
+class PauseRelay extends Node:
+	var arena: Node = null
+
+	func _process(delta: float) -> void:
+		if is_instance_valid(arena):
+			arena.call("_update_fps_counter", delta)
+
+	func _input(event: InputEvent) -> void:
+		if is_instance_valid(arena):
+			arena.call("_handle_always_input", event)
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if is_instance_valid(arena):
+			arena.call("_handle_always_unhandled_input", event)
+
 const FIGHTER_SCENE: PackedScene = preload("res://scenes_3d/player_3d.tscn")
 const SMASH_CARD_SCENE: PackedScene = preload("res://scenes_3d/smash_fighter_card.tscn")
 const AMBIENT_FX_SCRIPT: GDScript = preload("res://scripts_3d/arena_ambient_fx.gd")
@@ -126,6 +142,7 @@ var _dynamic_stage: Node = null
 
 # Sistemas de arquitectura Alfa (Object Pooling y Paralaje 2.5D)
 var _vfx_pool_manager: VFXPoolManager3D = null
+var _weapon_spawner: WeaponSpawner3D = null
 var _backdrop_base_pos: Vector3 = Vector3.ZERO
 var _backdrop_has_base_pos: bool = false
 var _round_elapsed_sec: float = 0.0
@@ -188,6 +205,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_inside_tree() and get_tree():
+		get_tree().paused = false
 	if is_instance_valid(GameConfig) and GameConfig.fps_counter_changed.is_connected(_on_fps_counter_changed):
 		GameConfig.fps_counter_changed.disconnect(_on_fps_counter_changed)
 
@@ -272,9 +291,14 @@ func _setup_alpha_systems() -> void:
 	add_child(_vfx_pool_manager)
 	_vfx_pool_manager.setup()
 
+	_weapon_spawner = WeaponSpawner3D.new()
+	add_child(_weapon_spawner)
+	_weapon_spawner.configure_bounds(ko_min, ko_max, keycard_drop_top.global_position.y)
+
 	for f in fighters:
 		if is_instance_valid(f):
 			f.set_vfx_pool(_vfx_pool_manager)
+			f.weapon_spawner_ref = _weapon_spawner
 
 
 func _spawn_match_fighters() -> void:
@@ -312,6 +336,7 @@ func _spawn_match_fighters() -> void:
 		f.shield_changed.connect(func(cur: float, mx: float) -> void: card.set_shield(cur, mx))
 		f.dash_cooldown_changed.connect(func(rem: float, tot: float) -> void: card.set_dash_cooldown(rem, tot))
 		f.combo_updated.connect(func(cnt: int, move_lbl: String) -> void: card.set_combo(cnt, move_lbl))
+		f.weapon_state_changed.connect(func(wid: String, ammo: int, max_ammo: int, tleft: float, tmax: float) -> void: card.set_weapon_state(wid, ammo, max_ammo, tleft, tmax))
 		f.parried_hit.connect(func(atk: Node) -> void: _on_fighter_parried(f, atk))
 		f.landed_hit.connect(_on_fighter_landed_hit)
 		f.keycard_drop_requested.connect(_on_keycard_drop_requested)
@@ -373,7 +398,7 @@ func _update_controls_help_text() -> void:
 	var lbl := controls_panel.get_node_or_null("ControlsLabel") as Label
 	if lbl:
 		lbl.text = "MECHAPUNK INSURRECTION — CONTROLES Y COMBOS (TECLADO / MANDO)\n" \
-			+ "TECLADO: [A/D] Mover | [W/Espacio] Salto/Doble | [S] Bajar | [Shift/L] Dash\n" \
+			+ "TECLADO: [A/D] Mover | [W/Espacio] Salto/Doble | [S] Caída rápida | [Shift/L] Dash\n" \
 			+ "         [J/Clic Izq] x3 Combo | [I/E] Patada | [K/Clic Der] Cargado | [C/Ctrl] Escudo\n" \
 			+ "MANDO:   [Stick/D-Pad] Mover | [A] Salto | [X] x3 Combo | [Y] Patada | [B] Cargado\n" \
 			+ "         [RB/RT] Dash | [LB/LT] Escudo | [L3/Tab] Ubicar | [Start] Pausa\n" \
@@ -690,7 +715,14 @@ func _build_pause_and_victory_buttons() -> void:
 	$HUD.add_child(panel)
 	AudioManager.attach_ui_sounds(panel, [b_resume])
 	_pause_overlay = panel
-	process_mode = Node.PROCESS_MODE_ALWAYS
+	# La arena y sus hijos deben ser pausables (PROCESS_MODE_PAUSABLE) para congelar reloj, luchadores, cajas y física;
+	# solo PauseRelay, los overlays de menú y AudioManager siguen corriendo durante get_tree().paused = true.
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var relay := PauseRelay.new()
+	relay.name = "PauseRelay"
+	relay.process_mode = Node.PROCESS_MODE_ALWAYS
+	relay.arena = self
+	add_child(relay)
 
 
 func _set_paused(paused: bool) -> void:
@@ -859,6 +891,9 @@ func _start_new_round() -> void:
 		card.set_instability(0.0, false)
 		card.set_carrier(false)
 		card.clear_combat_badges()
+	if is_instance_valid(_weapon_spawner):
+		_weapon_spawner.clear_all()
+		_weapon_spawner.set_spawning_active(false)
 
 	if GameConfig.vs_intro_active:
 		_deploy_descent_started = false
@@ -889,7 +924,6 @@ func _begin_keycard_spawn(duration: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_fps_counter(delta)
 	if _is_paused:
 		return
 
@@ -919,7 +953,7 @@ func _process(delta: float) -> void:
 		_check_ko_bounds()
 
 
-func _input(event: InputEvent) -> void:
+func _handle_always_input(event: InputEvent) -> void:
 	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
 		GameConfig.ensure_focus_on_joypad(get_viewport(), event, _controls_close_btn)
 		if event is InputEventJoypadButton and event.pressed and not event.is_echo():
@@ -940,7 +974,7 @@ func _input(event: InputEvent) -> void:
 		GameConfig.ensure_focus_on_joypad(get_viewport(), event, _victory_rematch_btn)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _handle_always_unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_H):
 			_toggle_controls_overlay(false)
@@ -990,6 +1024,8 @@ func _update_match_flow(delta: float) -> void:
 				phase = MatchPhase.PLAYING
 				for f in fighters:
 					f.controls_locked = false
+				if is_instance_valid(_weapon_spawner):
+					_weapon_spawner.set_spawning_active(true)
 				AudioManager.play_sfx("countdown_go", -1.0, 0.0)
 				_show_event_banner("¡DISPUTA ACTIVA! ¡A POR LA TARJETA!", Color(0.22, 0.95, 1.0), 1.4)
 
@@ -1052,6 +1088,8 @@ func _update_match_flow(delta: float) -> void:
 
 func _finish_match(winner_team: String) -> void:
 	phase = MatchPhase.FINISHED
+	if is_instance_valid(_weapon_spawner):
+		_weapon_spawner.set_spawning_active(false)
 	_last_winner_team = winner_team
 	var captured_round := _round_id
 	for f in fighters:

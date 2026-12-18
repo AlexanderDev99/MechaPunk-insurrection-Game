@@ -54,7 +54,10 @@ var _tile_lock_overlays: Dictionary = {} # entry_id -> ColorRect
 var _tile_sel_frames: Dictionary = {}    # entry_id -> Panel (marco suave encima de la tarjeta)
 var _tile_holders: Dictionary = {}       # entry_id -> Control (para auto-scroll)
 var _tile_factions: Dictionary = {}      # entry_id -> String ("fugitives" / "security")
+var _tile_portraits: Dictionary = {}     # entry_id -> TextureRect
 var _tile_shake_tweens: Dictionary = {}  # entry_id -> Tween
+var _fug_tile_keys: Array[String] = []
+var _sec_tile_keys: Array[String] = []
 var _btn_sel_frames: Dictionary = {}     # btn_id -> Panel (foco teclado/mando en botones centrales)
 var _pedestals: Array[BrawlhallaPedestal] = []
 var _last_pedestal_count: int = -1
@@ -152,6 +155,9 @@ func _ready() -> void:
 	btn_3v3.pressed.connect(func() -> void: _change_format(6))
 	fill_ai_btn.pressed.connect(_on_fill_ai_pressed)
 	ia_diff_btn.pressed.connect(_on_ia_diff_pressed)
+	for top_btn in [btn_1v1, btn_2v2, btn_3v3, fill_ai_btn, ia_diff_btn]:
+		if is_instance_valid(top_btn):
+			top_btn.focus_mode = Control.FOCUS_NONE
 	_setup_center_btn_overlays()
 
 	GameConfig.slots_changed.connect(_on_slots_or_devices_changed)
@@ -217,6 +223,7 @@ func _exit_tree() -> void:
 
 
 func _on_devices_changed_signal(_m: String) -> void:
+	_refresh_bottom_prompt_bar()
 	_on_slots_or_devices_changed()
 
 
@@ -228,17 +235,33 @@ func _on_controller_prompts_changed(_fam: String) -> void:
 func _refresh_bottom_prompt_bar() -> void:
 	if not is_instance_valid(_dyn_controls_bar):
 		return
-	var items: Array = [
-		{"action": "move", "label": "Mover"},
-		{"action": "confirm", "label": "Elegir"},
-		{"action": "cancel", "label": "Soltar / Atrás"},
-		{"action": "dpad", "label": "1v1/2v2/3v3"},
-	]
-	if GameConfig.game_mode == "local":
-		items.append({"action": "attack_basic", "label": "Completar IA"})
-	items.append({"action": "attack_kick", "label": "Dif. IA"})
-	items.append({"action": "pause", "label": "Combatir"})
-	ControllerPrompts.populate_prompt_bar(_dyn_controls_bar, items, 18, 10)
+	var fam: String = GameConfig.get_primary_controller_family()
+	var items: Array = []
+	if fam == "keyboard":
+		items = [
+			{"action": "move", "label": "Mover"},
+			{"action": "confirm", "label": "Elegir"},
+			{"action": "cancel", "label": "Soltar / Atrás"},
+			{"key": "TAB", "label": "1v1/2v2/3v3"},
+		]
+		if GameConfig.game_mode == "local":
+			items.append({"key": "C", "label": "Completar IA"})
+			items.append({"key": "H", "label": "Cambiar Disp."})
+		items.append({"key": "F", "label": "Dif. IA"})
+		items.append({"key": "ENTER", "label": "Combatir"})
+	else:
+		items = [
+			{"action": "move", "label": "Mover"},
+			{"action": "confirm", "label": "Elegir"},
+			{"action": "cancel", "label": "Soltar / Atrás"},
+			{"actions": ["block", "dash"], "joiner": "/", "label": "1v1/2v2/3v3"},
+		]
+		if GameConfig.game_mode == "local":
+			items.append({"action": "attack_basic", "label": "Completar IA"})
+			items.append({"action": "view", "label": "Cambiar Disp."})
+		items.append({"action": "attack_kick", "label": "Dif. IA"})
+		items.append({"action": "pause", "label": "Combatir"})
+	ControllerPrompts.populate_prompt_bar(_dyn_controls_bar, items, 18, 10, fam)
 
 
 func _on_slots_or_devices_changed() -> void:
@@ -255,33 +278,49 @@ func _on_ia_diff_pressed() -> void:
 	_refresh_all()
 
 
+func _set_guided_button_content(btn: Button, glyph_action: String, kb_key: String, label_text: String, show_glyph: bool) -> void:
+	if not is_instance_valid(btn):
+		return
+	btn.text = ""
+	var row := btn.get_node_or_null("GuideRow") as HBoxContainer
+	if row == null:
+		row = HBoxContainer.new()
+		row.name = "GuideRow"
+		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(row)
+	for ch in row.get_children():
+		row.remove_child(ch)
+		ch.queue_free()
+
+	if show_glyph:
+		var fam: String = GameConfig.get_primary_controller_family()
+		var glyph: Control = ControllerPrompts.create_keycap(kb_key, 17) if fam == "keyboard" else ControllerPrompts.create_action_glyph(glyph_action, 17, fam)
+		row.add_child(glyph)
+
+	var lbl := Label.new()
+	lbl.text = label_text
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	lbl.add_theme_constant_override("outline_size", 3)
+	row.add_child(lbl)
+
+
 func _refresh_ia_diff_btn() -> void:
 	var is_ai: bool = (GameConfig.game_mode == "vs_ai" or GameConfig.has_active_ai())
 	ia_diff_btn.visible = is_ai
 	if is_ai:
 		var lbl: String = String(GameConfig.get_ai_difficulty_params().get("label", "NORMAL"))
-		ia_diff_btn.text = "IA: %s" % lbl
+		_set_guided_button_content(ia_diff_btn, "attack_kick", "F", "IA: %s" % lbl, true)
 
 
 func _setup_center_btn_overlays() -> void:
 	_btn_sel_frames.clear()
-	var pairs: Dictionary = {
-		BTN_1V1_ID: btn_1v1,
-		BTN_2V2_ID: btn_2v2,
-		BTN_3V3_ID: btn_3v3,
-		BTN_FILL_AI_ID: fill_ai_btn,
-		BTN_IA_DIFF_ID: ia_diff_btn,
-	}
-	for bid in pairs.keys():
-		var b: Button = pairs[bid]
-		if not is_instance_valid(b):
-			continue
-		var ov := Panel.new()
-		ov.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.visible = false
-		b.add_child(ov)
-		_btn_sel_frames[bid] = ov
 
 
 func _is_center_btn_id(entry_id: String) -> bool:
@@ -289,12 +328,7 @@ func _is_center_btn_id(entry_id: String) -> bool:
 
 
 func _get_center_nav_column() -> Array[String]:
-	var col: Array[String] = ["random", BTN_1V1_ID]
-	if is_instance_valid(fill_ai_btn) and fill_ai_btn.visible:
-		col.append(BTN_FILL_AI_ID)
-	if is_instance_valid(ia_diff_btn) and ia_diff_btn.visible:
-		col.append(BTN_IA_DIFF_ID)
-	return col
+	return ["random"]
 
 
 func _activate_center_btn(entry_id: String) -> bool:
@@ -384,13 +418,10 @@ func _init_cursors() -> void:
 
 
 func _ensure_valid_cursors() -> void:
-	var center_col: Array[String] = _get_center_nav_column()
 	for i in range(GameConfig.slots.size()):
 		var cur_id: String = String(_slot_cursor.get(i, ""))
 		if _is_center_btn_id(cur_id):
-			var visible_match: bool = (cur_id == BTN_2V2_ID) or (cur_id == BTN_3V3_ID) or (cur_id in center_col)
-			if not visible_match:
-				_slot_cursor[i] = "random"
+			_slot_cursor[i] = "random"
 		elif cur_id == "" or (cur_id != "random" and not _tile_buttons.has(cur_id)):
 			_slot_cursor[i] = _get_first_valid_entry()
 
@@ -669,15 +700,62 @@ func _move_slot_cursor_2d(slot_idx: int, dx: int, dy: int) -> void:
 		_refresh_all()
 
 
+func _tile_char_id(tile_key: String) -> String:
+	if tile_key.begins_with("fugitives:"):
+		return tile_key.substr(10)
+	if tile_key.begins_with("security:"):
+		return tile_key.substr(9)
+	return tile_key
+
+
+func _tile_forced_team(tile_key: String) -> String:
+	if tile_key.begins_with("fugitives:"):
+		return "fugitives"
+	if tile_key.begins_with("security:"):
+		return "security"
+	return ""
+
+
+func _slot_picked_tile_key(slot_data: Dictionary) -> String:
+	var cid: String = String(slot_data.get("character_id", ""))
+	if cid == "":
+		return ""
+	var c: Dictionary = GameConfig.get_character(cid)
+	if String(c.get("faction", "")) == "special":
+		return "%s:%s" % [GameConfig.get_slot_effective_team(slot_data), cid]
+	return cid
+
+
+func _is_char_taken_in_opposite_team(cid: String, target_team: String, active: Array[Dictionary]) -> Dictionary:
+	if target_team == "":
+		return {"taken": false, "by_tag": "", "slot_idx": -1}
+	for i in range(active.size()):
+		var s: Dictionary = active[i]
+		var dt: String = String(s["device_type"])
+		if not GameConfig.is_human_device(dt) or not bool(s.get("picked", false)):
+			continue
+		if String(s["character_id"]) == cid:
+			if GameConfig.get_slot_effective_team(s) != target_team:
+				return {"taken": true, "by_tag": String(s["tag"]), "slot_idx": i}
+	return {"taken": false, "by_tag": "", "slot_idx": -1}
+
+
 func _resolve_random_character_for_slot(slot_idx: int) -> String:
-	var valid_ids: Array[String] = []
-	for c in GameConfig.CHARACTERS:
-		var cid: String = String(c["id"])
-		if bool(GameConfig.can_slot_pick_character(slot_idx, cid)["ok"]):
-			valid_ids.append(cid)
-	if valid_ids.is_empty():
-		return String(GameConfig.CHARACTERS[0]["id"])
-	return valid_ids[randi() % valid_ids.size()]
+	var active: Array[Dictionary] = GameConfig.get_active_slots()
+	var valid_keys: Array[String] = []
+	var all_keys: Array[String] = []
+	all_keys.append_array(_fug_tile_keys)
+	all_keys.append_array(_sec_tile_keys)
+	for k in all_keys:
+		var cid: String = _tile_char_id(k)
+		var f_team: String = _tile_forced_team(k)
+		if f_team != "" and bool(_is_char_taken_in_opposite_team(cid, f_team, active)["taken"]):
+			continue
+		if bool(GameConfig.can_slot_pick_character(slot_idx, cid, f_team)["ok"]):
+			valid_keys.append(k)
+	if valid_keys.is_empty():
+		return _get_first_valid_entry()
+	return valid_keys[randi() % valid_keys.size()]
 
 
 func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
@@ -688,11 +766,22 @@ func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
 	if slot_idx < 0 or slot_idx >= active.size():
 		return false
 
-	var cid: String = entry_id
+	var resolved_key: String = entry_id
 	if entry_id == "random":
-		cid = _resolve_random_character_for_slot(slot_idx)
+		resolved_key = _resolve_random_character_for_slot(slot_idx)
 
-	var check: Dictionary = GameConfig.can_slot_pick_character(slot_idx, cid)
+	var cid: String = _tile_char_id(resolved_key)
+	var forced_team: String = _tile_forced_team(resolved_key)
+
+	if forced_team != "":
+		var opp_info: Dictionary = _is_char_taken_in_opposite_team(cid, forced_team, active)
+		if bool(opp_info["taken"]):
+			var char_name: String = String(GameConfig.get_character(cid)["name"])
+			GameConfig.vibrate_slot(slot_idx, 0.55, 0.40, 0.14)
+			_shake_character_tile(entry_id, "¡%s ya está en el bando contrario (%s)!" % [char_name, String(opp_info["by_tag"])])
+			return false
+
+	var check: Dictionary = GameConfig.can_slot_pick_character(slot_idx, cid, forced_team)
 	if not bool(check["ok"]):
 		GameConfig.vibrate_slot(slot_idx, 0.55, 0.40, 0.14)
 		_shake_character_tile(entry_id, String(check["message"]))
@@ -707,8 +796,9 @@ func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
 
 	active[slot_idx]["character_id"] = cid
 	active[slot_idx]["picked"] = true
-	_slot_cursor[slot_idx] = cid
-	_slot_last_char[slot_idx] = cid
+	active[slot_idx]["team_override"] = forced_team
+	_slot_cursor[slot_idx] = resolved_key
+	_slot_last_char[slot_idx] = resolved_key
 	if has_ai:
 		GameConfig.sync_ai_bots_balanced()
 
@@ -741,10 +831,12 @@ func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
 func _pick_up_token(slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= GameConfig.slots.size():
 		return
-	var cur_cid: String = String(GameConfig.slots[slot_idx]["character_id"])
+	var prev_key: String = _slot_picked_tile_key(GameConfig.slots[slot_idx])
 	GameConfig.slots[slot_idx]["picked"] = false
-	_slot_cursor[slot_idx] = cur_cid
-	_slot_last_char[slot_idx] = cur_cid
+	GameConfig.slots[slot_idx]["team_override"] = ""
+	if prev_key != "" and _tile_buttons.has(prev_key):
+		_slot_cursor[slot_idx] = prev_key
+		_slot_last_char[slot_idx] = prev_key
 	if GameConfig.has_active_ai():
 		GameConfig.sync_ai_bots_balanced()
 	AudioManager.play_sfx("ui_cancel", -3.0, 0.03)
@@ -790,6 +882,14 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_on_ia_diff_pressed()
 				return
+			KEY_H:
+				if GameConfig.game_mode == "local":
+					get_viewport().set_input_as_handled()
+					if GameConfig.pending_rebind_slot != -1:
+						_on_pedestal_device_switch_requested(GameConfig.pending_rebind_slot)
+					elif kb_slot != -1:
+						_on_pedestal_device_switch_requested(kb_slot)
+					return
 			KEY_C:
 				if GameConfig.game_mode == "local":
 					get_viewport().set_input_as_handled()
@@ -797,6 +897,11 @@ func _input(event: InputEvent) -> void:
 					return
 			KEY_ESCAPE, KEY_BACKSPACE:
 				get_viewport().set_input_as_handled()
+				if GameConfig.pending_rebind_slot != -1:
+					GameConfig.cancel_pending_rebind()
+					AudioManager.play_sfx("ui_cancel", -3.0, 0.03)
+					_refresh_all()
+					return
 				if kb_slot != -1 and bool(GameConfig.slots[kb_slot].get("picked", false)):
 					_pick_up_token(kb_slot)
 				else:
@@ -876,6 +981,10 @@ func _input(event: InputEvent) -> void:
 				if GameConfig.game_mode == "local":
 					get_viewport().set_input_as_handled()
 					_on_fill_ai_pressed()
+			JOY_BUTTON_BACK:
+				if GameConfig.game_mode == "local" and slot_idx != -1:
+					get_viewport().set_input_as_handled()
+					_on_pedestal_device_switch_requested(slot_idx)
 			JOY_BUTTON_A:
 				get_viewport().set_input_as_handled()
 				if slot_idx != -1 and not bool(GameConfig.slots[slot_idx].get("picked", false)):
@@ -934,6 +1043,31 @@ func _launch_match(from_timeout: bool) -> void:
 		var ar: Dictionary = GameConfig.get_arena(GameConfig.selected_stage_choice)
 		GameConfig.selected_arena_id = String(ar["id"])
 		VsTransitionOverlay.launch_to_arena(get_tree(), ar)
+
+
+func _on_pedestal_device_switch_requested(slot_idx: int) -> void:
+	if _launching or GameConfig.game_mode != "local":
+		return
+	var res: Dictionary = GameConfig.request_slot_device_switch(slot_idx)
+	var st: String = String(res.get("status", ""))
+	var msg: String = String(res.get("message", ""))
+	if bool(res.get("ok", false)):
+		AudioManager.play_sfx("ui_cancel" if st == "cancelled" else "ui_accept", -3.0, 0.04)
+		_show_temp_info(msg, Color(1.0, 0.86, 0.28, 1.0) if st == "waiting" else Color(0.28, 0.96, 1.0, 1.0))
+	else:
+		AudioManager.play_sfx("ui_cancel", -2.0, 0.03)
+		_show_temp_warning(msg)
+	_refresh_all()
+
+
+func _show_temp_info(msg: String, tint: Color) -> void:
+	if msg == "":
+		return
+	_warn_override_timer = 2.2
+	if _warn_tween and _warn_tween.is_valid():
+		_warn_tween.kill()
+	status_msg.text = msg
+	status_msg.modulate = tint
 
 
 func _show_temp_warning(msg: String) -> void:
@@ -1006,30 +1140,47 @@ func _build_roster_tiles() -> void:
 	_tile_sel_frames.clear()
 	_tile_holders.clear()
 	_tile_factions.clear()
+	_tile_portraits.clear()
+	_fug_tile_keys.clear()
+	_sec_tile_keys.clear()
 
-	var fug_ids: Array[String] = []
-	var sec_ids: Array[String] = []
+	var fug_native: Array[String] = []
+	var sec_native: Array[String] = []
+	var special_ids: Array[String] = []
 	for c in GameConfig.CHARACTERS:
 		var cid: String = String(c["id"])
-		if String(c["faction"]) == "security":
-			sec_ids.append(cid)
+		var fac: String = String(c.get("faction", "fugitives"))
+		if fac == "fugitives":
+			fug_native.append(cid)
+		elif fac == "security":
+			sec_native.append(cid)
 		else:
-			fug_ids.append(cid)
+			special_ids.append(cid)
 
-	var fug_rows: int = maxi(2, ceili(float(fug_ids.size()) / float(COLS_PER_FACTION)))
-	var sec_rows: int = maxi(2, ceili(float(sec_ids.size()) / float(COLS_PER_FACTION)))
+	for cid in fug_native:
+		_fug_tile_keys.append(cid)
+	for sp_id in special_ids:
+		_fug_tile_keys.append("fugitives:" + sp_id)
+
+	for cid in sec_native:
+		_sec_tile_keys.append(cid)
+	for sp_id in special_ids:
+		_sec_tile_keys.append("security:" + sp_id)
+
+	var fug_rows: int = maxi(2, ceili(float(_fug_tile_keys.size()) / float(COLS_PER_FACTION)))
+	var sec_rows: int = maxi(2, ceili(float(_sec_tile_keys.size()) / float(COLS_PER_FACTION)))
 	var num_rows: int = maxi(fug_rows, sec_rows)
 
 	var fug_cells: int = fug_rows * COLS_PER_FACTION
 	var sec_cells: int = sec_rows * COLS_PER_FACTION
 
 	for k in range(fug_cells):
-		var entry_id: String = fug_ids[k] if k < fug_ids.size() else ""
-		fug_grid.add_child(_create_character_tile(entry_id, Color(0.0, 0.90, 1.0, 1.0)))
+		var entry_id: String = _fug_tile_keys[k] if k < _fug_tile_keys.size() else ""
+		fug_grid.add_child(_create_character_tile(entry_id, Color(0.0, 0.90, 1.0, 1.0), "fugitives"))
 
 	for k in range(sec_cells):
-		var entry_id: String = sec_ids[k] if k < sec_ids.size() else ""
-		sec_grid.add_child(_create_character_tile(entry_id, Color(1.0, 0.12, 0.35, 1.0)))
+		var entry_id: String = _sec_tile_keys[k] if k < _sec_tile_keys.size() else ""
+		sec_grid.add_child(_create_character_tile(entry_id, Color(1.0, 0.12, 0.35, 1.0), "security"))
 
 	_build_random_tile_into(random_holder)
 
@@ -1039,11 +1190,11 @@ func _build_roster_tiles() -> void:
 		var row_arr: Array[String] = []
 		for c_i in range(COLS_PER_FACTION):
 			var f_idx: int = r * COLS_PER_FACTION + c_i
-			row_arr.append(fug_ids[f_idx] if f_idx < fug_ids.size() else "")
+			row_arr.append(_fug_tile_keys[f_idx] if f_idx < _fug_tile_keys.size() else "")
 		row_arr.append("random")
 		for c_i in range(COLS_PER_FACTION):
 			var s_idx: int = r * COLS_PER_FACTION + c_i
-			row_arr.append(sec_ids[s_idx] if s_idx < sec_ids.size() else "")
+			row_arr.append(_sec_tile_keys[s_idx] if s_idx < _sec_tile_keys.size() else "")
 		_nav_grid.append(row_arr)
 
 
@@ -1121,7 +1272,7 @@ func _build_random_tile_into(holder: Control) -> void:
 	_tile_sel_frames["random"] = sel_frame
 
 
-func _create_character_tile(entry_id: String, fac_col: Color) -> Control:
+func _create_character_tile(entry_id: String, fac_col: Color, side_faction: String = "fugitives") -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(114, 70)
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1158,7 +1309,8 @@ func _create_character_tile(entry_id: String, fac_col: Color) -> Control:
 	btn.focus_mode = Control.FOCUS_NONE
 	holder.add_child(btn)
 
-	var c: Dictionary = GameConfig.get_character(entry_id)
+	var cid: String = _tile_char_id(entry_id)
+	var c: Dictionary = GameConfig.get_character(cid)
 	var portrait_tex: Texture2D = load(String(c["portrait"])) as Texture2D
 
 	var tex_rect := TextureRect.new()
@@ -1173,6 +1325,26 @@ func _create_character_tile(entry_id: String, fac_col: Color) -> Control:
 	tex_rect.texture = portrait_tex
 	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(tex_rect)
+
+	if String(c.get("faction", "")) == "special":
+		var star_lbl := Label.new()
+		star_lbl.anchor_left = 1.0
+		star_lbl.anchor_right = 1.0
+		star_lbl.anchor_top = 1.0
+		star_lbl.anchor_bottom = 1.0
+		star_lbl.offset_left = -18.0
+		star_lbl.offset_top = -17.0
+		star_lbl.offset_right = -4.0
+		star_lbl.offset_bottom = -2.0
+		star_lbl.text = "★"
+		star_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		star_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		star_lbl.add_theme_font_size_override("font_size", 10)
+		star_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24, 1.0))
+		star_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+		star_lbl.add_theme_constant_override("outline_size", 3)
+		star_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(star_lbl)
 
 	var lock_ov := ColorRect.new()
 	lock_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1211,7 +1383,8 @@ func _create_character_tile(entry_id: String, fac_col: Color) -> Control:
 	_tile_lock_overlays[entry_id] = lock_ov
 	_tile_sel_frames[entry_id] = sel_frame
 	_tile_holders[entry_id] = holder
-	_tile_factions[entry_id] = String(c["faction"])
+	_tile_factions[entry_id] = side_faction
+	_tile_portraits[entry_id] = tex_rect
 	return holder
 
 
@@ -1261,7 +1434,7 @@ func _on_tile_clicked(entry_id: String) -> void:
 	if kb_slot == -1:
 		return
 	if bool(GameConfig.slots[kb_slot].get("picked", false)):
-		if String(GameConfig.slots[kb_slot]["character_id"]) == entry_id:
+		if _slot_picked_tile_key(GameConfig.slots[kb_slot]) == entry_id:
 			_pick_up_token(kb_slot)
 			return
 		_try_drop_token(kb_slot, entry_id)
@@ -1269,7 +1442,7 @@ func _on_tile_clicked(entry_id: String) -> void:
 	_try_drop_token(kb_slot, entry_id)
 
 
-func _make_player_badge(label_text: String, col: Color, is_placed: bool) -> PanelContainer:
+func _make_player_badge(label_text: String, col: Color, is_placed: bool, is_locked_cross: bool = false) -> PanelContainer:
 	var coin := PanelContainer.new()
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
@@ -1281,7 +1454,10 @@ func _make_player_badge(label_text: String, col: Color, is_placed: bool) -> Pane
 	sb.border_width_right = 2
 	sb.border_width_top = 2
 	sb.border_width_bottom = 2
-	if is_placed:
+	if is_locked_cross:
+		sb.bg_color = Color(0.18, 0.04, 0.08, 0.94)
+		sb.border_color = Color(1.0, 0.34, 0.42, 0.92)
+	elif is_placed:
 		sb.bg_color = col
 		sb.border_color = Color(0.03, 0.03, 0.06, 0.98)
 	else:
@@ -1292,9 +1468,9 @@ func _make_player_badge(label_text: String, col: Color, is_placed: bool) -> Pane
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.add_theme_font_size_override("font_size", 8)
-	lbl.add_theme_color_override("font_color", Color.WHITE if is_placed else col)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.76, 1.0) if is_locked_cross else (Color.WHITE if is_placed else col))
 	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	lbl.add_theme_constant_override("outline_size", 3 if is_placed else 2)
+	lbl.add_theme_constant_override("outline_size", 3 if (is_placed or is_locked_cross) else 2)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.add_child(lbl)
 	return coin
@@ -1333,19 +1509,19 @@ func _refresh_all() -> void:
 		var empty_slots: int = int(val["empty"])
 		if GameConfig.has_active_ai():
 			fill_ai_btn.disabled = false
-			fill_ai_btn.text = "✕ QUITAR IAs"
+			_set_guided_button_content(fill_ai_btn, "attack_basic", "C", "✕ QUITAR IAs", true)
 			_style_format_btn(fill_ai_btn, true)
 		elif empty_slots > 0 and humans >= 2:
 			fill_ai_btn.disabled = false
-			fill_ai_btn.text = "+ COMPLETAR IA"
+			_set_guided_button_content(fill_ai_btn, "attack_basic", "C", "+ COMPLETAR IA", true)
 			_style_format_btn(fill_ai_btn, false)
 		elif empty_slots > 0:
 			fill_ai_btn.disabled = true
-			fill_ai_btn.text = "MÍN. 2 JUGADORES"
+			_set_guided_button_content(fill_ai_btn, "attack_basic", "C", "MÍN. 2 JUGADORES", false)
 			_style_format_btn(fill_ai_btn, false)
 		else:
 			fill_ai_btn.disabled = true
-			fill_ai_btn.text = "EQUIPO COMPLETO"
+			_set_guided_button_content(fill_ai_btn, "attack_basic", "C", "EQUIPO COMPLETO", false)
 			_style_format_btn(fill_ai_btn, false)
 
 	_refresh_ia_diff_btn()
@@ -1442,11 +1618,16 @@ func _refresh_all() -> void:
 		var coin_row: HBoxContainer = _tile_coin_rows[entry_id]
 		var lock_ov: ColorRect = _tile_lock_overlays[entry_id]
 		var sel_frame: Panel = _tile_sel_frames.get(entry_id) as Panel
+		var portrait := _tile_portraits.get(entry_id, null) as TextureRect
 		for child in coin_row.get_children():
 			child.queue_free()
 
+		var cid: String = _tile_char_id(entry_id)
+		var forced_team: String = _tile_forced_team(entry_id)
+
 		var has_placed: bool = false
 		var has_cursor: bool = false
+		var locked_by_other_team: bool = false
 		var placed_human_col: Color = Color.TRANSPARENT
 		var placed_ai_col: Color = Color.TRANSPARENT
 		var cursor_col: Color = Color.TRANSPARENT
@@ -1459,15 +1640,19 @@ func _refresh_all() -> void:
 			var slot_col: Color = GameConfig.get_slot_color(i)
 			var tag: String = String(slot_badges.get(i, String(s["tag"])))
 			var is_picked: bool = bool(s.get("picked", false))
+			var picked_key: String = _slot_picked_tile_key(s)
 
 			if is_picked:
-				if entry_id != "random" and String(s["character_id"]) == entry_id:
+				if entry_id != "random" and picked_key == entry_id:
 					has_placed = true
 					if dt != "ai" and placed_human_col == Color.TRANSPARENT:
 						placed_human_col = slot_col
 					elif dt == "ai" and placed_ai_col == Color.TRANSPARENT:
 						placed_ai_col = slot_col
 					coin_row.add_child(_make_player_badge(tag, slot_col, true))
+				elif forced_team != "" and GameConfig.is_human_device(dt) and String(s["character_id"]) == cid and picked_key != entry_id:
+					locked_by_other_team = true
+					coin_row.add_child(_make_player_badge("✕ " + tag, slot_col, false, true))
 			else:
 				if String(_slot_cursor.get(i, "")) == entry_id:
 					has_cursor = true
@@ -1483,9 +1668,18 @@ func _refresh_all() -> void:
 		elif placed_ai_col != Color.TRANSPARENT:
 			highlight_col = placed_ai_col
 
-		lock_ov.visible = has_placed and GameConfig.game_mode == "local"
+		if locked_by_other_team:
+			lock_ov.color = Color(0.02, 0.02, 0.05, 0.66)
+			lock_ov.visible = true
+			if is_instance_valid(portrait):
+				portrait.modulate = Color(0.42, 0.44, 0.50, 0.85)
+		else:
+			lock_ov.color = Color(0.02, 0.03, 0.06, 0.28)
+			lock_ov.visible = has_placed and GameConfig.game_mode == "local"
+			if is_instance_valid(portrait):
+				portrait.modulate = Color.WHITE
 
-		var base_col: Color = Color(1.0, 0.84, 0.24, 1.0) if entry_id == "random" else GameConfig.get_faction_color(String(GameConfig.get_character(entry_id)["faction"]))
+		var base_col: Color = Color(1.0, 0.84, 0.24, 1.0) if entry_id == "random" else GameConfig.get_faction_color(String(_tile_factions.get(entry_id, "fugitives")))
 
 		var sb := StyleBoxFlat.new()
 		sb.shadow_color = Color(0.02, 0.015, 0.05, 0.88)
@@ -1514,6 +1708,15 @@ func _refresh_all() -> void:
 				fsb.shadow_offset = Vector2.ZERO
 				sel_frame.add_theme_stylebox_override("panel", fsb)
 				sel_frame.visible = true
+		elif locked_by_other_team:
+			sb.bg_color = Color(0.04, 0.03, 0.05, 0.92)
+			sb.border_width_left = 1
+			sb.border_width_right = 1
+			sb.border_width_top = 1
+			sb.border_width_bottom = 1
+			sb.border_color = Color(0.95, 0.24, 0.34, 0.45)
+			if is_instance_valid(sel_frame):
+				sel_frame.visible = false
 		else:
 			sb.bg_color = Color(0.035, 0.052, 0.098, 0.90)
 			sb.border_width_left = 1
@@ -1540,7 +1743,7 @@ func _refresh_all() -> void:
 		if _is_center_btn_id(cur_entry):
 			cur_entry = String(_slot_last_char.get(i, _get_first_valid_entry()))
 		var is_rnd_hover: bool = (not is_picked) and (cur_entry == "random") and (dt != "empty")
-		var display_cid: String = String(s["character_id"]) if is_picked else ("" if is_rnd_hover else cur_entry)
+		var display_cid: String = String(s["character_id"]) if is_picked else ("" if is_rnd_hover else _tile_char_id(cur_entry))
 		var pcol: Color = GameConfig.get_player_color(i, dt)
 		var dev_lbl: String = "TECLADO"
 		if dt == "joypad":
@@ -1554,6 +1757,7 @@ func _refresh_all() -> void:
 			dev_lbl = "LIBRE"
 
 		var face_left: bool = (i >= half)
+		var eff_team: String = GameConfig.get_slot_effective_team(s) if is_picked else _tile_forced_team(cur_entry)
 		_pedestals[i].update_state(
 			i,
 			String(s["tag"]),
@@ -1563,7 +1767,9 @@ func _refresh_all() -> void:
 			is_picked,
 			is_rnd_hover,
 			face_left,
-			pcol
+			pcol,
+			eff_team,
+			GameConfig.is_slot_waiting_rebind(i)
 		)
 
 

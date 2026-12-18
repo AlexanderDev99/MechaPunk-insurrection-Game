@@ -15,6 +15,7 @@ signal combo_updated(combo_count: int, move_label: String)
 signal keycard_drop_requested(fighter: Node, launch_velocity: Vector3)
 signal shield_broken(fighter: Node)
 signal ping_requested(fighter: Node)
+signal weapon_state_changed(weapon_id: String, ammo: int, max_ammo: int, time_left: float, max_time: float)
 
 enum AttackKind {
 	NONE,
@@ -27,6 +28,11 @@ enum AttackKind {
 	LOW_SWEEP,
 	AIR_SPIKE,
 	DASH_STRIKE,
+	PLASMA_BURST,
+	PLASMA_ORB,
+	HAMMER_QUICK,
+	HAMMER_CHARGE_SLAM,
+	GRENADE_PLANT,
 }
 
 @export var slot_index: int = 0
@@ -187,6 +193,19 @@ var _outline_mat: ShaderMaterial = null
 var _last_outline_tex: Texture2D = null
 var _last_outline_tint: Color = Color(-1.0, -1.0, -1.0, -1.0)
 
+# Armamento aleatorio en arena (Fase 3)
+var active_weapon_id: String = ""
+var weapon_ammo: int = 0
+var weapon_max_ammo: int = 0
+var weapon_time_left: float = 0.0
+var weapon_max_time: float = 0.0
+var weapon_cd_timer: float = 0.0
+var _charge_weapon_mode: String = "" # "", "plasma", "hammer"
+var _weapon_hud_sync_accum: float = 0.0
+var _pending_clear_weapon: bool = false
+var weapon_spawner_ref: Node = null
+var _weapon_fallback_sprite: Sprite3D = null
+
 
 func _ready() -> void:
 	platform_floor_layers = 0
@@ -198,6 +217,7 @@ func _ready() -> void:
 	sprite.play("idle")
 	status_label.visible = false
 	_ensure_carrier_fx()
+	_ensure_weapon_fallback_sprite()
 	_ensure_outline_material()
 	_update_facing(1 if team == "fugitives" else -1)
 	_update_tag_label()
@@ -305,9 +325,9 @@ func _update_player_identity_visuals() -> void:
 	if fighter_light:
 		fighter_light.light_color = CARRIER_GOLD_LIGHT if has_keycard else NEUTRAL_FIGHTER_LIGHT
 		fighter_light.light_energy = 2.6 if has_keycard else 1.5
-	# El color de equipo (Azul / Rojo) se aplica únicamente al escudo, aro de carga y tarjetas
-	_tint_mesh_material(shield_mesh, Color(team_color.r, team_color.g, team_color.b, 0.28), team_color, 2.2)
-	_tint_mesh_material(charge_ring, Color(team_color.r, team_color.g, team_color.b, 0.78), team_color, 3.0)
+	# El color asignado al jugador se aplica al contorno, escudo y aro de ataque cargado
+	_tint_mesh_material(shield_mesh, Color(player_color.r, player_color.g, player_color.b, 0.28), player_color, 2.2)
+	_tint_mesh_material(charge_ring, Color(player_color.r, player_color.g, player_color.b, 0.78), player_color, 3.0)
 	_ensure_outline_material()
 	if _outline_mat != null:
 		_outline_mat.set_shader_parameter("outline_color", player_color)
@@ -321,6 +341,9 @@ func configure_slot(slot_data: Dictionary, char_cfg: Dictionary, card_ref: Maste
 	joypad_id = int(slot_data["joypad_id"])
 	keycard_ref = card_ref
 	apply_character_config(char_cfg)
+	if String(char_cfg.get("faction", "")) == "special":
+		team = GameConfig.get_slot_effective_team(slot_data)
+		team_color = GameConfig.get_faction_color(team)
 	_update_facing(1 if team == "fugitives" else -1)
 	_update_player_identity_visuals()
 	_update_tag_label()
@@ -413,8 +436,6 @@ func _input(event: InputEvent) -> void:
 			attack_heavy_buffer = 0.14
 		"dash":
 			dash_buffer_timer = 0.12
-		"move_down":
-			drop_buffer_timer = 0.12
 
 
 func set_vfx_pool(vfx_pool: VFXPoolManager3D) -> void:
@@ -522,27 +543,26 @@ func _process_human_control(delta: float) -> void:
 	var holding_block := GameConfig.is_holding_block(device_type, joypad_id)
 	var holding_jump := GameConfig.is_holding_jump(device_type, joypad_id)
 	var holding_rt := GameConfig.is_holding_dash_trigger(device_type, joypad_id)
-	var joy_drop_eligible := (device_type == "joypad" or device_type == "any")
 	var effective_speed := move_speed * (carrier_speed_multiplier if has_keycard else 1.0)
 
-	# Flancos para gatillo RT (dash) y stick abajo (bajar plataforma) en mando
+	# Flanco para gatillo RT (dash) en mando
 	if holding_rt and not _prev_rt_held:
 		dash_buffer_timer = 0.12
-	if holding_down and not _prev_down_held and joy_drop_eligible:
-		drop_buffer_timer = 0.12
 	var jump_just_released := _prev_jump_held and not holding_jump
 	_prev_rt_held = holding_rt
 	_prev_down_held = holding_down
 	_prev_jump_held = holding_jump
 
-	# Dash direccional
-	if dash_buffer_timer > 0.0 and dash_cd_timer <= 0.0 and not is_dashing:
+	var weapon_charge_locked: bool = is_charging_heavy and (_charge_weapon_mode == "hammer" or _charge_weapon_mode == "plasma")
+
+	# Dash direccional (bloqueado mientras carga el arma o el martillo 0.5s)
+	if not weapon_charge_locked and dash_buffer_timer > 0.0 and dash_cd_timer <= 0.0 and not is_dashing:
 		dash_buffer_timer = 0.0
 		_start_dash(input_x)
 
 	if is_dashing:
-		# Dash + Ataque cancela el dash en un Dash Strike limpio que abre combo
-		if (attack_basic_buffer > 0.0 or attack_kick_buffer > 0.0) and dash_timer < dash_duration - 0.025:
+		# Dash + Ataque cancela el dash en un Dash Strike limpio que abre combo (solo sin arma activa)
+		if active_weapon_id == "" and (attack_basic_buffer > 0.0 or attack_kick_buffer > 0.0) and dash_timer < dash_duration - 0.025:
 			attack_basic_buffer = 0.0
 			attack_kick_buffer = 0.0
 			is_dashing = false
@@ -559,7 +579,7 @@ func _process_human_control(delta: float) -> void:
 			return
 
 	# Escudo / Bloqueo defensivo (con ventana inicial de Parry Perfecto de 0.16s)
-	if holding_block and is_on_floor() and current_attack == AttackKind.NONE and not is_charging_heavy and shield_hp > 0.0:
+	if not weapon_charge_locked and holding_block and is_on_floor() and current_attack == AttackKind.NONE and not is_charging_heavy and shield_hp > 0.0:
 		if not _was_blocking and parry_cooldown_timer <= 0.0:
 			parry_window_timer = PARRY_WINDOW
 			parry_cooldown_timer = PARRY_COOLDOWN
@@ -584,11 +604,6 @@ func _process_human_control(delta: float) -> void:
 	if shield_regen_wait <= 0.0 and shield_hp < max_shield:
 		shield_hp = minf(max_shield, shield_hp + shield_regen_rate * delta)
 		shield_changed.emit(shield_hp, max_shield)
-
-	# Bajar a través de pasarelas elevadas
-	if is_on_floor() and drop_buffer_timer > 0.0 and not is_charging_heavy and global_position.y > 0.4:
-		drop_buffer_timer = 0.0
-		_start_drop_through()
 
 	# Si el jugador presiona Arriba + Ataque a la vez en el suelo (teclado W+J), priorizar Uppercut sin saltar accidentalmente
 	var want_grounded_uppercut := is_on_floor() and holding_up and current_attack == AttackKind.NONE and (attack_basic_buffer > 0.0 or attack_kick_buffer > 0.0)
@@ -640,9 +655,10 @@ func _process_human_control(delta: float) -> void:
 	# Movimiento horizontal
 	if is_charging_heavy:
 		velocity.x = move_toward(velocity.x, 0.0, ground_friction * delta)
-		var charge_ratio := clampf(charge_time / max_charge_time, 0.0, 1.0)
+		var charge_ratio := clampf(charge_time / _get_active_charge_max(), 0.0, 1.0)
 		sprite.position = Vector3(randf_range(-0.04, 0.04) * charge_ratio, 0.638, 0.0)
-		sprite.modulate = _get_active_sprite_tint().lerp(Color(1.45, 1.45, 1.45, 1.0), charge_ratio)
+		if flash_timer <= 0.0:
+			sprite.modulate = _get_active_sprite_tint().lerp(Color(1.45, 1.45, 1.45, 1.0), charge_ratio)
 	else:
 		if flash_timer <= 0.0:
 			sprite.position = Vector3(0.0, 0.638, 0.0)
@@ -708,7 +724,7 @@ func _process_ai_control(delta: float) -> void:
 			_trigger_shield_break(Vector3(-facing_dir, 0.3, 0.0))
 	elif is_charging_heavy:
 		velocity.x = move_toward(velocity.x, 0.0, ground_friction * delta)
-		var cr := clampf(charge_time / 0.65, 0.0, 1.0)
+		var cr := clampf(charge_time / maxf(_get_active_charge_max(), 0.1), 0.0, 1.0)
 		sprite.position = Vector3(randf_range(-0.04, 0.04) * cr, 0.638, 0.0)
 		sprite.modulate = _get_active_sprite_tint().lerp(Color(1.45, 1.45, 1.45, 1.0), cr)
 	else:
@@ -791,7 +807,7 @@ func _update_oneway_platform_mask() -> void:
 				if global_position.y < p.global_position.y - top_tol and global_position.y > p.global_position.y - 1.45:
 					inside_underside = true
 					break
-	var enable_oneway := (drop_through_timer <= 0.0) and (velocity.y <= 0.15) and (not inside_underside)
+	var enable_oneway := (velocity.y <= 0.15) and (not inside_underside)
 	set_collision_mask_value(2, enable_oneway)
 
 
@@ -864,6 +880,18 @@ func _update_timers(delta: float) -> void:
 	if dash_cd_timer > 0.0:
 		dash_cd_timer = maxf(0.0, dash_cd_timer - delta)
 		dash_cooldown_changed.emit(dash_cd_timer, dash_cooldown)
+	if weapon_cd_timer > 0.0:
+		weapon_cd_timer = maxf(0.0, weapon_cd_timer - delta)
+	if active_weapon_id != "" and weapon_max_time > 0.0:
+		weapon_time_left = maxf(0.0, weapon_time_left - delta)
+		_weapon_hud_sync_accum += delta
+		if _weapon_hud_sync_accum >= 0.10:
+			_weapon_hud_sync_accum = 0.0
+			_emit_weapon_state()
+		if weapon_time_left <= 0.0:
+			_pending_clear_weapon = true
+	if _pending_clear_weapon and current_attack == AttackKind.NONE and not is_charging_heavy:
+		clear_weapon()
 
 
 func _clear_input_buffers() -> void:
@@ -885,6 +913,9 @@ func _cancel_attack() -> void:
 	_hit_cancel_ready = false
 	_using_custom_attack_anim = false
 	is_charging_heavy = false
+	_charge_weapon_mode = ""
+	charge_time = 0.0
+	_charge_peak_vibrated = false
 	queued_kick_followup = false
 	queued_followup_kind = AttackKind.NONE
 	active_hit_phase = 0
@@ -892,6 +923,7 @@ func _cancel_attack() -> void:
 	sprite.speed_scale = 1.0
 	attack_hitbox.position.x = 0.65 * facing_dir
 	attack_hitbox.position.y = 0.72
+	attack_hitbox.scale = Vector3.ONE
 
 
 func _reset_combo() -> void:
@@ -910,10 +942,8 @@ func _apply_gravity(delta: float, fast_fall: bool) -> void:
 
 
 func _start_drop_through() -> void:
-	drop_through_timer = 0.24
-	set_collision_mask_value(2, false)
-	global_position.y -= 0.09
-	velocity.y = minf(velocity.y, -2.5)
+	# Las plataformas elevadas no son atravesables hacia abajo; se mantiene método vacío por compatibilidad.
+	drop_through_timer = 0.0
 
 
 func _start_dash(input_x: float) -> void:
@@ -982,15 +1012,58 @@ func _spawn_dash_ghost() -> void:
 func _handle_combat_input(delta: float, input_x: float, holding_up: bool = false, holding_down: bool = false) -> void:
 	if is_charging_heavy:
 		charge_time += delta
-		if not _charge_peak_vibrated and charge_time >= max_charge_time * 0.90:
+		var c_max: float = _get_active_charge_max()
+		if not _charge_peak_vibrated and charge_time >= c_max * 0.90:
 			_charge_peak_vibrated = true
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.78, 0.66, 0.18)
+
+		if _charge_weapon_mode == "hammer":
+			if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"hammer_charge"):
+				if sprite.animation != &"hammer_charge":
+					sprite.play(&"hammer_charge")
+					sprite.pause()
+				var ratio_h: float = clampf(charge_time / c_max, 0.0, 0.999)
+				sprite.frame = clampi(int(ratio_h * 3.0), 0, 2)
+			if (not is_on_floor()) or (device_type != "ai" and not GameConfig.is_holding_heavy(device_type, joypad_id)):
+				_cancel_attack()
+				return
+			if charge_time >= c_max:
+				last_charge_ratio = 1.0
+				is_charging_heavy = false
+				_charge_peak_vibrated = false
+				_charge_weapon_mode = ""
+				_consume_weapon_ammo(2)
+				_start_attack(AttackKind.HAMMER_CHARGE_SLAM, false)
+			return
+
+		if _charge_weapon_mode == "plasma":
+			if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"plasma_charge"):
+				if sprite.animation != &"plasma_charge":
+					sprite.play(&"plasma_charge")
+					sprite.pause()
+				var ratio_p: float = clampf(charge_time / c_max, 0.0, 0.999)
+				sprite.frame = clampi(int(ratio_p * 3.0), 0, 2)
+			if device_type != "ai" and not GameConfig.is_holding_heavy(device_type, joypad_id):
+				_cancel_attack()
+				return
+			if charge_time >= c_max:
+				is_charging_heavy = false
+				_charge_peak_vibrated = false
+				_charge_weapon_mode = ""
+				_consume_weapon_ammo(3)
+				_start_attack(AttackKind.PLASMA_ORB, not is_on_floor())
+			return
+
 		if (not GameConfig.is_holding_heavy(device_type, joypad_id)) or (not is_on_floor()) or charge_time >= max_charge_time:
 			last_charge_ratio = clampf(charge_time / max_charge_time, 0.0, 1.0)
 			is_charging_heavy = false
 			_charge_peak_vibrated = false
 			_start_attack(AttackKind.HEAVY, not is_on_floor())
 		return
+
+	if active_weapon_id != "" and current_attack == AttackKind.NONE:
+		if _handle_weapon_combat_input(input_x):
+			return
 
 	# Hit-cancel fluido y buffer de cadena durante golpes de combo (Golpe 1 -> Golpe 2 -> Finisher / Direccionales)
 	if current_attack in [AttackKind.JAB, AttackKind.DASH_STRIKE, AttackKind.COMBO_2]:
@@ -1109,6 +1182,16 @@ func _get_attack_move_label(kind: AttackKind) -> String:
 			return "METEORO"
 		AttackKind.DASH_STRIKE:
 			return "DASH STRIKE"
+		AttackKind.PLASMA_BURST:
+			return "RÁFAGA PLASMA"
+		AttackKind.PLASMA_ORB:
+			return "BOLA PLASMA"
+		AttackKind.HAMMER_QUICK:
+			return "MARTILLO"
+		AttackKind.HAMMER_CHARGE_SLAM:
+			return "IMPACTO MARTILLO"
+		AttackKind.GRENADE_PLANT:
+			return "GRANADA"
 	return "GOLPE"
 
 
@@ -1205,6 +1288,57 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 			velocity.x = facing_dir * maxf(absf(velocity.x), 7.6)
 			if not is_aerial:
 				velocity.y = maxf(velocity.y, 0.8)
+		AttackKind.PLASMA_BURST:
+			attack_failsafe_timer = 0.14
+			_play_attack_anim(&"plasma_burst", &"attack_jab", 2.35, 1)
+			AudioManager.play_sfx("dash", -3.8 + ai_vol_offset, 0.24)
+			if is_instance_valid(weapon_spawner_ref):
+				var muzzle_b := global_position + Vector3(0.75 * facing_dir, 0.72, 0.0)
+				weapon_spawner_ref.call("spawn_plasma_projectile", self, team, muzzle_b, facing_dir, "burst")
+			if is_instance_valid(EventManager):
+				EventManager.emit_weapon_used(self, "plasma_rifle", "burst", global_position)
+		AttackKind.PLASMA_ORB:
+			attack_failsafe_timer = 0.42
+			_play_attack_anim(&"plasma_charge", &"attack_heavy", 1.25, 3)
+			if _using_custom_attack_anim and sprite.sprite_frames:
+				sprite.frame = clampi(3, 0, maxi(sprite.sprite_frames.get_frame_count(&"plasma_charge") - 1, 0))
+			AudioManager.play_sfx("hit_heavy", -2.5 + ai_vol_offset, 0.18)
+			GameConfig.vibrate_joypad(device_type, joypad_id, 0.85, 0.78, 0.20)
+			if is_instance_valid(weapon_spawner_ref):
+				var muzzle_o := global_position + Vector3(0.82 * facing_dir, 0.74, 0.0)
+				weapon_spawner_ref.call("spawn_plasma_projectile", self, team, muzzle_o, facing_dir, "orb")
+			velocity.x = -facing_dir * 2.2
+			if is_instance_valid(EventManager):
+				EventManager.emit_weapon_used(self, "plasma_rifle", "orb", global_position)
+		AttackKind.HAMMER_QUICK:
+			attack_failsafe_timer = 0.26
+			attack_hitbox.position.x = 0.96 * facing_dir
+			attack_hitbox.scale = Vector3(1.55, 1.32, 1.0)
+			_play_attack_anim(&"hammer_quick", &"attack_heavy", 2.05, 2)
+			AudioManager.play_sfx("punch_swing", -2.0 + ai_vol_offset, -0.18)
+			velocity.x = facing_dir * maxf(absf(velocity.x), 4.6)
+			if is_instance_valid(EventManager):
+				EventManager.emit_weapon_used(self, "hydraulic_hammer", "quick", global_position)
+		AttackKind.HAMMER_CHARGE_SLAM:
+			attack_failsafe_timer = 0.46
+			attack_hitbox.position.x = 1.05 * facing_dir
+			attack_hitbox.scale = Vector3(1.85, 1.55, 1.0)
+			_play_attack_anim(&"hammer_charge", &"attack_heavy", 1.15, 3)
+			if _using_custom_attack_anim and sprite.sprite_frames:
+				sprite.frame = clampi(3, 0, maxi(sprite.sprite_frames.get_frame_count(&"hammer_charge") - 1, 0))
+			AudioManager.play_sfx("hit_heavy", 0.5 + ai_vol_offset, -0.14)
+			GameConfig.vibrate_joypad(device_type, joypad_id, 1.0, 0.95, 0.30)
+			if is_instance_valid(EventManager):
+				EventManager.emit_weapon_used(self, "hydraulic_hammer", "charge", global_position)
+		AttackKind.GRENADE_PLANT:
+			attack_failsafe_timer = 0.30
+			_play_attack_anim(&"grenade_plant", &"attack_low_sweep", 1.35, 1)
+			AudioManager.play_sfx("ui_accept", -3.0 + ai_vol_offset, -0.12)
+			if is_instance_valid(weapon_spawner_ref):
+				var drop_p := global_position + Vector3(0.42 * facing_dir, 0.12, 0.0)
+				weapon_spawner_ref.call("spawn_planted_grenade", self, team, drop_p)
+			if is_instance_valid(EventManager):
+				EventManager.emit_weapon_used(self, "grenade", "plant", global_position)
 
 
 func _check_attack_hitbox() -> void:
@@ -1292,6 +1426,26 @@ func _check_attack_hitbox() -> void:
 				base_kb = 3.6
 				kb_scaling = 2.1
 				kb_dir = Vector3(facing_dir, 0.24, 0.0)
+		AttackKind.HAMMER_QUICK:
+			var hq_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
+			if hq_active:
+				hit_phase = 1
+				is_heavy = true
+				damage_pct = 14.0
+				base_kb = 9.6
+				kb_scaling = 7.2
+				kb_dir = Vector3(facing_dir, 0.34, 0.0)
+				extra_shield_mult = 1.35
+		AttackKind.HAMMER_CHARGE_SLAM:
+			var hs_active: bool = (frame >= 3 and frame <= 5) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
+			if hs_active:
+				hit_phase = 1
+				is_heavy = true
+				damage_pct = 28.0
+				base_kb = 14.8
+				kb_scaling = 11.4
+				kb_dir = Vector3(facing_dir, 0.45, 0.0)
+				extra_shield_mult = 2.0
 
 	if hit_phase == 0:
 		return
@@ -1372,12 +1526,25 @@ func _update_animation(input_x: float) -> void:
 			sprite.play("land")
 		return
 
+	var idle_anim: StringName = &"idle"
+	var run_anim: StringName = &"run"
+	if active_weapon_id == "plasma_rifle":
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"plasma_idle"):
+			idle_anim = &"plasma_idle"
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"plasma_run"):
+			run_anim = &"plasma_run"
+	elif active_weapon_id == "hydraulic_hammer":
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"hammer_idle"):
+			idle_anim = &"hammer_idle"
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"hammer_run"):
+			run_anim = &"hammer_run"
+
 	if absf(input_x) > 0.05:
-		if sprite.animation != "run":
-			sprite.play("run")
+		if sprite.animation != run_anim:
+			sprite.play(run_anim)
 	else:
-		if sprite.animation != "idle":
-			sprite.play("idle")
+		if sprite.animation != idle_anim:
+			sprite.play(idle_anim)
 
 
 func _on_animation_finished() -> void:
@@ -1391,7 +1558,8 @@ func _on_animation_finished() -> void:
 		is_landing = false
 		return
 
-	if anim_name.begins_with("attack_") and current_attack != AttackKind.NONE:
+	var is_weapon_anim: bool = anim_name in ["plasma_burst", "plasma_charge", "hammer_quick", "hammer_charge", "grenade_plant"]
+	if (anim_name.begins_with("attack_") or is_weapon_anim) and current_attack != AttackKind.NONE:
 		var finished_kind: AttackKind = current_attack
 		var next_kind: AttackKind = queued_followup_kind
 		var chain_kick: bool = queued_kick_followup or attack_kick_buffer > 0.0
@@ -1426,10 +1594,12 @@ func _sync_visual_fx(delta: float) -> void:
 		var smat := shield_mesh.get_surface_override_material(0) as StandardMaterial3D
 		if smat:
 			if parry_window_timer > 0.0:
-				smat.emission = Color(1.0, 0.94, 0.48, 1.0)
-				smat.emission_energy_multiplier = 4.6
+				smat.albedo_color = Color(player_color.r, player_color.g, player_color.b, 0.34)
+				smat.emission = player_color
+				smat.emission_energy_multiplier = 3.6
 			else:
-				smat.emission = team_color
+				smat.albedo_color = Color(player_color.r, player_color.g, player_color.b, 0.28)
+				smat.emission = player_color
 				smat.emission_energy_multiplier = 2.2
 
 	# El anillo plano y el haz vertical se retiran: el portador destaca con tinte amarillo + partículas doradas
@@ -1444,10 +1614,11 @@ func _sync_visual_fx(delta: float) -> void:
 
 	charge_ring.visible = is_charging_heavy
 	if is_charging_heavy:
-		var cr := clampf(charge_time / max_charge_time, 0.0, 1.0)
+		var cr := clampf(charge_time / _get_active_charge_max(), 0.0, 1.0)
 		var s := lerpf(1.35, 0.6, cr)
 		charge_ring.scale = Vector3(s, s, s)
 		charge_ring.rotate_z(delta * 5.0)
+	_sync_weapon_fallback_visual()
 	_sync_outline_shader()
 
 
@@ -1512,6 +1683,17 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 	instability = clampf(instability + damage_pct, 0.0, 300.0)
 	instability_changed.emit(instability)
 
+	var has_weapon_charge_armor: bool = is_charging_heavy and (_charge_weapon_mode == "hammer" or _charge_weapon_mode == "plasma")
+	if has_weapon_charge_armor:
+		flash_timer = 0.12
+		sprite.modulate = Color(1.2, 1.85, 2.2, 1.0) if _charge_weapon_mode == "plasma" else Color(2.0, 1.45, 0.75, 1.0)
+		AudioManager.play_sfx("shield_block", -4.5, 0.12)
+		GameConfig.vibrate_joypad(device_type, joypad_id, 0.55, 0.45, 0.12)
+		if force_drop_keycard and has_keycard:
+			var armor_launch_x := (signf(direction.x) if absf(direction.x) > 0.1 else float(-facing_dir)) * 4.5
+			keycard_drop_requested.emit(self, Vector3(armor_launch_x, 6.6, 0.0))
+		return true
+
 	var force_mult := kb_taken_mult
 	if device_type == "ai":
 		force_mult *= ai_kb_resist_mult
@@ -1571,14 +1753,17 @@ func _trigger_shield_break(direction: Vector3) -> void:
 
 func set_ko_state(waiting: bool) -> void:
 	is_ko_waiting = waiting
-	if waiting and combo_count > 0:
-		_reset_combo()
+	if waiting:
+		clear_weapon()
+		if combo_count > 0:
+			_reset_combo()
 	visible = not waiting
 	set_physics_process(not waiting)
 	$CollisionShape3D.set_deferred("disabled", waiting)
 
 
 func respawn_at(pos: Vector3, with_invuln: bool = true) -> void:
+	clear_weapon()
 	global_position = Vector3(pos.x, pos.y, 0.0)
 	velocity = Vector3.ZERO
 	instability = 0.0
@@ -1622,3 +1807,315 @@ func respawn_at(pos: Vector3, with_invuln: bool = true) -> void:
 			is_invulnerable = false
 			sprite.modulate = _get_active_sprite_tint()
 		)
+
+
+# =============================================================================
+# ARMAMENTO ALEATORIO EN ARENA (FASE 3)
+# =============================================================================
+
+func can_pick_weapon() -> bool:
+	return visible and not is_ko_waiting and not controls_locked and stun_timer <= 0.0 and hitstun_timer <= 0.0 and active_weapon_id == ""
+
+
+func equip_weapon(weapon_id: String) -> bool:
+	var cfg: Dictionary = GameConfig.get_weapon(weapon_id)
+	if cfg.is_empty():
+		return false
+	active_weapon_id = weapon_id
+	weapon_max_ammo = int(cfg.get("max_ammo", 1))
+	weapon_ammo = weapon_max_ammo
+	var raw_dur: float = float(cfg.get("duration", 5.0))
+	weapon_max_time = clampf(raw_dur if raw_dur > 0.0 else 5.0, 0.1, 5.0)
+	weapon_time_left = weapon_max_time
+	weapon_cd_timer = 0.0
+	_pending_clear_weapon = false
+	_weapon_hud_sync_accum = 0.0
+	_emit_weapon_state()
+	_sync_weapon_fallback_visual()
+	return true
+
+
+func clear_weapon() -> void:
+	if active_weapon_id == "" and weapon_ammo <= 0:
+		return
+	active_weapon_id = ""
+	weapon_ammo = 0
+	weapon_max_ammo = 0
+	weapon_time_left = 0.0
+	weapon_max_time = 0.0
+	weapon_cd_timer = 0.0
+	_charge_weapon_mode = ""
+	_pending_clear_weapon = false
+	_emit_weapon_state()
+	_sync_weapon_fallback_visual()
+
+
+func _emit_weapon_state() -> void:
+	weapon_state_changed.emit(active_weapon_id, weapon_ammo, weapon_max_ammo, weapon_time_left, weapon_max_time)
+
+
+func _consume_weapon_ammo(amount: int) -> void:
+	weapon_ammo = maxi(0, weapon_ammo - amount)
+	_emit_weapon_state()
+	if weapon_ammo <= 0:
+		_pending_clear_weapon = true
+
+
+func _get_active_charge_max() -> float:
+	if _charge_weapon_mode == "hammer":
+		return 0.5
+	if _charge_weapon_mode == "plasma":
+		return 0.5
+	return max_charge_time
+
+
+func _handle_weapon_combat_input(input_x: float) -> bool:
+	var wcfg: Dictionary = GameConfig.get_weapon(active_weapon_id)
+	if wcfg.is_empty() or _pending_clear_weapon:
+		return false
+
+	match active_weapon_id:
+		"plasma_rifle":
+			if attack_heavy_buffer > 0.0:
+				attack_heavy_buffer = 0.0
+				if device_type != "ai" and not GameConfig.is_holding_heavy(device_type, joypad_id):
+					return true
+				if absf(input_x) > 0.05:
+					_update_facing(int(sign(input_x)))
+				is_charging_heavy = true
+				_charge_weapon_mode = "plasma"
+				charge_time = 0.0
+				_charge_peak_vibrated = false
+				is_landing = false
+				AudioManager.play_sfx("charge_start", -5.5, 0.14)
+				GameConfig.vibrate_joypad(device_type, joypad_id, 0.42, 0.30, 0.12)
+				return true
+			if attack_basic_buffer > 0.0:
+				attack_basic_buffer = 0.0
+				if weapon_cd_timer > 0.0:
+					return true
+				if absf(input_x) > 0.05:
+					_update_facing(int(sign(input_x)))
+				weapon_cd_timer = float(wcfg.get("burst_cd", 0.13))
+				_consume_weapon_ammo(int(wcfg.get("burst_cost", 1)))
+				_start_attack(AttackKind.PLASMA_BURST, not is_on_floor())
+				return true
+
+		"hydraulic_hammer":
+			if attack_heavy_buffer > 0.0:
+				attack_heavy_buffer = 0.0
+				if not is_on_floor():
+					return true
+				if device_type != "ai" and not GameConfig.is_holding_heavy(device_type, joypad_id):
+					return true
+				if absf(input_x) > 0.05:
+					_update_facing(int(sign(input_x)))
+				is_charging_heavy = true
+				_charge_weapon_mode = "hammer"
+				charge_time = 0.0
+				_charge_peak_vibrated = false
+				is_landing = false
+				AudioManager.play_sfx("charge_start", -4.0, -0.15)
+				GameConfig.vibrate_joypad(device_type, joypad_id, 0.55, 0.40, 0.15)
+				return true
+			if attack_basic_buffer > 0.0:
+				attack_basic_buffer = 0.0
+				if weapon_cd_timer > 0.0:
+					return true
+				if absf(input_x) > 0.05:
+					_update_facing(int(sign(input_x)))
+				weapon_cd_timer = float(wcfg.get("quick_cd", 0.22))
+				_consume_weapon_ammo(int(wcfg.get("quick_cost", 1)))
+				_start_attack(AttackKind.HAMMER_QUICK, not is_on_floor())
+				return true
+
+		"grenade":
+			if attack_basic_buffer > 0.0 or attack_heavy_buffer > 0.0:
+				attack_basic_buffer = 0.0
+				attack_heavy_buffer = 0.0
+				if not is_on_floor() or weapon_cd_timer > 0.0:
+					return true
+				if absf(input_x) > 0.05:
+					_update_facing(int(sign(input_x)))
+				weapon_cd_timer = float(wcfg.get("plant_cd", 1.0))
+				_consume_weapon_ammo(int(wcfg.get("plant_cost", 1)))
+				_start_attack(AttackKind.GRENADE_PLANT, false)
+				return true
+
+	return false
+
+
+func ai_fire_plasma_burst() -> bool:
+	if active_weapon_id != "plasma_rifle" or _pending_clear_weapon or weapon_cd_timer > 0.0 or weapon_ammo <= 0:
+		return false
+	if current_attack != AttackKind.NONE or is_charging_heavy:
+		return false
+	var wcfg: Dictionary = GameConfig.get_weapon("plasma_rifle")
+	weapon_cd_timer = float(wcfg.get("burst_cd", 0.13))
+	_consume_weapon_ammo(int(wcfg.get("burst_cost", 1)))
+	_start_attack(AttackKind.PLASMA_BURST, not is_on_floor())
+	return true
+
+
+func ai_start_plasma_charge(goal_time: float = 0.5) -> bool:
+	if active_weapon_id != "plasma_rifle" or _pending_clear_weapon or current_attack != AttackKind.NONE or is_charging_heavy:
+		return false
+	var wcfg: Dictionary = GameConfig.get_weapon("plasma_rifle")
+	if weapon_ammo < int(wcfg.get("charge_cost", 3)):
+		return false
+	is_charging_heavy = true
+	_charge_weapon_mode = "plasma"
+	charge_time = 0.0
+	ai_charge_goal = float(wcfg.get("charge_time", 0.5))
+	_charge_peak_vibrated = false
+	is_landing = false
+	AudioManager.play_sfx("charge_start", -7.5, 0.14)
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"plasma_charge"):
+		sprite.play(&"plasma_charge")
+		sprite.pause()
+		sprite.frame = 0
+	return true
+
+
+func ai_hammer_quick() -> bool:
+	if active_weapon_id != "hydraulic_hammer" or _pending_clear_weapon or weapon_cd_timer > 0.0 or weapon_ammo <= 0:
+		return false
+	if current_attack != AttackKind.NONE or is_charging_heavy:
+		return false
+	var wcfg: Dictionary = GameConfig.get_weapon("hydraulic_hammer")
+	weapon_cd_timer = float(wcfg.get("quick_cd", 0.22))
+	_consume_weapon_ammo(int(wcfg.get("quick_cost", 1)))
+	_start_attack(AttackKind.HAMMER_QUICK, not is_on_floor())
+	return true
+
+
+func ai_start_hammer_charge() -> bool:
+	if active_weapon_id != "hydraulic_hammer" or _pending_clear_weapon or not is_on_floor():
+		return false
+	if current_attack != AttackKind.NONE or is_charging_heavy:
+		return false
+	var wcfg: Dictionary = GameConfig.get_weapon("hydraulic_hammer")
+	if weapon_ammo < int(wcfg.get("charge_cost", 2)):
+		return false
+	is_charging_heavy = true
+	_charge_weapon_mode = "hammer"
+	charge_time = 0.0
+	ai_charge_goal = float(wcfg.get("charge_time", 0.5))
+	_charge_peak_vibrated = false
+	is_landing = false
+	AudioManager.play_sfx("charge_start", -6.5, -0.15)
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"hammer_charge"):
+		sprite.play(&"hammer_charge")
+		sprite.pause()
+		sprite.frame = 0
+	return true
+
+
+func ai_plant_grenade() -> bool:
+	if active_weapon_id != "grenade" or _pending_clear_weapon or not is_on_floor() or weapon_cd_timer > 0.0 or weapon_ammo <= 0:
+		return false
+	if current_attack != AttackKind.NONE or is_charging_heavy:
+		return false
+	var wcfg: Dictionary = GameConfig.get_weapon("grenade")
+	weapon_cd_timer = float(wcfg.get("plant_cd", 1.0))
+	_consume_weapon_ammo(int(wcfg.get("plant_cost", 1)))
+	_start_attack(AttackKind.GRENADE_PLANT, false)
+	return true
+
+
+func ai_step_weapon_charge(delta: float, should_cancel: bool = false, force_release: bool = false) -> void:
+	if not is_charging_heavy:
+		return
+	charge_time += delta
+	var c_max: float = _get_active_charge_max()
+
+	if _charge_weapon_mode == "hammer":
+		if (not is_on_floor()) or should_cancel:
+			_cancel_attack()
+			return
+		if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"hammer_charge"):
+			if sprite.animation != &"hammer_charge":
+				sprite.play(&"hammer_charge")
+				sprite.pause()
+			var ratio_h: float = clampf(charge_time / c_max, 0.0, 0.999)
+			sprite.frame = clampi(int(ratio_h * 3.0), 0, 2)
+		if charge_time >= c_max:
+			last_charge_ratio = 1.0
+			is_charging_heavy = false
+			_charge_peak_vibrated = false
+			_charge_weapon_mode = ""
+			_consume_weapon_ammo(2)
+			_start_attack(AttackKind.HAMMER_CHARGE_SLAM, false)
+		return
+
+	if _charge_weapon_mode == "plasma":
+		if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"plasma_charge"):
+			if sprite.animation != &"plasma_charge":
+				sprite.play(&"plasma_charge")
+				sprite.pause()
+			var ratio_p: float = clampf(charge_time / c_max, 0.0, 0.999)
+			sprite.frame = clampi(int(ratio_p * 3.0), 0, 2)
+		if should_cancel:
+			_cancel_attack()
+			return
+		if force_release or charge_time >= c_max:
+			is_charging_heavy = false
+			_charge_peak_vibrated = false
+			_charge_weapon_mode = ""
+			_consume_weapon_ammo(3)
+			_start_attack(AttackKind.PLASMA_ORB, not is_on_floor())
+		return
+
+	if (not is_on_floor()) or should_cancel:
+		_cancel_attack()
+		return
+	if charge_time >= ai_charge_goal or charge_time >= max_charge_time:
+		last_charge_ratio = clampf(charge_time / max_charge_time, 0.0, 1.0)
+		is_charging_heavy = false
+		_charge_peak_vibrated = false
+		_start_attack(AttackKind.HEAVY, not is_on_floor())
+
+
+func _ensure_weapon_fallback_sprite() -> void:
+	if _weapon_fallback_sprite != null:
+		return
+	_weapon_fallback_sprite = Sprite3D.new()
+	_weapon_fallback_sprite.name = "WeaponFallbackProp"
+	_weapon_fallback_sprite.pixel_size = 0.015
+	_weapon_fallback_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_weapon_fallback_sprite.shaded = false
+	_weapon_fallback_sprite.visible = false
+	add_child(_weapon_fallback_sprite)
+
+
+func _sync_weapon_fallback_visual() -> void:
+	if not is_instance_valid(_weapon_fallback_sprite):
+		return
+	if active_weapon_id == "" or is_ko_waiting or not visible:
+		_weapon_fallback_sprite.visible = false
+		return
+
+	# Si el personaje ya tiene animaciones nativas del arma equipada (ej. fugitivo_01), ocultar el prop genérico
+	var native_check: StringName = &"plasma_idle"
+	if active_weapon_id == "hydraulic_hammer":
+		native_check = &"hammer_idle"
+	elif active_weapon_id == "grenade":
+		native_check = &"grenade_plant"
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(native_check):
+		_weapon_fallback_sprite.visible = false
+		return
+
+	var cfg: Dictionary = GameConfig.get_weapon(active_weapon_id)
+	var prop_path: String = String(cfg.get("prop", ""))
+	if prop_path.is_empty():
+		_weapon_fallback_sprite.visible = false
+		return
+	var tex := load(prop_path) as Texture2D
+	if not tex:
+		_weapon_fallback_sprite.visible = false
+		return
+	_weapon_fallback_sprite.texture = tex
+	_weapon_fallback_sprite.flip_h = (facing_dir < 0)
+	_weapon_fallback_sprite.position = Vector3(0.42 * facing_dir, 0.58, 0.06)
+	_weapon_fallback_sprite.visible = true
+
