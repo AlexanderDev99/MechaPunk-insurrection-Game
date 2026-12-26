@@ -324,7 +324,7 @@ func _populate_keyboard_view() -> void:
 
 	_kb_right_col.add_child(_make_kb_card("J / Z / CLIC IZQ", "COMBO x3 · ARMA (X)", "Jab → Gancho → Finisher · Ráfaga / Martillo / Granada"))
 	_kb_right_col.add_child(_make_kb_card("I / E", "PATADA VOLADORA", "Alcance medio y remate aéreo"))
-	_kb_right_col.add_child(_make_kb_card("K / X / CLIC DER", "CARGADO · ARMA (B)", "Mantén: Bola Plasma / Martillo (3s) / Roba Tarjeta"))
+	_kb_right_col.add_child(_make_kb_card("K / X / CLIC DER", "CARGADO · ARMA (B)", "Mantén: Bola Plasma / Martillo Cargado / Roba Tarjeta"))
 	_kb_right_col.add_child(_make_kb_card("H", "CAMBIAR DISP. / AYUDA", "Local: Mando ↔ Teclado · Pelea: Controles"))
 	_kb_right_col.add_child(_make_kb_card("ENTER / ESC / F", "ACEPTAR / PAUSA / IA", "Confirmar · Pausa / Atrás · Dif. IA (F) · FPS (F3)"))
 

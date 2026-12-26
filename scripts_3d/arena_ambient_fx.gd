@@ -1,7 +1,7 @@
 extends Node
 class_name ArenaAmbientFX
 
-## Efectos Ambientales y de Pantalla Sutiles por Escenario — MECHA ESCAPE
+## Efectos Ambientales y de Pantalla Sutiles por Escenario — MECHAPUNK INSURRECTION
 ## Todos los efectos mantienen el centro de la pantalla limpio y nítido (como en el mapa del Tren),
 ## concentrando la atmósfera únicamente en los bordes exteriores con opacidad muy sutil.
 

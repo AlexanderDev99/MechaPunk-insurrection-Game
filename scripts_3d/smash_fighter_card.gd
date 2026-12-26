@@ -398,9 +398,9 @@ func set_weapon_state(weapon_id: String, ammo: int, _max_ammo: int, time_left: f
 		if tex:
 			_weapon_icon.texture = tex
 	if max_time > 0.0:
-		_weapon_label.text = "×%d  %.1fs" % [ammo, maxf(time_left, 0.0)]
+		_weapon_label.text = "x%d  %.1fs" % [ammo, maxf(time_left, 0.0)]
 	else:
-		_weapon_label.text = "×%d" % ammo
+		_weapon_label.text = "x%d" % ammo
 	_weapon_style.border_color = player_color
 	_weapon_label.add_theme_color_override("font_color", player_color.lerp(Color.WHITE, 0.45))
 	_weapon_panel.visible = true

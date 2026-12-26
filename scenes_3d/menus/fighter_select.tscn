@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts_3d/menus/fighter_select.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/environment/bg_foundry_far.png" id="2_bg"]
@@ -51,62 +51,32 @@ texture_margin_top = 16.0
 texture_margin_right = 24.0
 texture_margin_bottom = 16.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fug_banner"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_roster_banner"]
 content_margin_left = 12.0
 content_margin_top = 4.0
 content_margin_right = 12.0
 content_margin_bottom = 4.0
-bg_color = Color(0.035, 0.098, 0.2, 0.94)
+bg_color = Color(0.04, 0.058, 0.125, 0.94)
 border_width_left = 4
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0, 0.9, 1, 0.98)
-shadow_color = Color(0.02, 0.015, 0.05, 0.95)
-shadow_size = 1
-shadow_offset = Vector2(3, 3)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sec_banner"]
-content_margin_left = 12.0
-content_margin_top = 4.0
-content_margin_right = 12.0
-content_margin_bottom = 4.0
-bg_color = Color(0.169, 0.039, 0.106, 0.94)
-border_width_left = 2
 border_width_top = 2
 border_width_right = 4
 border_width_bottom = 2
-border_color = Color(1, 0.12, 0.35, 0.98)
+border_color = Color(0.24, 0.86, 1, 0.92)
 shadow_color = Color(0.02, 0.015, 0.05, 0.95)
 shadow_size = 1
 shadow_offset = Vector2(3, 3)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fug_panel"]
-content_margin_left = 7.0
-content_margin_top = 6.0
-content_margin_right = 7.0
-content_margin_bottom = 6.0
-bg_color = Color(0.035, 0.098, 0.2, 0.56)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_roster_panel"]
+content_margin_left = 8.0
+content_margin_top = 7.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.028, 0.042, 0.095, 0.62)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0, 0.9, 1, 0.85)
-shadow_color = Color(0.02, 0.015, 0.05, 0.95)
-shadow_size = 1
-shadow_offset = Vector2(3, 3)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sec_panel"]
-content_margin_left = 7.0
-content_margin_top = 6.0
-content_margin_right = 7.0
-content_margin_bottom = 6.0
-bg_color = Color(0.169, 0.039, 0.106, 0.56)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.12, 0.35, 0.85)
+border_color = Color(0.24, 0.86, 1, 0.82)
 shadow_color = Color(0.02, 0.015, 0.05, 0.95)
 shadow_size = 1
 shadow_offset = Vector2(3, 3)
@@ -201,46 +171,46 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="FactionHeaders" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
+[node name="TopHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="FugBanner" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
+[node name="RosterBanner" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/TopHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_fug_banner")
+theme_override_styles/panel = SubResource("StyleBoxFlat_roster_banner")
 
-[node name="FugHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner"]
+[node name="RosterHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/TopHeader/RosterBanner"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner/FugHeader"]
+[node name="TitleLbl" type="Label" parent="MainMargin/VBox/RosterWrap/TopHeader/RosterBanner/RosterHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.32, 0.74, 1, 1)
+theme_override_colors/font_color = Color(0.84, 0.95, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 11
-text = "EQUIPO AZUL · FUGITIVOS"
+text = "SELECCIÓN DE LUCHADORES  ·  BANDOS ALEATORIOS AL INICIAR"
 
-[node name="CountLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner/FugHeader"]
+[node name="CountLbl" type="Label" parent="MainMargin/VBox/RosterWrap/TopHeader/RosterBanner/RosterHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.28, 0.98, 0.65, 1)
+theme_override_colors/font_color = Color(1, 0.86, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 11
-text = "0 JUG."
+text = "10 LUCHADORES"
 
-[node name="CenterHeader" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
+[node name="ModeTimerHeader" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/TopHeader"]
 custom_minimum_size = Vector2(216, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_dark_bar")
 
-[node name="HBox" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders/CenterHeader"]
+[node name="HBox" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/TopHeader/ModeTimerHeader"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 8
 
-[node name="ModeLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/CenterHeader/HBox"]
+[node name="ModeLbl" type="Label" parent="MainMargin/VBox/RosterWrap/TopHeader/ModeTimerHeader/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.94, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -249,7 +219,7 @@ theme_override_font_sizes/font_size = 10
 text = "VS IA"
 vertical_alignment = 1
 
-[node name="TimerLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/CenterHeader/HBox"]
+[node name="TimerLbl" type="Label" parent="MainMargin/VBox/RosterWrap/TopHeader/ModeTimerHeader/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.3, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -258,44 +228,18 @@ theme_override_font_sizes/font_size = 13
 text = "00:45"
 vertical_alignment = 1
 
-[node name="SecBanner" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_sec_banner")
-
-[node name="SecHeader" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner"]
-layout_mode = 2
-
-[node name="CountLbl" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner/SecHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.44, 0.48, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
-text = "0 JUG."
-
-[node name="Label" type="Label" parent="MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner/SecHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.34, 0.38, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
-text = "SEGURIDAD · EQUIPO ROJO"
-horizontal_alignment = 2
-
-[node name="RosterGrid" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
+[node name="RosterArea" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 10
 
-[node name="FugPanel" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid"]
-custom_minimum_size = Vector2(0, 162)
+[node name="RosterPanel" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/RosterArea"]
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_fug_panel")
+theme_override_styles/panel = SubResource("StyleBoxFlat_roster_panel")
 
-[node name="FugScroll" type="ScrollContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/FugPanel"]
+[node name="RosterScroll" type="ScrollContainer" parent="MainMargin/VBox/RosterWrap/RosterArea/RosterPanel"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -303,54 +247,54 @@ follow_focus = false
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 1
 
-[node name="FugGrid" type="GridContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/FugPanel/FugScroll"]
+[node name="RosterGrid" type="GridContainer" parent="MainMargin/VBox/RosterWrap/RosterArea/RosterPanel/RosterScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 6
 
-[node name="CenterCol" type="VBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid"]
-custom_minimum_size = Vector2(216, 162)
+[node name="SideControls" type="VBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterArea"]
+custom_minimum_size = Vector2(216, 168)
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="RandomHolder" type="Control" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol"]
+[node name="RandomHolder" type="Control" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls"]
 custom_minimum_size = Vector2(216, 54)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="TeamControls" type="VBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol"]
+[node name="TeamControls" type="VBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="FmtRow" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls"]
+[node name="FmtRow" type="HBoxContainer" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Btn1v1" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow"]
+[node name="Btn1v1" type="Button" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow"]
 focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
 text = "1v1"
 
-[node name="Btn2v2" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow"]
+[node name="Btn2v2" type="Button" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow"]
 focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
 text = "2v2"
 
-[node name="Btn3v3" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow"]
+[node name="Btn3v3" type="Button" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow"]
 focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 11
 text = "3v3"
 
-[node name="FillAiBtn" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls"]
+[node name="FillAiBtn" type="Button" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls"]
 focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
@@ -359,7 +303,7 @@ theme_override_styles/normal = SubResource("StyleBoxTexture_rule")
 theme_override_styles/hover = SubResource("StyleBoxTexture_rule_focus")
 text = "+ COMPLETAR IA"
 
-[node name="IaDiffBtn" type="Button" parent="MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls"]
+[node name="IaDiffBtn" type="Button" parent="MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls"]
 focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
@@ -367,27 +311,6 @@ theme_override_font_sizes/font_size = 10
 theme_override_styles/normal = SubResource("StyleBoxTexture_rule")
 theme_override_styles/hover = SubResource("StyleBoxTexture_rule_focus")
 text = "IA: NORMAL"
-
-[node name="SecPanel" type="PanelContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid"]
-custom_minimum_size = Vector2(0, 162)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_sec_panel")
-
-[node name="SecScroll" type="ScrollContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/SecPanel"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-follow_focus = false
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 1
-
-[node name="SecGrid" type="GridContainer" parent="MainMargin/VBox/RosterWrap/RosterGrid/SecPanel/SecScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-columns = 4
 
 [node name="MidAtmosphere" type="VBoxContainer" parent="MainMargin/VBox"]
 custom_minimum_size = Vector2(0, 50)

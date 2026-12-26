@@ -1,7 +1,7 @@
 extends Control
 class_name BrawlhallaPedestal
 
-## Pedestal Táctico Animado Estilo Brawlhalla — MECHA ESCAPE
+## Pedestal Táctico Animado Estilo Brawlhalla — MECHAPUNK INSURRECTION
 ## - Columna blindada 3D-estilizada con emisor holográfico rotatorio Azul (Fugitivos) o Rojo (Seguridad)
 ## - Sprite completo del luchador EN VIVO 100% sin tintar y animación característica al confirmar
 ## - Placa inferior blindada con medidores segmentados de atributos (VEL / BLI / POD)
@@ -18,9 +18,17 @@ var player_color: Color = Color(0.18, 0.58, 1.0, 1.0)
 var team_color: Color = Color(0.18, 0.58, 1.0, 1.0)
 var char_data: Dictionary = {}
 
+static var _pedestal_tex_cache: Texture2D = null
+static var _preview_frames_cache: Dictionary = {}
+static var _lock_anims_loaded: Dictionary = {}
+
 var _sprite_frames: SpriteFrames = null
 var _loaded_frames_cid: String = ""
 var _pedestal_tex: Texture2D = null
+var _plate_sb: StyleBoxFlat = null
+var _head_badge_sb: StyleBoxFlat = null
+var _last_compact_applied: int = -1
+var _last_ui_sig: String = ""
 var _anim_name: String = "idle"
 var _anim_frame: int = 0
 var _anim_accum: float = 0.0
@@ -57,11 +65,62 @@ var _head_badge: PanelContainer = null
 var _head_badge_lbl: Label = null
 
 
+static func _add_dir_frames(sf: SpriteFrames, anim_name: StringName, dir_path: String, max_idx: int, fps: float, loop_anim: bool, min_idx: int = 0) -> bool:
+	if not sf.has_animation(anim_name):
+		sf.add_animation(anim_name)
+	sf.set_animation_speed(anim_name, fps)
+	sf.set_animation_loop(anim_name, loop_anim)
+	var added: int = 0
+	for i in range(min_idx, max_idx + 1):
+		var fpath: String = "%s/frame_%03d.png" % [dir_path, i]
+		if ResourceLoader.exists(fpath):
+			var tex := load(fpath) as Texture2D
+			if tex != null:
+				sf.add_frame(anim_name, tex)
+				added += 1
+	return added > 0
+
+
+static func get_preview_frames(char_id: String) -> SpriteFrames:
+	if char_id.is_empty():
+		return null
+	if _preview_frames_cache.has(char_id):
+		return _preview_frames_cache[char_id] as SpriteFrames
+	var sf := SpriteFrames.new()
+	var base_dir: String = "res://assets/characters/%s" % char_id
+	var ok: bool = _add_dir_frames(sf, &"idle", base_dir + "/idle", 8, 9.0, true, 0)
+	if not ok:
+		var cfg: Dictionary = GameConfig.get_character(char_id)
+		var res_path: String = String(cfg.get("sprite_frames", ""))
+		if not res_path.is_empty():
+			sf = load(res_path) as SpriteFrames
+	_preview_frames_cache[char_id] = sf
+	return sf
+
+
+static func ensure_lock_in_frames(char_id: String) -> SpriteFrames:
+	var sf: SpriteFrames = get_preview_frames(char_id)
+	if sf == null or bool(_lock_anims_loaded.get(char_id, false)):
+		return sf
+	var base_dir: String = "res://assets/characters/%s" % char_id
+	if char_id == "fugitivo_03":
+		_add_dir_frames(sf, &"front_flip", base_dir + "/front_flip", 6, 16.0, false, 0)
+		_add_dir_frames(sf, &"land", base_dir + "/jump", 8, 12.0, false, 6)
+	elif char_id == "fugitivo_01" or char_id == "centinela_03":
+		_add_dir_frames(sf, &"attack_kick", base_dir + "/flying_kick", 6, 14.0, false, 0)
+	else:
+		_add_dir_frames(sf, &"attack_heavy", base_dir + "/cross_punch", 6, 13.0, false, 0)
+	_lock_anims_loaded[char_id] = true
+	return sf
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pedestal_tex = load("res://assets/ui/pixel/pedestal_base.png") as Texture2D
+	if _pedestal_tex_cache == null:
+		_pedestal_tex_cache = load("res://assets/ui/pixel/pedestal_base.png") as Texture2D
+	_pedestal_tex = _pedestal_tex_cache
 	_build_ui()
 	resized.connect(_apply_responsive_plate_layout)
 	call_deferred("_apply_responsive_plate_layout")
@@ -79,6 +138,19 @@ func _build_ui() -> void:
 	_head_badge = PanelContainer.new()
 	_head_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head_badge.z_index = 4
+	_head_badge_sb = StyleBoxFlat.new()
+	_head_badge_sb.content_margin_left = 9
+	_head_badge_sb.content_margin_right = 9
+	_head_badge_sb.content_margin_top = 2
+	_head_badge_sb.content_margin_bottom = 2
+	_head_badge_sb.border_width_left = 2
+	_head_badge_sb.border_width_right = 2
+	_head_badge_sb.border_width_top = 2
+	_head_badge_sb.border_width_bottom = 2
+	_head_badge_sb.shadow_color = Color(0.02, 0.015, 0.05, 0.95)
+	_head_badge_sb.shadow_size = 1
+	_head_badge_sb.shadow_offset = Vector2(2, 2)
+	_head_badge.add_theme_stylebox_override("panel", _head_badge_sb)
 	add_child(_head_badge)
 
 	_head_badge_lbl = Label.new()
@@ -102,6 +174,19 @@ func _build_ui() -> void:
 	_nameplate.offset_top = -96.0
 	_nameplate.offset_bottom = -2.0
 	_nameplate.z_index = 5
+	_plate_sb = StyleBoxFlat.new()
+	_plate_sb.content_margin_left = 0
+	_plate_sb.content_margin_right = 0
+	_plate_sb.content_margin_top = 0
+	_plate_sb.content_margin_bottom = 0
+	_plate_sb.border_width_left = 3
+	_plate_sb.border_width_right = 3
+	_plate_sb.border_width_top = 3
+	_plate_sb.border_width_bottom = 3
+	_plate_sb.shadow_color = Color(0.02, 0.015, 0.05, 0.95)
+	_plate_sb.shadow_size = 1
+	_plate_sb.shadow_offset = Vector2(3, 3)
+	_nameplate.add_theme_stylebox_override("panel", _plate_sb)
 	add_child(_nameplate)
 
 	var inner := Control.new()
@@ -302,6 +387,15 @@ func update_state(
 	p_effective_team: String = "",
 	p_is_waiting_rebind: bool = false
 ) -> void:
+	var ui_sig: String = "%d|%s|%s|%s|%s|%d|%d|%d|%s|%s|%d" % [
+		p_slot_idx, p_tag, p_device_type, p_device_label, p_char_id,
+		1 if p_is_picked else 0, 1 if p_is_random_hover else 0, 1 if p_face_left else 0,
+		p_player_color.to_html(true), p_effective_team, 1 if p_is_waiting_rebind else 0
+	]
+	if ui_sig == _last_ui_sig and (p_device_type == "empty" or (p_is_random_hover and not p_is_picked) or (_loaded_frames_cid == p_char_id and _sprite_frames != null)):
+		return
+	_last_ui_sig = ui_sig
+
 	var prev_cid: String = character_id
 	var prev_random: bool = is_random_hover
 	var prev_picked: bool = is_picked
@@ -335,13 +429,15 @@ func update_state(
 	else:
 		char_data = GameConfig.get_character(character_id)
 		var raw_fac: String = String(char_data.get("faction", "fugitives"))
-		if raw_fac == "special" and (effective_team == "fugitives" or effective_team == "security"):
+		if effective_team == "":
+			team_color = player_color
+		elif raw_fac == "special" and (effective_team == "fugitives" or effective_team == "security"):
 			team_color = GameConfig.get_faction_color(effective_team)
 		else:
-			team_color = GameConfig.get_faction_color(raw_fac)
+			team_color = GameConfig.get_faction_color(effective_team)
 		if _loaded_frames_cid != character_id:
 			_loaded_frames_cid = character_id
-			_sprite_frames = load(String(char_data["sprite_frames"])) as SpriteFrames
+			_sprite_frames = get_preview_frames(character_id)
 			_anim_name = "idle"
 			_anim_frame = 0
 			_anim_accum = 0.0
@@ -362,7 +458,10 @@ func update_state(
 
 
 func play_lock_in_animation() -> void:
-	if device_type == "empty" or _sprite_frames == null:
+	if device_type == "empty":
+		return
+	_sprite_frames = ensure_lock_in_frames(character_id)
+	if _sprite_frames == null:
 		return
 	_lock_fx_timer = 0.88
 	_summon_flash = 0.42
@@ -418,6 +517,10 @@ func _apply_responsive_plate_layout() -> void:
 	if not is_instance_valid(_vb_plate):
 		return
 	var compact: bool = _is_compact_plate()
+	var compact_i: int = 1 if compact else 0
+	if compact_i == _last_compact_applied:
+		return
+	_last_compact_applied = compact_i
 	_vb_plate.offset_left = 10.0 if compact else 12.0
 	_vb_plate.offset_right = -6.0 if compact else -9.0
 	_vb_plate.offset_top = 6.0 if compact else 7.0
@@ -447,60 +550,38 @@ func _refresh_plate_ui() -> void:
 	var compact: bool = _is_compact_plate()
 
 	var is_empty: bool = (device_type == "empty")
-	var sb := StyleBoxFlat.new()
-	sb.content_margin_left = 0
-	sb.content_margin_right = 0
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 0
-	if is_empty:
-		sb.bg_color = Color(0.032, 0.046, 0.078, 0.82)
-		sb.border_color = Color(0.26, 0.34, 0.44, 0.72)
-	elif is_picked:
-		sb.bg_color = Color(0.04 + player_color.r * 0.10, 0.055 + player_color.g * 0.09, 0.095 + player_color.b * 0.11, 0.96)
-		sb.border_color = player_color
-	else:
-		sb.bg_color = Color(0.04, 0.058, 0.098, 0.92)
-		sb.border_color = Color(player_color.r, player_color.g, player_color.b, 0.62)
-	sb.border_width_left = 3
-	sb.border_width_right = 3
-	sb.border_width_top = 3
-	sb.border_width_bottom = 3
-	sb.shadow_color = Color(0.02, 0.015, 0.05, 0.95)
-	sb.shadow_size = 1
-	sb.shadow_offset = Vector2(3, 3)
-	_nameplate.add_theme_stylebox_override("panel", sb)
+	if _plate_sb != null:
+		if is_empty:
+			_plate_sb.bg_color = Color(0.032, 0.046, 0.078, 0.82)
+			_plate_sb.border_color = Color(0.26, 0.34, 0.44, 0.72)
+		elif is_picked:
+			_plate_sb.bg_color = Color(0.04 + player_color.r * 0.10, 0.055 + player_color.g * 0.09, 0.095 + player_color.b * 0.11, 0.96)
+			_plate_sb.border_color = player_color
+		else:
+			_plate_sb.bg_color = Color(0.04, 0.058, 0.098, 0.92)
+			_plate_sb.border_color = Color(player_color.r, player_color.g, player_color.b, 0.62)
 
 	_top_glow_bar.color = Color(0.32, 0.40, 0.52, 0.7) if is_empty else (player_color if is_picked else Color(player_color.r, player_color.g, player_color.b, 0.75))
 	_accent_left.color = team_color
 
-	var hsb := StyleBoxFlat.new()
-	hsb.content_margin_left = 9
-	hsb.content_margin_right = 9
-	hsb.content_margin_top = 2
-	hsb.content_margin_bottom = 2
-	hsb.border_width_left = 2
-	hsb.border_width_right = 2
-	hsb.border_width_top = 2
-	hsb.border_width_bottom = 2
-	hsb.shadow_color = Color(0.02, 0.015, 0.05, 0.95)
-	hsb.shadow_size = 1
-	hsb.shadow_offset = Vector2(2, 2)
 	if is_empty:
-		hsb.bg_color = Color(0.05, 0.07, 0.11, 0.84)
-		hsb.border_color = Color(0.42, 0.50, 0.62, 0.78)
+		if _head_badge_sb != null:
+			_head_badge_sb.bg_color = Color(0.05, 0.07, 0.11, 0.84)
+			_head_badge_sb.border_color = Color(0.42, 0.50, 0.62, 0.78)
 		_head_badge_lbl.text = "%s · LIBRE" % tag_text
 		_head_badge_lbl.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92, 0.9))
 	elif is_picked:
-		hsb.bg_color = player_color
-		hsb.border_color = Color(0.04, 0.04, 0.08, 0.96)
+		if _head_badge_sb != null:
+			_head_badge_sb.bg_color = player_color
+			_head_badge_sb.border_color = Color(0.04, 0.04, 0.08, 0.96)
 		_head_badge_lbl.text = "%s · LISTO ✓" % ("IA" if device_type == "ai" else tag_text)
 		_head_badge_lbl.add_theme_color_override("font_color", Color.WHITE)
 	else:
-		hsb.bg_color = Color(0.045, 0.068, 0.115, 0.96)
-		hsb.border_color = player_color
+		if _head_badge_sb != null:
+			_head_badge_sb.bg_color = Color(0.045, 0.068, 0.115, 0.96)
+			_head_badge_sb.border_color = player_color
 		_head_badge_lbl.text = "▼ %s" % tag_text
 		_head_badge_lbl.add_theme_color_override("font_color", player_color.lerp(Color.WHITE, 0.25))
-	_head_badge.add_theme_stylebox_override("panel", hsb)
 
 	if is_empty:
 		_slot_dev_lbl.text = "%s · SIN CONECTAR" % tag_text
@@ -547,7 +628,14 @@ func _refresh_plate_ui() -> void:
 	var raw_fac: String = String(char_data.get("faction", "fugitives"))
 	var fac_txt: String = String(char_data.get("faction_label", ""))
 	var fac_col: Color = team_color.lerp(Color.WHITE, 0.18)
-	if raw_fac == "special":
+	if effective_team == "":
+		if raw_fac == "special":
+			fac_txt = "ESP.·?" if compact else "ESPECIAL · ?"
+			fac_col = Color(1.0, 0.78, 0.22, 1.0)
+		else:
+			fac_txt = "BANDO:?" if compact else "BANDO: ?"
+			fac_col = player_color.lerp(Color.WHITE, 0.28)
+	elif raw_fac == "special":
 		if effective_team == "fugitives" or effective_team == "security":
 			var is_reb: bool = (effective_team == "fugitives")
 			fac_txt = ("ESP·REB" if is_reb else "ESP·GUA") if compact else ("ESPECIAL · REBELDES" if is_reb else "ESPECIAL · GUARDIAS")

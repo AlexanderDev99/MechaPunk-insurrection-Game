@@ -1,8 +1,8 @@
 extends Control
 
-## Menú Independiente: MULTIJUGADOR ONLINE — Mecha Escape (Solo UI / Interfaz)
+## Menú Independiente: MULTIJUGADOR EN RED LOCAL (LAN) — MechaPunk Insurrection (Solo UI / Interfaz)
 ## Permite visualizar las opciones de Crear Sala (Host) y Unirse a una Sala (Cliente).
-## La lógica de red (ENetMultiplayerPeer) se conectará en la Fase 2.
+## La lógica de red (ENetMultiplayerPeer) se conectará en la Fase 4 (LAN).
 
 @onready var create_room_btn: Button = $MainMargin/VBox/Columns/HostPanel/VBox/CreateBtn
 @onready var format_btn: Button = $MainMargin/VBox/Columns/HostPanel/VBox/FormatRow/FormatBtn
@@ -18,11 +18,11 @@ func _ready() -> void:
 	GameConfig.in_match = false
 	format_btn.pressed.connect(_cycle_format)
 	create_room_btn.pressed.connect(func() -> void:
-		status_banner.text = "Crear Sala (Host): la conexión en red ENet se implementará en la Fase 2."
+		status_banner.text = "Crear Sala (Host): la conexión en red ENet se implementará en la Fase 4 (LAN)."
 		status_banner.modulate = Color(0.25, 0.96, 1.0, 1.0)
 	)
 	join_room_btn.pressed.connect(func() -> void:
-		status_banner.text = "Unirse a Sala (Cliente): la conexión en red ENet se implementará en la Fase 2."
+		status_banner.text = "Unirse a Sala (Cliente): la conexión en red ENet se implementará en la Fase 4 (LAN)."
 		status_banner.modulate = Color(1.0, 0.78, 0.25, 1.0)
 	)
 	format_btn.text = ONLINE_FORMATS[_fmt_idx]

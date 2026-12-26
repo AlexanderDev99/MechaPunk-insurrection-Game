@@ -1,6 +1,6 @@
 extends Node
 
-## Configuración global y Gestor de Dispositivos Universales — Mecha Escape (Autoload: GameConfig)
+## Configuración global y Gestor de Dispositivos Universales — MechaPunk Insurrection (Autoload: GameConfig)
 ## - Registra navegación UI universal en cualquier mando (A/✕ = Aceptar, B/○ = Cancelar/Atrás, Stick/D-Pad)
 ## - Asigna automáticamente Teclado y cualquier mando (Xbox, PlayStation, Switch, genérico) con hot-plug
 ## - Administra modos independientes: "vs_ai", "local" y "online"
@@ -221,16 +221,16 @@ const CHARACTERS: Array[Dictionary] = [
 		"stat_power": 98,
 	},
 	{
-		"id": "rex",
-		"name": "REX",
-		"subtitle": "Depredador Alfa",
+		"id": "dino_bot",
+		"name": "DINO-BOT",
+		"subtitle": "Mecha Depredador",
 		"faction": "special",
 		"faction_label": "ESPECIAL",
-		"lore": "Tiranosaurio jurásico de instinto imparable. Emboscadas feroces, mordida brutal y resistencia prehistórica en cualquier bando.",
+		"lore": "Tiranosaurio biomecánico de coraza carmesí y núcleos dorados. Emboscadas brutales y mandíbula trituradora en cualquier bando.",
 		"status": "LISTO",
 		"team_color": Color(1.0, 0.72, 0.14, 1.0),
-		"portrait": "res://assets/ui/portraits/rex.png",
-		"sprite_frames": "res://assets/characters/rex/rex_frames.tres",
+		"portrait": "res://assets/ui/portraits/dino_bot.png",
+		"sprite_frames": "res://assets/characters/dino_bot/dino_bot_frames.tres",
 		"tint": Color(1.0, 1.0, 1.0, 1.0),
 		"move_speed": 6.00,
 		"kb_taken_mult": 0.84,
@@ -242,6 +242,121 @@ const CHARACTERS: Array[Dictionary] = [
 		"stat_speed": 82,
 		"stat_weight": 86,
 		"stat_power": 92,
+	},
+	{
+		"id": "dr_zombie",
+		"name": "DR. ZOMBIE",
+		"subtitle": "Científico No-Muerto",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Genio reanimado del laboratorio en cuarentena. Movimientos impredecibles, resistencia tenaz y combos tóxicos.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/dr_zombie.png",
+		"sprite_frames": "res://assets/characters/dr_zombie/dr_zombie_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.75,
+		"kb_taken_mult": 0.90,
+		"power_mult": 1.08,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.10,
+		"shield_damage_mult": 1.06,
+		"air_combo_bonus": 1.04,
+		"stat_speed": 74,
+		"stat_weight": 76,
+		"stat_power": 82,
+	},
+	{
+		"id": "santa_bot",
+		"name": "SANTA-BOT",
+		"subtitle": "Repartidor Cibernético",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Autómata navideño con visor táctico verde y saco blindado. Golpes contundentes y gran aguante contra expulsiones.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/santa_bot.png",
+		"sprite_frames": "res://assets/characters/santa_bot/santa_bot_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.35,
+		"kb_taken_mult": 0.78,
+		"power_mult": 1.18,
+		"archetype": "heavy",
+		"combo_speed_mult": 0.95,
+		"shield_damage_mult": 1.32,
+		"air_combo_bonus": 0.98,
+		"stat_speed": 62,
+		"stat_weight": 94,
+		"stat_power": 92,
+	},
+	{
+		"id": "sir_hollow",
+		"name": "SIR HOLLOW",
+		"subtitle": "Señor de la Cripta",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Caballero espectral de calabaza ardiente y farol maldito. Velocidad fantasmal y presión aérea implacable.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/sir_hollow.png",
+		"sprite_frames": "res://assets/characters/sir_hollow/sir_hollow_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 6.20,
+		"kb_taken_mult": 1.02,
+		"power_mult": 1.04,
+		"archetype": "speedster",
+		"combo_speed_mult": 1.16,
+		"shield_damage_mult": 0.98,
+		"air_combo_bonus": 1.12,
+		"stat_speed": 92,
+		"stat_weight": 58,
+		"stat_power": 78,
+	},
+	{
+		"id": "cosmo",
+		"name": "COSMO",
+		"subtitle": "Explorador Orbital",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Astronauta veterano de estaciones espaciales perdidas. Traje presurizado equilibrado, gran control aéreo y serenidad en gravedad cero.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/cosmo.png",
+		"sprite_frames": "res://assets/characters/cosmo/cosmo_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 5.80,
+		"kb_taken_mult": 0.90,
+		"power_mult": 1.08,
+		"archetype": "balanced",
+		"combo_speed_mult": 1.06,
+		"shield_damage_mult": 1.08,
+		"air_combo_bonus": 1.14,
+		"stat_speed": 78,
+		"stat_weight": 76,
+		"stat_power": 82,
+	},
+	{
+		"id": "xeno",
+		"name": "XENO",
+		"subtitle": "Organismo Perfecto",
+		"faction": "special",
+		"faction_label": "ESPECIAL",
+		"lore": "Depredador biomecánico de exoesqueleto oscuro y cola letal. Velocidad depredadora, zarpazos veloces y combos agresivos.",
+		"status": "LISTO",
+		"team_color": Color(1.0, 0.72, 0.14, 1.0),
+		"portrait": "res://assets/ui/portraits/xeno.png",
+		"sprite_frames": "res://assets/characters/xeno/xeno_frames.tres",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"move_speed": 6.30,
+		"kb_taken_mult": 1.04,
+		"power_mult": 1.10,
+		"archetype": "speedster",
+		"combo_speed_mult": 1.18,
+		"shield_damage_mult": 1.04,
+		"air_combo_bonus": 1.12,
+		"stat_speed": 94,
+		"stat_weight": 56,
+		"stat_power": 86,
 	},
 ]
 
@@ -571,6 +686,7 @@ var ai_difficulty: String = "normal"
 var game_mode: String = "vs_ai"
 var return_select_scene: String = "res://scenes_3d/menus/fighter_select.tscn"
 var in_match: bool = false
+var teams_locked_for_launch: bool = false
 var vs_intro_active: bool = false
 var vibration_intensity: float = 1.0
 var show_fps_counter: bool = false
@@ -973,6 +1089,7 @@ func sync_vs_ai_devices(preserve_existing_picks: bool = true) -> void:
 func enter_vs_ai_mode() -> void:
 	game_mode = "vs_ai"
 	in_match = false
+	teams_locked_for_launch = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
 	ai_enabled = true
 	pending_rebind_slot = -1
@@ -987,6 +1104,7 @@ func enter_vs_ai_mode() -> void:
 func enter_local_mode() -> void:
 	game_mode = "local"
 	in_match = false
+	teams_locked_for_launch = false
 	return_select_scene = "res://scenes_3d/menus/fighter_select.tscn"
 	pending_rebind_slot = -1
 	_manual_keyboard_slot = -1
@@ -1007,6 +1125,7 @@ func enter_local_mode() -> void:
 
 
 func reset_human_picks() -> void:
+	teams_locked_for_launch = false
 	for s in slots:
 		var dt: String = String(s["device_type"])
 		if dt == "keyboard" or dt == "joypad" or dt == "any" or dt == "empty":
@@ -1019,6 +1138,7 @@ func reset_human_picks() -> void:
 
 
 func set_match_format(count: int) -> void:
+	teams_locked_for_launch = false
 	var prev_count: int = match_slot_count
 	match_slot_count = 6 if count >= 6 else (4 if count >= 4 else 2)
 	if pending_rebind_slot >= match_slot_count:
@@ -1046,15 +1166,52 @@ func sync_vs_ai_bots(force_reroll: bool = false) -> void:
 
 
 func get_slot_effective_team(slot_data: Dictionary) -> String:
+	var ov: String = String(slot_data.get("team_override", ""))
+	if ov == "fugitives" or ov == "security":
+		return ov
 	var cid: String = String(slot_data.get("character_id", ""))
 	var c: Dictionary = get_character(cid)
 	var fac: String = String(c.get("faction", "fugitives"))
-	if fac == "special":
-		var ov: String = String(slot_data.get("team_override", ""))
-		if ov == "fugitives" or ov == "security":
-			return ov
-		return "fugitives"
 	return "security" if fac == "security" else "fugitives"
+
+
+func randomize_match_teams() -> void:
+	randomize()
+	for s in slots:
+		s["team_override"] = ""
+	var active_indices: Array[int] = []
+	var count: int = mini(match_slot_count, slots.size())
+	for i in range(count):
+		if String(slots[i]["device_type"]) != "empty":
+			active_indices.append(i)
+	active_indices.shuffle()
+	var half: int = active_indices.size() / 2
+	for k in range(active_indices.size()):
+		var s_idx: int = active_indices[k]
+		slots[s_idx]["team_override"] = "fugitives" if k < half else "security"
+
+
+func ensure_balanced_match_teams() -> void:
+	var count: int = mini(match_slot_count, slots.size())
+	var active_count: int = 0
+	var fug_c: int = 0
+	var sec_c: int = 0
+	var invalid_found: bool = false
+	for i in range(count):
+		var s: Dictionary = slots[i]
+		if String(s["device_type"]) == "empty":
+			continue
+		active_count += 1
+		var ov: String = String(s.get("team_override", ""))
+		if ov == "fugitives":
+			fug_c += 1
+		elif ov == "security":
+			sec_c += 1
+		else:
+			invalid_found = true
+	var half: int = active_count / 2
+	if invalid_found or fug_c != half or sec_c != (active_count - half):
+		randomize_match_teams()
 
 
 func assign_team_for_special_slot(slot_idx: int) -> String:
@@ -1109,10 +1266,9 @@ func toggle_special_slot_team(slot_idx: int) -> bool:
 
 
 func sync_ai_bots_balanced(force_reroll: bool = false) -> void:
+	if in_match or teams_locked_for_launch:
+		return
 	var active: Array[Dictionary] = get_active_slots()
-	var half: int = active.size() / 2
-	var fug_count: int = 0
-	var sec_count: int = 0
 	var used_ids: Array[String] = []
 	var kept_ai: Dictionary = {}
 
@@ -1120,11 +1276,8 @@ func sync_ai_bots_balanced(force_reroll: bool = false) -> void:
 		var dt: String = String(s["device_type"])
 		if is_human_device(dt) and bool(s.get("picked", false)):
 			var hid: String = String(s["character_id"])
-			used_ids.append(hid)
-			if get_slot_effective_team(s) == "fugitives":
-				fug_count += 1
-			else:
-				sec_count += 1
+			if hid != "":
+				used_ids.append(hid)
 
 	if not force_reroll:
 		for i in range(active.size()):
@@ -1134,19 +1287,10 @@ func sync_ai_bots_balanced(force_reroll: bool = false) -> void:
 			var cid: String = String(s.get("character_id", ""))
 			if cid == "" or (cid in used_ids):
 				continue
-			var raw_fac: String = String(get_character(cid).get("faction", ""))
-			var eff_team: String = get_slot_effective_team(s)
-			var valid_fac: bool = (raw_fac == "special" or raw_fac == eff_team)
-			var room_ok: bool = (fug_count < half) if eff_team == "fugitives" else (sec_count < half)
-			if valid_fac and room_ok:
-				kept_ai[i] = true
-				s["joypad_id"] = -1
-				s["team_override"] = eff_team if raw_fac == "special" else ""
-				used_ids.append(cid)
-				if eff_team == "fugitives":
-					fug_count += 1
-				else:
-					sec_count += 1
+			kept_ai[i] = true
+			s["joypad_id"] = -1
+			s["team_override"] = ""
+			used_ids.append(cid)
 
 	for i in range(active.size()):
 		var s: Dictionary = active[i]
@@ -1154,18 +1298,10 @@ func sync_ai_bots_balanced(force_reroll: bool = false) -> void:
 			continue
 		s["joypad_id"] = -1
 		s["picked"] = true
-		var target_fac: String = "security" if (sec_count < fug_count or fug_count >= half) else "fugitives"
-		if sec_count >= half:
-			target_fac = "fugitives"
-		elif fug_count >= half:
-			target_fac = "security"
-		var pick: String = _pick_character_for_faction(target_fac, used_ids)
-		_assign_slot_character_for_team(s, pick, target_fac)
+		var pick: String = _pick_any_unused_character(used_ids)
+		s["character_id"] = pick
+		s["team_override"] = ""
 		used_ids.append(pick)
-		if target_fac == "fugitives":
-			fug_count += 1
-		else:
-			sec_count += 1
 
 
 func get_active_slots() -> Array[Dictionary]:
@@ -1175,15 +1311,9 @@ func get_active_slots() -> Array[Dictionary]:
 	return result
 
 
-func can_slot_pick_character(slot_idx: int, char_id: String, forced_team: String = "") -> Dictionary:
+func can_slot_pick_character(slot_idx: int, char_id: String, _forced_team: String = "") -> Dictionary:
 	var active: Array[Dictionary] = get_active_slots()
-	var total: int = active.size()
-	var half: int = total / 2
-	var max_per_faction: int = half
 	var target_char: Dictionary = get_character(char_id)
-	var target_faction: String = String(target_char["faction"])
-	var other_fug: int = 0
-	var other_sec: int = 0
 
 	for i in range(active.size()):
 		if i == slot_idx:
@@ -1199,32 +1329,6 @@ func can_slot_pick_character(slot_idx: int, char_id: String, forced_team: String
 				"reason": "duplicate",
 				"message": "¡%s ya fue elegido por %s!" % [String(target_char["name"]), String(s["tag"])],
 			}
-		if get_slot_effective_team(s) == "fugitives":
-			other_fug += 1
-		else:
-			other_sec += 1
-
-	var eff_team: String = target_faction
-	if target_faction == "special":
-		if forced_team == "fugitives" or forced_team == "security":
-			eff_team = forced_team
-		else:
-			if other_fug >= max_per_faction and other_sec >= max_per_faction:
-				return {
-					"ok": false,
-					"reason": "faction_full",
-					"message": "Todos los equipos están completos.",
-				}
-			return {"ok": true, "reason": "", "message": ""}
-
-	var other_same_faction: int = other_fug if eff_team == "fugitives" else other_sec
-	if other_same_faction >= max_per_faction:
-		var fac_lbl: String = "REBELDES" if eff_team == "fugitives" else "GUARDIAS"
-		return {
-			"ok": false,
-			"reason": "faction_full",
-			"message": "Equipo %s completo (máx. %d por bando en %dv%d). Elige el bando contrario." % [fac_lbl, max_per_faction, half, half],
-		}
 
 	return {"ok": true, "reason": "", "message": ""}
 
@@ -1268,7 +1372,7 @@ func get_team_validation() -> Dictionary:
 	var all_humans_ready: bool = (humans > 0 and humans_picked == humans)
 	var enough_players: bool = (empty == 0 and (humans + ais) == total)
 	var has_both_teams: bool = (fugitives == half and security == half)
-	var can_start: bool = enough_players and all_humans_ready and has_both_teams and not has_duplicates
+	var can_start: bool = enough_players and all_humans_ready and not has_duplicates
 	var err: String = ""
 
 	var can_fill_ai: bool = (game_mode == "local" and humans >= 2 and empty > 0)
@@ -1283,8 +1387,6 @@ func get_team_validation() -> Dictionary:
 		err = "Esperando selección de %d jugador(es)..." % (humans - humans_picked)
 	elif has_duplicates:
 		err = "Hay personajes repetidos. Cada jugador debe elegir una unidad distinta."
-	elif not has_both_teams:
-		err = "Equipos desbalanceados (debe ser %dv%d). Rebeldes: %d | Guardias: %d." % [half, half, fugitives, security]
 
 	return {
 		"total_slots": total,
@@ -1307,6 +1409,7 @@ func get_team_validation() -> Dictionary:
 
 
 func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
+	teams_locked_for_launch = false
 	pending_rebind_slot = -1
 	_disconnected_match_slots.clear()
 	if game_mode == "vs_ai":
@@ -1322,16 +1425,19 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 				if not force_fix_on_timeout:
 					return false
 				var cur_cid: String = String(s["character_id"])
-				if cur_cid in used_h:
-					var fac_h: String = get_slot_effective_team(s)
-					cur_cid = _pick_character_for_faction(fac_h, used_h)
-					_assign_slot_character_for_team(s, cur_cid, fac_h)
-				elif String(get_character(cur_cid).get("faction", "")) == "special":
-					assign_team_for_special_slot(int(s["slot"]))
+				if cur_cid == "" or (cur_cid in used_h):
+					cur_cid = _pick_any_unused_character(used_h)
+					s["character_id"] = cur_cid
+				s["team_override"] = ""
 				s["picked"] = true
 				used_h.append(cur_cid)
 		sync_vs_ai_bots()
-		return bool(get_team_validation()["can_start"])
+		if not bool(get_team_validation()["can_start"]):
+			return false
+		randomize_match_teams()
+		teams_locked_for_launch = true
+		slots_changed.emit()
+		return true
 
 	# En Multijugador Local: NUNCA se rellenan espacios faltantes con IA
 	var val: Dictionary = get_team_validation()
@@ -1341,37 +1447,30 @@ func prepare_match_launch(force_fix_on_timeout: bool = false) -> bool:
 	# Si venció el reloj y ya están todos los huecos ocupados pero algún humano no colocó ficha, asignarle una válida
 	if force_fix_on_timeout and not bool(val["can_start"]):
 		var active: Array[Dictionary] = get_active_slots()
-		var half_l: int = active.size() / 2
-		var fug_c: int = 0
-		var sec_c: int = 0
 		var used: Array[String] = []
 		for s in active:
 			if is_human_device(String(s["device_type"])) and bool(s.get("picked", false)):
 				var cid: String = String(s["character_id"])
-				if not (cid in used):
+				if cid != "" and not (cid in used):
 					used.append(cid)
-					if get_slot_effective_team(s) == "fugitives":
-						fug_c += 1
-					else:
-						sec_c += 1
 		for s in active:
 			if is_human_device(String(s["device_type"])) and not bool(s.get("picked", false)):
-				var fac: String = "security" if (sec_c < half_l and (fug_c >= half_l or sec_c < fug_c)) else "fugitives"
-				var pick: String = _pick_character_for_faction(fac, used)
-				_assign_slot_character_for_team(s, pick, fac)
+				var pick: String = _pick_any_unused_character(used)
+				s["character_id"] = pick
+				s["team_override"] = ""
 				s["picked"] = true
 				used.append(pick)
-				if fac == "fugitives":
-					fug_c += 1
-				else:
-					sec_c += 1
 		if has_active_ai():
 			sync_ai_bots_balanced()
-		slots_changed.emit()
 	elif has_active_ai():
 		sync_ai_bots_balanced()
 
-	return bool(get_team_validation()["can_start"])
+	if not bool(get_team_validation()["can_start"]):
+		return false
+	randomize_match_teams()
+	teams_locked_for_launch = true
+	slots_changed.emit()
+	return true
 
 
 func _force_resolve_balance_and_uniques() -> void:
@@ -1489,6 +1588,19 @@ func _assign_slot_character_for_team(slot_d: Dictionary, char_id: String, target
 	slot_d["character_id"] = char_id
 	var fac: String = String(get_character(char_id).get("faction", ""))
 	slot_d["team_override"] = target_team if fac == "special" else ""
+
+
+func _pick_any_unused_character(used_ids: Array[String]) -> String:
+	var available: Array[String] = []
+	for c in CHARACTERS:
+		var cid: String = String(c["id"])
+		if not (cid in used_ids):
+			available.append(cid)
+	if not available.is_empty():
+		return available[randi() % available.size()]
+	if not CHARACTERS.is_empty():
+		return String(CHARACTERS[randi() % CHARACTERS.size()]["id"])
+	return ""
 
 
 func _pick_character_for_faction(faction: String, used_ids: Array[String]) -> String:
@@ -1884,18 +1996,16 @@ func cycle_slot_device(slot_idx: int, allow_ai: bool = true, allow_empty: bool =
 	var cur_type := String(slots[slot_idx]["device_type"])
 	var cur_id := int(slots[slot_idx]["joypad_id"])
 
-	# Si el hueco está VACÍO y se permite IA, primero activarlo como Bot IA balanceado sin quitar el teclado a P1
+	# Si el hueco está VACÍO y se permite IA, primero activarlo como Bot IA sin restricción de bando
 	if cur_type == "empty" and allow_ai:
-		var val: Dictionary = get_team_validation()
-		var half: int = int(val["per_team"])
-		var target_fac: String = "security" if (int(val["security"]) < int(val["fugitives"]) or int(val["fugitives"]) >= half) else "fugitives"
 		var used: Array[String] = []
 		for s in get_active_slots():
 			if String(s["device_type"]) != "empty":
 				used.append(String(s["character_id"]))
 		slots[slot_idx]["device_type"] = "ai"
 		slots[slot_idx]["joypad_id"] = -1
-		_assign_slot_character_for_team(slots[slot_idx], _pick_character_for_faction(target_fac, used), target_fac)
+		slots[slot_idx]["character_id"] = _pick_any_unused_character(used)
+		slots[slot_idx]["team_override"] = ""
 		slots[slot_idx]["picked"] = true
 		slots_changed.emit()
 		return

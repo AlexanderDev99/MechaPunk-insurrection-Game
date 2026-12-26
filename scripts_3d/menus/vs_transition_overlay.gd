@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _input_locked:
 		_unlock_watchdog += delta
-		if _unlock_watchdog > 3.5:
+		if _unlock_watchdog > 8.0:
 			print("[VsIntro] Watchdog: secuencia no terminó, liberando input.")
 			_input_locked = false
 			GameConfig.vs_intro_active = false
@@ -185,16 +185,16 @@ func play_sequence(arena_data: Dictionary) -> void:
 	vs_tw.set_parallel(true)
 	vs_tw.tween_property(_vs_holder, "modulate:a", 1.0, 0.07)
 	vs_tw.tween_property(_vs_holder, "scale", Vector2(1.0, 1.0), 0.19).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# Los retratos se acercan con agresividad durante el careo
-	vs_tw.tween_property(_left_portraits_box, "position:x", 16.0, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	vs_tw.tween_property(_right_portraits_box, "position:x", -16.0, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# Los retratos se acercan con agresividad durante el careo extendido
+	vs_tw.tween_property(_left_portraits_box, "position:x", 16.0, 3.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	vs_tw.tween_property(_right_portraits_box, "position:x", -16.0, 3.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	# Esperar 0.30s con cortina 100% cerrada y cargar la arena 3D en segundo plano (sin pantallazo negro!)
 	await get_tree().create_timer(0.30, true, false, true).timeout
 	get_tree().change_scene_to_file(scene_path)
 
-	# Mantener la tensión del banner VS mientras la escena 3D termina su primer frame atrás
-	await get_tree().create_timer(0.95, true, false, true).timeout
+	# Mantener la pantalla VS para que todos los jugadores vean claramente en qué bando les tocó
+	await get_tree().create_timer(3.10, true, false, true).timeout
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -231,6 +231,7 @@ func _build_visuals(arena_data: Dictionary) -> void:
 	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root_ctrl)
 
+	GameConfig.ensure_balanced_match_teams()
 	var fug_list: Array[Dictionary] = []
 	var sec_list: Array[Dictionary] = []
 	for s in GameConfig.get_active_slots():
@@ -243,7 +244,7 @@ func _build_visuals(arena_data: Dictionary) -> void:
 			"slot": int(s["slot"]),
 			"tag": "IA" if dt == "ai" else String(s["tag"]),
 			"device_label": GameConfig.get_slot_device_label(s),
-			"player_color": GameConfig.get_faction_color(eff_team),
+			"player_color": GameConfig.get_slot_color(int(s["slot"])),
 			"cfg": cfg,
 		}
 		if eff_team == "fugitives":
@@ -344,7 +345,7 @@ func _build_visuals(arena_data: Dictionary) -> void:
 	_bot_bar = _make_hazard_bar(w, 46.0, Color(1.0, 0.28, 0.24, 1.0), false)
 	_root_ctrl.add_child(_bot_bar)
 	var bot_lbl := Label.new()
-	bot_lbl.text = "FUGITIVOS (%d)   VS   SEGURIDAD (%d)   //   ¡ASEGURA LA TARJETA MAESTRA!" % [fug_list.size(), sec_list.size()]
+	bot_lbl.text = "BANDOS ASIGNADOS  //  FUGITIVOS (%d)   VS   SEGURIDAD (%d)   //   ¡ASEGURA LA TARJETA!" % [fug_list.size(), sec_list.size()]
 	bot_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bot_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bot_lbl.add_theme_font_size_override("font_size", 15)

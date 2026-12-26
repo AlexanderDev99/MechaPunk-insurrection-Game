@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts_3d/arena_3d.gd" id="1_arena_script"]
 [ext_resource type="PackedScene" path="res://scenes_3d/player_3d.tscn" id="2_player_scene"]
-[ext_resource type="PackedScene" path="res://scenes_3d/sentinel_3d.tscn" id="3_sentinel_scene"]
 [ext_resource type="PackedScene" path="res://scenes_3d/keycard_3d.tscn" id="4_keycard_scene"]
 [ext_resource type="Script" path="res://scripts_3d/foundry_lights_3d.gd" id="5_lights_script"]
 [ext_resource type="PackedScene" path="res://assets/models/puente_hielo.glb" id="6_glb_puente"]
@@ -273,9 +272,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 [node name="Player3D" parent="." instance=ExtResource("2_player_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.2, 0)
 
-[node name="Sentinel3D" parent="." instance=ExtResource("3_sentinel_scene")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.2, 0)
-
 [node name="MasterKeycard3D" parent="." instance=ExtResource("4_keycard_scene")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.8, 0)
 
@@ -348,7 +344,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 [node name="ControlsLabel" type="Label" parent="HUD/ControlsPanel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "MECHAPUNK INSURRECTION — CASTILLO CONGELADO"
+text = "MECHAPUNK INSURRECTION â€” CASTILLO CONGELADO"
 
 [node name="EventBanner" type="Label" parent="HUD"]
 anchors_preset = 5
@@ -362,7 +358,7 @@ grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 24
-text = "DESPLIEGUE INICIAL — 3"
+text = "DESPLIEGUE INICIAL â€” 3"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -410,13 +406,13 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 28
-text = "¡VICTORIA!"
+text = "Â¡VICTORIA!"
 horizontal_alignment = 1
 
 [node name="VictoryLore" type="Label" parent="HUD/VictoryOverlay/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
-text = "Descripción del desenlace."
+text = "DescripciÃ³n del desenlace."
 horizontal_alignment = 1
 autowrap_mode = 2
 

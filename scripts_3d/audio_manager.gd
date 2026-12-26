@@ -1,6 +1,6 @@
 extends Node
 
-## Gestor Global de Audio — MECHA ESCAPE (Autoload: AudioManager)
+## Gestor Global de Audio — MECHAPUNK INSURRECTION (Autoload: AudioManager)
 ## - Banda sonora estilo DOOM / Argent Metal con crossfade suave y loop continuo sin cortes
 ## - Pool polifónico de 12 canales SFX para combates intensos hasta 3v3 sin cortes
 ## - Atenuación automática en Pausa y Victoria + control de volumen Música / SFX

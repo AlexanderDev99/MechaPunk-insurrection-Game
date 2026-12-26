@@ -174,8 +174,6 @@ func _ready() -> void:
 		GameConfig.sync_vs_ai_devices(true)
 	if has_node("Player3D"):
 		$Player3D.queue_free()
-	if has_node("Sentinel3D"):
-		$Sentinel3D.queue_free()
 	for child in bottom_bar.get_children():
 		child.queue_free()
 	bottom_bar.offset_top = -126.0
@@ -308,6 +306,7 @@ func _spawn_match_fighters() -> void:
 	# Respaldo defensivo si se ejecuta la escena de arena directamente con F6 en el editor
 	if int(GameConfig.get_team_validation()["empty"]) > 0:
 		GameConfig.fill_empty_slots_with_ai()
+	GameConfig.ensure_balanced_match_teams()
 
 	var active_slots := GameConfig.get_active_slots()
 	var count := active_slots.size()
@@ -1005,7 +1004,7 @@ func _update_match_flow(delta: float) -> void:
 			if GameConfig.vs_intro_active:
 				_deploy_intro_guard += delta
 				var overlay_present := get_tree().root.get_node_or_null("VsTransitionOverlay") != null
-				if overlay_present and _deploy_intro_guard < 2.5:
+				if overlay_present and _deploy_intro_guard < 8.0:
 					event_banner.visible = false
 					return
 				GameConfig.vs_intro_active = false

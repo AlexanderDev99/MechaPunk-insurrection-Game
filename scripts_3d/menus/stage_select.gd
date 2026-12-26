@@ -1,6 +1,6 @@
 extends Control
 
-## Paso 1 (Flujo Super Smash Bros. Ultimate): SELECCIÓN DE ESCENARIO — Mecha Escape
+## Paso 1 (Flujo Super Smash Bros. Ultimate): SELECCIÓN DE ESCENARIO — MechaPunk Insurrection
 ## Primero eliges el Escenario (Aleatorio, Sector Fundición o Línea de Ensamblaje) y las reglas,
 ## y al pulsar [A] o clic pasas directo a la pantalla de Selección de Luchadores.
 

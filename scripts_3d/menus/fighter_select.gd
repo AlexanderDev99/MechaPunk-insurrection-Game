@@ -1,13 +1,13 @@
 extends Control
 
-## Paso 2 — SELECCIÓN DE LUCHADORES PIXEL-ART ESCALABLE (MECHAPUNK INSURRECTION)
-## - Grillas escalables 4 columnas con scroll vertical para agregar luchadores sin límite
+## Paso 2 — SELECCIÓN DE LUCHADORES PIXEL-ART UNIFICADA (MECHAPUNK INSURRECTION)
+## - Grilla única escalable (6 columnas) con scroll vertical para todos los luchadores
+## - Sin bandos durante la selección: equipos aleatorios balanceados al iniciar el combate
 ## - Tarjetas limpias (solo retrato + borde suave de color de jugador al seleccionar)
-## - Pedestales en orden fijo P1 -> P4 sin desplazarse al seleccionar
-## - Acceso completo con teclado y mando a grilla y botones centrales (1v1, 2v2, IA)
+## - Pedestales en orden fijo P1 -> P6 sin desplazarse al seleccionar
 
 const SELECT_TIME_LIMIT: float = 45.0
-const COLS_PER_FACTION: int = 4
+const ROSTER_COLS: int = 6
 const BTN_1V1_ID: String = "__btn_1v1"
 const BTN_2V2_ID: String = "__btn_2v2"
 const BTN_3V3_ID: String = "__btn_3v3"
@@ -22,24 +22,19 @@ const TEX_BTN_GOLD: Texture2D = preload("res://assets/ui/pixel/ui_btn_gold.png")
 @onready var back_btn: Button = $MainMargin/VBox/BottomBar/BackBtn
 @onready var controls_hint: Label = $MainMargin/VBox/BottomBar/ControlsHint
 @onready var stage_pill: Button = $MainMargin/VBox/BottomBar/StagePill
-@onready var mode_lbl: Label = $MainMargin/VBox/RosterWrap/FactionHeaders/CenterHeader/HBox/ModeLbl
-@onready var timer_lbl: Label = $MainMargin/VBox/RosterWrap/FactionHeaders/CenterHeader/HBox/TimerLbl
+@onready var mode_lbl: Label = $MainMargin/VBox/RosterWrap/TopHeader/ModeTimerHeader/HBox/ModeLbl
+@onready var timer_lbl: Label = $MainMargin/VBox/RosterWrap/TopHeader/ModeTimerHeader/HBox/TimerLbl
 
-@onready var fug_count_lbl: Label = $MainMargin/VBox/RosterWrap/FactionHeaders/FugBanner/FugHeader/CountLbl
-@onready var sec_count_lbl: Label = $MainMargin/VBox/RosterWrap/FactionHeaders/SecBanner/SecHeader/CountLbl
-@onready var roster_grid: HBoxContainer = $MainMargin/VBox/RosterWrap/RosterGrid
-@onready var fug_panel: PanelContainer = $MainMargin/VBox/RosterWrap/RosterGrid/FugPanel
-@onready var fug_scroll: ScrollContainer = $MainMargin/VBox/RosterWrap/RosterGrid/FugPanel/FugScroll
-@onready var fug_grid: GridContainer = $MainMargin/VBox/RosterWrap/RosterGrid/FugPanel/FugScroll/FugGrid
-@onready var random_holder: Control = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/RandomHolder
-@onready var btn_1v1: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn1v1
-@onready var btn_2v2: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn2v2
-@onready var btn_3v3: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FmtRow/Btn3v3
-@onready var fill_ai_btn: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/FillAiBtn
-@onready var ia_diff_btn: Button = $MainMargin/VBox/RosterWrap/RosterGrid/CenterCol/TeamControls/IaDiffBtn
-@onready var sec_panel: PanelContainer = $MainMargin/VBox/RosterWrap/RosterGrid/SecPanel
-@onready var sec_scroll: ScrollContainer = $MainMargin/VBox/RosterWrap/RosterGrid/SecPanel/SecScroll
-@onready var sec_grid: GridContainer = $MainMargin/VBox/RosterWrap/RosterGrid/SecPanel/SecScroll/SecGrid
+@onready var roster_count_lbl: Label = $MainMargin/VBox/RosterWrap/TopHeader/RosterBanner/RosterHeader/CountLbl
+@onready var roster_panel: PanelContainer = $MainMargin/VBox/RosterWrap/RosterArea/RosterPanel
+@onready var roster_scroll: ScrollContainer = $MainMargin/VBox/RosterWrap/RosterArea/RosterPanel/RosterScroll
+@onready var roster_grid: GridContainer = $MainMargin/VBox/RosterWrap/RosterArea/RosterPanel/RosterScroll/RosterGrid
+@onready var random_holder: Control = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/RandomHolder
+@onready var btn_1v1: Button = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow/Btn1v1
+@onready var btn_2v2: Button = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow/Btn2v2
+@onready var btn_3v3: Button = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FmtRow/Btn3v3
+@onready var fill_ai_btn: Button = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/FillAiBtn
+@onready var ia_diff_btn: Button = $MainMargin/VBox/RosterWrap/RosterArea/SideControls/TeamControls/IaDiffBtn
 
 @onready var status_bar: PanelContainer = $MainMargin/VBox/MidAtmosphere/StatusBar
 @onready var summary_lbl: Label = $MainMargin/VBox/MidAtmosphere/StatusBar/HBox/SummaryLbl
@@ -53,16 +48,21 @@ var _tile_coin_rows: Dictionary = {}     # entry_id -> HBoxContainer
 var _tile_lock_overlays: Dictionary = {} # entry_id -> ColorRect
 var _tile_sel_frames: Dictionary = {}    # entry_id -> Panel (marco suave encima de la tarjeta)
 var _tile_holders: Dictionary = {}       # entry_id -> Control (para auto-scroll)
-var _tile_factions: Dictionary = {}      # entry_id -> String ("fugitives" / "security")
 var _tile_portraits: Dictionary = {}     # entry_id -> TextureRect
 var _tile_shake_tweens: Dictionary = {}  # entry_id -> Tween
-var _fug_tile_keys: Array[String] = []
-var _sec_tile_keys: Array[String] = []
-var _btn_sel_frames: Dictionary = {}     # btn_id -> Panel (foco teclado/mando en botones centrales)
+var _roster_tile_keys: Array[String] = []
 var _pedestals: Array[BrawlhallaPedestal] = []
 var _last_pedestal_count: int = -1
+var _sb_fmt_selected: StyleBoxTexture = null
+var _sb_fmt_normal: StyleBoxTexture = null
+var _tile_last_sig: Dictionary = {}      # entry_id -> String
+var _tile_base_sbs: Dictionary = {}      # entry_id -> StyleBoxFlat
+var _tile_frame_sbs: Dictionary = {}     # entry_id -> StyleBoxFlat
+var _last_status_prompt_sig: String = ""
+var _last_ready_banner_sig: String = ""
+var _prewarm_queue: Array[String] = []
 
-var _nav_grid: Array = []                # N rows x 9 cols of entry_id Strings
+var _nav_grid: Array = []                # N rows x ROSTER_COLS of entry_id Strings (plus "random" on row 0 col ROSTER_COLS)
 
 var _slot_cursor: Dictionary = {}        # slot_idx -> entry_id String
 var _slot_last_char: Dictionary = {}     # slot_idx -> último character_id válido para preview del pedestal
@@ -135,6 +135,7 @@ class TacticalSelectBackdrop extends Control:
 
 func _ready() -> void:
 	GameConfig.in_match = false
+	GameConfig.teams_locked_for_launch = false
 	GameConfig.randomize_match_colors()
 	if GameConfig.game_mode == "vs_ai":
 		GameConfig.sync_vs_ai_devices(true)
@@ -158,7 +159,10 @@ func _ready() -> void:
 	for top_btn in [btn_1v1, btn_2v2, btn_3v3, fill_ai_btn, ia_diff_btn]:
 		if is_instance_valid(top_btn):
 			top_btn.focus_mode = Control.FOCUS_NONE
-	_setup_center_btn_overlays()
+	_init_format_styleboxes()
+	_prewarm_queue.clear()
+	for c in GameConfig.CHARACTERS:
+		_prewarm_queue.append(String(c["id"]))
 
 	GameConfig.slots_changed.connect(_on_slots_or_devices_changed)
 	GameConfig.devices_changed.connect(_on_devices_changed_signal)
@@ -167,10 +171,8 @@ func _ready() -> void:
 	var mode_txt: String = "VS IA" if GameConfig.game_mode == "vs_ai" else "LOCAL"
 	mode_lbl.text = mode_txt
 
-	fug_panel.add_theme_stylebox_override("panel", _make_pixel_panel_style(Color(0.035, 0.098, 0.20, 0.56), Color(0.0, 0.90, 1.0, 0.85), 2))
-	sec_panel.add_theme_stylebox_override("panel", _make_pixel_panel_style(Color(0.169, 0.039, 0.106, 0.56), Color(1.0, 0.12, 0.35, 0.85), 2))
-	_style_scroll_bar(fug_scroll, Color(0.0, 0.90, 1.0, 0.95))
-	_style_scroll_bar(sec_scroll, Color(1.0, 0.12, 0.35, 0.95))
+	roster_panel.add_theme_stylebox_override("panel", _make_pixel_panel_style(Color(0.028, 0.042, 0.095, 0.62), Color(0.24, 0.86, 1.0, 0.82), 2))
+	_style_scroll_bar(roster_scroll, Color(0.24, 0.86, 1.0, 0.95))
 
 	_apply_stage_backdrop()
 	_init_cursors()
@@ -281,6 +283,11 @@ func _on_ia_diff_pressed() -> void:
 func _set_guided_button_content(btn: Button, glyph_action: String, kb_key: String, label_text: String, show_glyph: bool) -> void:
 	if not is_instance_valid(btn):
 		return
+	var fam: String = GameConfig.get_primary_controller_family()
+	var gsig: String = "%s|%s|%s|%s|%s" % [glyph_action, kb_key, label_text, str(show_glyph), fam]
+	if String(btn.get_meta("_guide_sig", "")) == gsig:
+		return
+	btn.set_meta("_guide_sig", gsig)
 	btn.text = ""
 	var row := btn.get_node_or_null("GuideRow") as HBoxContainer
 	if row == null:
@@ -296,7 +303,6 @@ func _set_guided_button_content(btn: Button, glyph_action: String, kb_key: Strin
 		ch.queue_free()
 
 	if show_glyph:
-		var fam: String = GameConfig.get_primary_controller_family()
 		var glyph: Control = ControllerPrompts.create_keycap(kb_key, 17) if fam == "keyboard" else ControllerPrompts.create_action_glyph(glyph_action, 17, fam)
 		row.add_child(glyph)
 
@@ -319,16 +325,8 @@ func _refresh_ia_diff_btn() -> void:
 		_set_guided_button_content(ia_diff_btn, "attack_kick", "F", "IA: %s" % lbl, true)
 
 
-func _setup_center_btn_overlays() -> void:
-	_btn_sel_frames.clear()
-
-
 func _is_center_btn_id(entry_id: String) -> bool:
 	return entry_id == BTN_1V1_ID or entry_id == BTN_2V2_ID or entry_id == BTN_3V3_ID or entry_id == BTN_FILL_AI_ID or entry_id == BTN_IA_DIFF_ID
-
-
-func _get_center_nav_column() -> Array[String]:
-	return ["random"]
 
 
 func _activate_center_btn(entry_id: String) -> bool:
@@ -520,19 +518,19 @@ func _style_scroll_bar(scroll: ScrollContainer, accent_col: Color) -> void:
 
 
 func _scroll_tile_into_view(entry_id: String) -> void:
-	if not _tile_holders.has(entry_id):
+	if entry_id == "random" or not _tile_holders.has(entry_id):
 		return
 	var holder := _tile_holders[entry_id] as Control
-	if not is_instance_valid(holder):
+	if not is_instance_valid(holder) or not is_instance_valid(roster_scroll):
 		return
-	var fac: String = String(_tile_factions.get(entry_id, ""))
-	if fac == "fugitives" and is_instance_valid(fug_scroll):
-		fug_scroll.call_deferred("ensure_control_visible", holder)
-	elif fac == "security" and is_instance_valid(sec_scroll):
-		sec_scroll.call_deferred("ensure_control_visible", holder)
+	roster_scroll.call_deferred("ensure_control_visible", holder)
 
 
 func _process(delta: float) -> void:
+	if not _prewarm_queue.is_empty() and not _launching:
+		var warm_cid: String = _prewarm_queue.pop_front()
+		BrawlhallaPedestal.get_preview_frames(warm_cid)
+
 	_bg_time += delta
 	if bg_tex:
 		var sc: float = 1.04 + 0.015 * sin(_bg_time * 0.32)
@@ -610,36 +608,26 @@ func _move_slot_cursor_2d(slot_idx: int, dx: int, dy: int) -> void:
 		return
 	var cur_id: String = String(_slot_cursor.get(slot_idx, ""))
 	var num_rows: int = _nav_grid.size()
-	var num_cols: int = (_nav_grid[0] as Array).size()
 	var next_id: String = cur_id
 
 	if cur_id == "random" or _is_center_btn_id(cur_id):
 		if dy != 0:
-			var center_col: Array[String] = _get_center_nav_column()
-			var eff_id: String = BTN_1V1_ID if (cur_id == BTN_2V2_ID or cur_id == BTN_3V3_ID) else cur_id
-			var c_idx: int = center_col.find(eff_id)
-			if c_idx == -1:
-				c_idx = 0
-			next_id = center_col[posmod(c_idx + dy, center_col.size())]
-		elif dx != 0:
-			if cur_id == BTN_1V1_ID and dx > 0:
-				next_id = BTN_2V2_ID
-			elif cur_id == BTN_2V2_ID and dx > 0:
-				next_id = BTN_3V3_ID
-			elif cur_id == BTN_3V3_ID and dx < 0:
-				next_id = BTN_2V2_ID
-			elif cur_id == BTN_2V2_ID and dx < 0:
-				next_id = BTN_1V1_ID
-			elif dx < 0:
-				for c_i in range(COLS_PER_FACTION - 1, -1, -1):
-					if String(_nav_grid[0][c_i]) != "":
-						next_id = String(_nav_grid[0][c_i])
-						break
-			else:
-				for c_i in range(COLS_PER_FACTION + 1, num_cols):
-					if String(_nav_grid[0][c_i]) != "":
-						next_id = String(_nav_grid[0][c_i])
-						break
+			var target_row: int = 1 if (dy > 0 and num_rows > 1) else (num_rows - 1 if dy < 0 else 0)
+			var r_arr: Array = _nav_grid[target_row]
+			for c_i in range(r_arr.size() - 1, -1, -1):
+				var cand_v: String = String(r_arr[c_i])
+				if cand_v != "" and cand_v != "random":
+					next_id = cand_v
+					break
+		elif dx < 0:
+			var r0: Array = _nav_grid[0]
+			for c_i in range(mini(ROSTER_COLS, r0.size()) - 1, -1, -1):
+				if String(r0[c_i]) != "":
+					next_id = String(r0[c_i])
+					break
+		elif dx > 0:
+			if String(_nav_grid[0][0]) != "":
+				next_id = String(_nav_grid[0][0])
 		if next_id != cur_id:
 			_slot_cursor[slot_idx] = next_id
 			if next_id != "random" and not _is_center_btn_id(next_id):
@@ -661,35 +649,38 @@ func _move_slot_cursor_2d(slot_idx: int, dx: int, dy: int) -> void:
 	if dy != 0:
 		for step_r in range(1, num_rows + 1):
 			var target_r: int = posmod(pos.y + dy * step_r, num_rows)
-			var cand: String = String(_nav_grid[target_r][pos.x])
-			if cand != "":
-				next_id = cand
+			var t_row: Array = _nav_grid[target_r]
+			if pos.x < t_row.size() and String(t_row[pos.x]) != "":
+				next_id = String(t_row[pos.x])
 				break
-			for dist in range(1, num_cols):
+			for dist in range(1, ROSTER_COLS + 1):
 				var left_c: int = pos.x - dist
 				var right_c: int = pos.x + dist
-				if left_c >= 0 and String(_nav_grid[target_r][left_c]) != "":
-					next_id = String(_nav_grid[target_r][left_c])
+				if left_c >= 0 and left_c < t_row.size() and String(t_row[left_c]) != "":
+					next_id = String(t_row[left_c])
 					break
-				if right_c < num_cols and String(_nav_grid[target_r][right_c]) != "":
-					next_id = String(_nav_grid[target_r][right_c])
+				if right_c >= 0 and right_c < mini(ROSTER_COLS, t_row.size()) and String(t_row[right_c]) != "":
+					next_id = String(t_row[right_c])
 					break
 			if next_id != cur_id:
 				break
 	elif dx != 0:
-		for step_i in range(1, num_cols + 1):
-			var c_try: int = posmod(pos.x + dx * step_i, num_cols)
-			var cand_same: String = String(_nav_grid[pos.y][c_try])
-			if cand_same != "":
-				next_id = cand_same
-				break
-			for r_try in range(num_rows):
-				var cand_other: String = String(_nav_grid[r_try][c_try])
-				if cand_other != "":
-					next_id = cand_other
-					break
-			if next_id != cur_id:
-				break
+		var cur_row: Array = _nav_grid[pos.y]
+		var target_c: int = pos.x + dx
+		if dx > 0:
+			var row_last_valid: int = -1
+			for c_i in range(mini(ROSTER_COLS, cur_row.size())):
+				if String(cur_row[c_i]) != "":
+					row_last_valid = c_i
+			if target_c < ROSTER_COLS and target_c < cur_row.size() and String(cur_row[target_c]) != "":
+				next_id = String(cur_row[target_c])
+			elif pos.x >= row_last_valid:
+				next_id = "random"
+		else:
+			if target_c >= 0 and target_c < cur_row.size() and String(cur_row[target_c]) != "":
+				next_id = String(cur_row[target_c])
+			else:
+				next_id = "random"
 
 	if next_id != cur_id:
 		_slot_cursor[slot_idx] = next_id
@@ -701,58 +692,18 @@ func _move_slot_cursor_2d(slot_idx: int, dx: int, dy: int) -> void:
 
 
 func _tile_char_id(tile_key: String) -> String:
-	if tile_key.begins_with("fugitives:"):
-		return tile_key.substr(10)
-	if tile_key.begins_with("security:"):
-		return tile_key.substr(9)
 	return tile_key
 
 
-func _tile_forced_team(tile_key: String) -> String:
-	if tile_key.begins_with("fugitives:"):
-		return "fugitives"
-	if tile_key.begins_with("security:"):
-		return "security"
-	return ""
-
-
 func _slot_picked_tile_key(slot_data: Dictionary) -> String:
-	var cid: String = String(slot_data.get("character_id", ""))
-	if cid == "":
-		return ""
-	var c: Dictionary = GameConfig.get_character(cid)
-	if String(c.get("faction", "")) == "special":
-		return "%s:%s" % [GameConfig.get_slot_effective_team(slot_data), cid]
-	return cid
-
-
-func _is_char_taken_in_opposite_team(cid: String, target_team: String, active: Array[Dictionary]) -> Dictionary:
-	if target_team == "":
-		return {"taken": false, "by_tag": "", "slot_idx": -1}
-	for i in range(active.size()):
-		var s: Dictionary = active[i]
-		var dt: String = String(s["device_type"])
-		if not GameConfig.is_human_device(dt) or not bool(s.get("picked", false)):
-			continue
-		if String(s["character_id"]) == cid:
-			if GameConfig.get_slot_effective_team(s) != target_team:
-				return {"taken": true, "by_tag": String(s["tag"]), "slot_idx": i}
-	return {"taken": false, "by_tag": "", "slot_idx": -1}
+	return String(slot_data.get("character_id", ""))
 
 
 func _resolve_random_character_for_slot(slot_idx: int) -> String:
-	var active: Array[Dictionary] = GameConfig.get_active_slots()
 	var valid_keys: Array[String] = []
-	var all_keys: Array[String] = []
-	all_keys.append_array(_fug_tile_keys)
-	all_keys.append_array(_sec_tile_keys)
-	for k in all_keys:
-		var cid: String = _tile_char_id(k)
-		var f_team: String = _tile_forced_team(k)
-		if f_team != "" and bool(_is_char_taken_in_opposite_team(cid, f_team, active)["taken"]):
-			continue
-		if bool(GameConfig.can_slot_pick_character(slot_idx, cid, f_team)["ok"]):
-			valid_keys.append(k)
+	for cid in _roster_tile_keys:
+		if bool(GameConfig.can_slot_pick_character(slot_idx, cid)["ok"]):
+			valid_keys.append(cid)
 	if valid_keys.is_empty():
 		return _get_first_valid_entry()
 	return valid_keys[randi() % valid_keys.size()]
@@ -771,17 +722,7 @@ func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
 		resolved_key = _resolve_random_character_for_slot(slot_idx)
 
 	var cid: String = _tile_char_id(resolved_key)
-	var forced_team: String = _tile_forced_team(resolved_key)
-
-	if forced_team != "":
-		var opp_info: Dictionary = _is_char_taken_in_opposite_team(cid, forced_team, active)
-		if bool(opp_info["taken"]):
-			var char_name: String = String(GameConfig.get_character(cid)["name"])
-			GameConfig.vibrate_slot(slot_idx, 0.55, 0.40, 0.14)
-			_shake_character_tile(entry_id, "¡%s ya está en el bando contrario (%s)!" % [char_name, String(opp_info["by_tag"])])
-			return false
-
-	var check: Dictionary = GameConfig.can_slot_pick_character(slot_idx, cid, forced_team)
+	var check: Dictionary = GameConfig.can_slot_pick_character(slot_idx, cid)
 	if not bool(check["ok"]):
 		GameConfig.vibrate_slot(slot_idx, 0.55, 0.40, 0.14)
 		_shake_character_tile(entry_id, String(check["message"]))
@@ -796,7 +737,7 @@ func _try_drop_token(slot_idx: int, entry_id: String) -> bool:
 
 	active[slot_idx]["character_id"] = cid
 	active[slot_idx]["picked"] = true
-	active[slot_idx]["team_override"] = forced_team
+	active[slot_idx]["team_override"] = ""
 	_slot_cursor[slot_idx] = resolved_key
 	_slot_last_char[slot_idx] = resolved_key
 	if has_ai:
@@ -1032,7 +973,7 @@ func _launch_match(from_timeout: bool) -> void:
 
 	var fv: Dictionary = GameConfig.get_team_validation()
 	var mode_tag: String = "VS IA" if GameConfig.game_mode == "vs_ai" else "LOCAL"
-	var summary := "%s — FUGITIVOS %d vs SEGURIDAD %d" % [mode_tag, int(fv["fugitives"]), int(fv["security"])]
+	var summary := "%s — BANDOS SORTEADOS (%dv%d)" % [mode_tag, int(fv["per_team"]), int(fv["per_team"])]
 
 	if GameConfig.selected_stage_choice == "random":
 		var carousel: Control = MAP_CAROUSEL_SCRIPT.new()
@@ -1127,9 +1068,7 @@ func _make_pixel_panel_style(bg_col: Color, border_col: Color, border_w: int = 2
 
 
 func _build_roster_tiles() -> void:
-	for ch in fug_grid.get_children():
-		ch.queue_free()
-	for ch in sec_grid.get_children():
+	for ch in roster_grid.get_children():
 		ch.queue_free()
 	for ch in random_holder.get_children():
 		ch.queue_free()
@@ -1139,62 +1078,41 @@ func _build_roster_tiles() -> void:
 	_tile_lock_overlays.clear()
 	_tile_sel_frames.clear()
 	_tile_holders.clear()
-	_tile_factions.clear()
 	_tile_portraits.clear()
-	_fug_tile_keys.clear()
-	_sec_tile_keys.clear()
+	_tile_last_sig.clear()
+	_tile_base_sbs.clear()
+	_tile_frame_sbs.clear()
+	_roster_tile_keys.clear()
 
-	var fug_native: Array[String] = []
-	var sec_native: Array[String] = []
-	var special_ids: Array[String] = []
 	for c in GameConfig.CHARACTERS:
-		var cid: String = String(c["id"])
-		var fac: String = String(c.get("faction", "fugitives"))
-		if fac == "fugitives":
-			fug_native.append(cid)
-		elif fac == "security":
-			sec_native.append(cid)
-		else:
-			special_ids.append(cid)
+		_roster_tile_keys.append(String(c["id"]))
 
-	for cid in fug_native:
-		_fug_tile_keys.append(cid)
-	for sp_id in special_ids:
-		_fug_tile_keys.append("fugitives:" + sp_id)
+	if is_instance_valid(roster_count_lbl):
+		roster_count_lbl.text = "%d LUCHADORES" % _roster_tile_keys.size()
 
-	for cid in sec_native:
-		_sec_tile_keys.append(cid)
-	for sp_id in special_ids:
-		_sec_tile_keys.append("security:" + sp_id)
+	var num_rows: int = maxi(2, ceili(float(_roster_tile_keys.size()) / float(ROSTER_COLS)))
+	var total_cells: int = num_rows * ROSTER_COLS
 
-	var fug_rows: int = maxi(2, ceili(float(_fug_tile_keys.size()) / float(COLS_PER_FACTION)))
-	var sec_rows: int = maxi(2, ceili(float(_sec_tile_keys.size()) / float(COLS_PER_FACTION)))
-	var num_rows: int = maxi(fug_rows, sec_rows)
-
-	var fug_cells: int = fug_rows * COLS_PER_FACTION
-	var sec_cells: int = sec_rows * COLS_PER_FACTION
-
-	for k in range(fug_cells):
-		var entry_id: String = _fug_tile_keys[k] if k < _fug_tile_keys.size() else ""
-		fug_grid.add_child(_create_character_tile(entry_id, Color(0.0, 0.90, 1.0, 1.0), "fugitives"))
-
-	for k in range(sec_cells):
-		var entry_id: String = _sec_tile_keys[k] if k < _sec_tile_keys.size() else ""
-		sec_grid.add_child(_create_character_tile(entry_id, Color(1.0, 0.12, 0.35, 1.0), "security"))
+	for k in range(total_cells):
+		var entry_id: String = _roster_tile_keys[k] if k < _roster_tile_keys.size() else ""
+		var accent_col := Color(0.24, 0.86, 1.0, 1.0)
+		if entry_id != "":
+			var char_cfg: Dictionary = GameConfig.get_character(entry_id)
+			if String(char_cfg.get("faction", "")) == "special":
+				accent_col = Color(1.0, 0.84, 0.24, 1.0)
+		roster_grid.add_child(_create_character_tile(entry_id, accent_col))
 
 	_build_random_tile_into(random_holder)
 
-	# Grilla de navegación 2D escalable (num_rows filas x 9 columnas: 4 Rebeldes | Azar | 4 Guardias)
+	# Grilla de navegación 2D escalable (num_rows filas x ROSTER_COLS columnas + "random" a la derecha de fila 0)
 	_nav_grid = []
 	for r in range(num_rows):
 		var row_arr: Array[String] = []
-		for c_i in range(COLS_PER_FACTION):
-			var f_idx: int = r * COLS_PER_FACTION + c_i
-			row_arr.append(_fug_tile_keys[f_idx] if f_idx < _fug_tile_keys.size() else "")
-		row_arr.append("random")
-		for c_i in range(COLS_PER_FACTION):
-			var s_idx: int = r * COLS_PER_FACTION + c_i
-			row_arr.append(_sec_tile_keys[s_idx] if s_idx < _sec_tile_keys.size() else "")
+		for c_i in range(ROSTER_COLS):
+			var idx: int = r * ROSTER_COLS + c_i
+			row_arr.append(_roster_tile_keys[idx] if idx < _roster_tile_keys.size() else "")
+		if r == 0:
+			row_arr.append("random")
 		_nav_grid.append(row_arr)
 
 
@@ -1272,9 +1190,9 @@ func _build_random_tile_into(holder: Control) -> void:
 	_tile_sel_frames["random"] = sel_frame
 
 
-func _create_character_tile(entry_id: String, fac_col: Color, side_faction: String = "fugitives") -> Control:
+func _create_character_tile(entry_id: String, border_accent: Color) -> Control:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(114, 70)
+	holder.custom_minimum_size = Vector2(138, 72)
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -1288,7 +1206,7 @@ func _create_character_tile(entry_id: String, fac_col: Color, side_faction: Stri
 		esb.border_width_right = 1
 		esb.border_width_top = 1
 		esb.border_width_bottom = 1
-		esb.border_color = Color(fac_col.r, fac_col.g, fac_col.b, 0.24)
+		esb.border_color = Color(border_accent.r, border_accent.g, border_accent.b, 0.24)
 		empty_panel.add_theme_stylebox_override("panel", esb)
 		holder.add_child(empty_panel)
 
@@ -1383,7 +1301,6 @@ func _create_character_tile(entry_id: String, fac_col: Color, side_faction: Stri
 	_tile_lock_overlays[entry_id] = lock_ov
 	_tile_sel_frames[entry_id] = sel_frame
 	_tile_holders[entry_id] = holder
-	_tile_factions[entry_id] = side_faction
 	_tile_portraits[entry_id] = tex_rect
 	return holder
 
@@ -1476,27 +1393,13 @@ func _make_player_badge(label_text: String, col: Color, is_placed: bool, is_lock
 	return coin
 
 
-func _update_faction_badge(lbl: Label, count: int, max_fac: int, base_col: Color) -> void:
-	if count == 0:
-		lbl.text = "0 JUG. (MIN 1)"
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.65, 0.25, 1.0))
-	elif count >= max_fac:
-		lbl.text = "%d JUG. ✓" % count
-		lbl.add_theme_color_override("font_color", Color(0.28, 0.98, 0.6, 1.0))
-	else:
-		lbl.text = "%d JUG. ✓" % count
-		lbl.add_theme_color_override("font_color", base_col)
-
-
 func _refresh_all() -> void:
 	var active: Array[Dictionary] = GameConfig.get_active_slots()
 	var val: Dictionary = GameConfig.get_team_validation()
 	var total: int = int(val["total_slots"])
-	var max_fac: int = int(val["max_per_faction"])
+	var per_team: int = int(val["per_team"])
 	var humans: int = int(val["humans"])
 	var ais: int = int(val["ais"])
-	var fug: int = int(val["fugitives"])
-	var sec: int = int(val["security"])
 	var can_start: bool = bool(val["can_start"])
 
 	_style_format_btn(btn_1v1, GameConfig.match_slot_count == 2)
@@ -1527,32 +1430,35 @@ func _refresh_all() -> void:
 	_refresh_ia_diff_btn()
 	_ensure_valid_cursors()
 
-	_update_faction_badge(fug_count_lbl, fug, max_fac, Color(0.32, 0.74, 1.0, 1.0))
-	_update_faction_badge(sec_count_lbl, sec, max_fac, Color(1.0, 0.36, 0.40, 1.0))
-
 	if GameConfig.game_mode == "vs_ai" or ais > 0:
 		summary_lbl.text = "HUMANOS: %d · IA: %d" % [humans, ais]
 	else:
 		summary_lbl.text = "JUGADORES: %d / %d" % [humans, total]
 
+	var fam_now: String = GameConfig.get_primary_controller_family()
 	if _warn_override_timer <= 0.0:
 		if can_start:
-			status_msg.text = "✓ FUGITIVOS %d vs SEGURIDAD %d" % [fug, sec]
+			status_msg.text = "✓ LISTOS (%dv%d · BANDOS AL AZAR)" % [per_team, per_team]
 			status_msg.modulate = Color(0.32, 0.98, 0.62, 1.0)
 			if is_instance_valid(_status_prompt_box):
 				_status_prompt_box.visible = true
-				ControllerPrompts.populate_prompt_bar(_status_prompt_box, [
-					{"action": "confirm", "label": "Iniciar"},
-				], 18, 12)
+				var st_sig: String = "start|%s" % fam_now
+				if st_sig != _last_status_prompt_sig:
+					_last_status_prompt_sig = st_sig
+					ControllerPrompts.populate_prompt_bar(_status_prompt_box, [
+						{"action": "confirm", "label": "Iniciar"},
+					], 18, 12, fam_now)
 		else:
 			status_msg.text = String(val["error_message"])
 			status_msg.modulate = Color(1.0, 0.80, 0.30, 1.0)
 			if is_instance_valid(_status_prompt_box):
 				if bool(val.get("can_fill_ai", false)):
 					_status_prompt_box.visible = true
-					var fam_fill: String = GameConfig.get_primary_controller_family()
-					var fill_item: Dictionary = {"key": "C", "label": "Completar IA"} if fam_fill == "keyboard" else {"action": "attack_basic", "label": "Completar IA"}
-					ControllerPrompts.populate_prompt_bar(_status_prompt_box, [fill_item], 18, 12, fam_fill)
+					var fill_sig: String = "fill|%s" % fam_now
+					if fill_sig != _last_status_prompt_sig:
+						_last_status_prompt_sig = fill_sig
+						var fill_item: Dictionary = {"key": "C", "label": "Completar IA"} if fam_now == "keyboard" else {"action": "attack_basic", "label": "Completar IA"}
+						ControllerPrompts.populate_prompt_bar(_status_prompt_box, [fill_item], 18, 12, fam_now)
 				else:
 					_status_prompt_box.visible = false
 	elif is_instance_valid(_status_prompt_box):
@@ -1562,7 +1468,10 @@ func _refresh_all() -> void:
 	ready_banner_btn.visible = show_banner
 	status_bar.visible = not show_banner
 	if show_banner:
-		_refresh_ready_banner_prompts(fug, sec)
+		var rb_sig: String = "%d|%s" % [per_team, fam_now]
+		if rb_sig != _last_ready_banner_sig:
+			_last_ready_banner_sig = rb_sig
+			_refresh_ready_banner_prompts(per_team)
 		if not _banner_was_visible:
 			AudioManager.play_sfx("keycard_pickup", -2.0, 0.0)
 			ready_banner_btn.pivot_offset = ready_banner_btn.size * 0.5
@@ -1570,36 +1479,6 @@ func _refresh_all() -> void:
 			var tw := create_tween()
 			tw.tween_property(ready_banner_btn, "scale:y", 1.0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner_was_visible = show_banner
-
-	# Resaltado suave de botones centrales cuando el cursor teclado/mando está encima
-	for bid in _btn_sel_frames.keys():
-		var bf := _btn_sel_frames[bid] as Panel
-		if not is_instance_valid(bf):
-			continue
-		var btn_hover_col: Color = Color.TRANSPARENT
-		for i in range(active.size()):
-			var s: Dictionary = active[i]
-			var dt: String = String(s["device_type"])
-			if dt == "empty" or dt == "ai" or bool(s.get("picked", false)):
-				continue
-			if String(_slot_cursor.get(i, "")) == String(bid):
-				btn_hover_col = GameConfig.get_slot_color(i)
-				break
-		if btn_hover_col != Color.TRANSPARENT:
-			var bsb := StyleBoxFlat.new()
-			bsb.draw_center = false
-			bsb.border_width_left = 2
-			bsb.border_width_right = 2
-			bsb.border_width_top = 2
-			bsb.border_width_bottom = 2
-			bsb.border_color = Color(btn_hover_col.r, btn_hover_col.g, btn_hover_col.b, 0.90)
-			bsb.shadow_color = Color(btn_hover_col.r, btn_hover_col.g, btn_hover_col.b, 0.32)
-			bsb.shadow_size = 3
-			bsb.shadow_offset = Vector2.ZERO
-			bf.add_theme_stylebox_override("panel", bsb)
-			bf.visible = true
-		else:
-			bf.visible = false
 
 	# Etiquetas claras para los bots según cuántos haya
 	var slot_badges: Dictionary = {}
@@ -1612,25 +1491,20 @@ func _refresh_all() -> void:
 		else:
 			slot_badges[i] = String(s["tag"])
 
-	# 1. Actualizar casillas limpias de la grilla con borde suave de color por jugador/IA
+	# 1. Actualizar casillas limpias de la grilla solo si su estado cambió
 	for entry_id in _tile_buttons.keys():
 		var btn: Button = _tile_buttons[entry_id]
 		var coin_row: HBoxContainer = _tile_coin_rows[entry_id]
 		var lock_ov: ColorRect = _tile_lock_overlays[entry_id]
 		var sel_frame: Panel = _tile_sel_frames.get(entry_id) as Panel
-		var portrait := _tile_portraits.get(entry_id, null) as TextureRect
-		for child in coin_row.get_children():
-			child.queue_free()
-
-		var cid: String = _tile_char_id(entry_id)
-		var forced_team: String = _tile_forced_team(entry_id)
 
 		var has_placed: bool = false
 		var has_cursor: bool = false
-		var locked_by_other_team: bool = false
 		var placed_human_col: Color = Color.TRANSPARENT
 		var placed_ai_col: Color = Color.TRANSPARENT
 		var cursor_col: Color = Color.TRANSPARENT
+		var badges_data: Array[Dictionary] = []
+		var badges_sig: String = ""
 
 		for i in range(active.size()):
 			var s: Dictionary = active[i]
@@ -1649,16 +1523,15 @@ func _refresh_all() -> void:
 						placed_human_col = slot_col
 					elif dt == "ai" and placed_ai_col == Color.TRANSPARENT:
 						placed_ai_col = slot_col
-					coin_row.add_child(_make_player_badge(tag, slot_col, true))
-				elif forced_team != "" and GameConfig.is_human_device(dt) and String(s["character_id"]) == cid and picked_key != entry_id:
-					locked_by_other_team = true
-					coin_row.add_child(_make_player_badge("✕ " + tag, slot_col, false, true))
+					badges_data.append({"tag": tag, "col": slot_col, "placed": true})
+					badges_sig += "%s:1:%s;" % [tag, slot_col.to_html(false)]
 			else:
 				if String(_slot_cursor.get(i, "")) == entry_id:
 					has_cursor = true
 					if cursor_col == Color.TRANSPARENT:
 						cursor_col = slot_col
-					coin_row.add_child(_make_player_badge(tag, slot_col, false))
+					badges_data.append({"tag": tag, "col": slot_col, "placed": false})
+					badges_sig += "%s:0:%s;" % [tag, slot_col.to_html(false)]
 
 		var highlight_col: Color = Color(0.28, 0.36, 0.48, 0.90)
 		if placed_human_col != Color.TRANSPARENT:
@@ -1668,23 +1541,42 @@ func _refresh_all() -> void:
 		elif placed_ai_col != Color.TRANSPARENT:
 			highlight_col = placed_ai_col
 
-		if locked_by_other_team:
-			lock_ov.color = Color(0.02, 0.02, 0.05, 0.66)
-			lock_ov.visible = true
-			if is_instance_valid(portrait):
-				portrait.modulate = Color(0.42, 0.44, 0.50, 0.85)
-		else:
-			lock_ov.color = Color(0.02, 0.03, 0.06, 0.28)
-			lock_ov.visible = has_placed and GameConfig.game_mode == "local"
-			if is_instance_valid(portrait):
-				portrait.modulate = Color.WHITE
+		var lock_visible: bool = has_placed and GameConfig.game_mode == "local"
+		var tile_sig: String = "%s|%d|%d|%d|%s" % [
+			badges_sig,
+			1 if has_placed else 0,
+			1 if has_cursor else 0,
+			1 if lock_visible else 0,
+			highlight_col.to_html(true)
+		]
+		if String(_tile_last_sig.get(entry_id, "")) == tile_sig:
+			continue
+		_tile_last_sig[entry_id] = tile_sig
 
-		var base_col: Color = Color(1.0, 0.84, 0.24, 1.0) if entry_id == "random" else GameConfig.get_faction_color(String(_tile_factions.get(entry_id, "fugitives")))
+		for child in coin_row.get_children():
+			coin_row.remove_child(child)
+			child.queue_free()
+		for bd in badges_data:
+			coin_row.add_child(_make_player_badge(String(bd["tag"]), bd["col"] as Color, bool(bd["placed"])))
 
-		var sb := StyleBoxFlat.new()
-		sb.shadow_color = Color(0.02, 0.015, 0.05, 0.88)
-		sb.shadow_size = 1
-		sb.shadow_offset = Vector2(2, 2)
+		lock_ov.color = Color(0.02, 0.03, 0.06, 0.28)
+		lock_ov.visible = lock_visible
+
+		var base_col: Color = Color(1.0, 0.84, 0.24, 1.0) if entry_id == "random" else Color(0.24, 0.86, 1.0, 1.0)
+		if entry_id != "random" and String(GameConfig.get_character(_tile_char_id(entry_id)).get("faction", "")) == "special":
+			base_col = Color(1.0, 0.84, 0.24, 1.0)
+
+		var sb: StyleBoxFlat = _tile_base_sbs.get(entry_id, null) as StyleBoxFlat
+		if sb == null:
+			sb = StyleBoxFlat.new()
+			sb.shadow_color = Color(0.02, 0.015, 0.05, 0.88)
+			sb.shadow_size = 1
+			sb.shadow_offset = Vector2(2, 2)
+			_tile_base_sbs[entry_id] = sb
+			btn.add_theme_stylebox_override("normal", sb)
+			btn.add_theme_stylebox_override("hover", sb)
+			btn.add_theme_stylebox_override("pressed", sb)
+
 		if has_placed or has_cursor:
 			sb.bg_color = Color(highlight_col.r * 0.14 + 0.03, highlight_col.g * 0.14 + 0.04, highlight_col.b * 0.14 + 0.07, 0.94)
 			sb.border_width_left = 0
@@ -1692,43 +1584,34 @@ func _refresh_all() -> void:
 			sb.border_width_top = 0
 			sb.border_width_bottom = 0
 			if is_instance_valid(sel_frame):
-				var fsb := StyleBoxFlat.new()
-				fsb.draw_center = false
+				var fsb: StyleBoxFlat = _tile_frame_sbs.get(entry_id, null) as StyleBoxFlat
+				if fsb == null:
+					fsb = StyleBoxFlat.new()
+					fsb.draw_center = false
+					fsb.corner_radius_top_left = 0
+					fsb.corner_radius_top_right = 0
+					fsb.corner_radius_bottom_left = 0
+					fsb.corner_radius_bottom_right = 0
+					fsb.shadow_size = 4
+					fsb.shadow_offset = Vector2.ZERO
+					_tile_frame_sbs[entry_id] = fsb
+					sel_frame.add_theme_stylebox_override("panel", fsb)
 				fsb.border_width_left = 3 if has_placed else 2
 				fsb.border_width_right = 3 if has_placed else 2
 				fsb.border_width_top = 3 if has_placed else 2
 				fsb.border_width_bottom = 3 if has_placed else 2
-				fsb.corner_radius_top_left = 0
-				fsb.corner_radius_top_right = 0
-				fsb.corner_radius_bottom_left = 0
-				fsb.corner_radius_bottom_right = 0
 				fsb.border_color = Color(highlight_col.r, highlight_col.g, highlight_col.b, 0.90 if has_placed else 0.78)
 				fsb.shadow_color = Color(highlight_col.r, highlight_col.g, highlight_col.b, 0.34)
-				fsb.shadow_size = 4
-				fsb.shadow_offset = Vector2.ZERO
-				sel_frame.add_theme_stylebox_override("panel", fsb)
 				sel_frame.visible = true
-		elif locked_by_other_team:
-			sb.bg_color = Color(0.04, 0.03, 0.05, 0.92)
-			sb.border_width_left = 1
-			sb.border_width_right = 1
-			sb.border_width_top = 1
-			sb.border_width_bottom = 1
-			sb.border_color = Color(0.95, 0.24, 0.34, 0.45)
-			if is_instance_valid(sel_frame):
-				sel_frame.visible = false
 		else:
 			sb.bg_color = Color(0.035, 0.052, 0.098, 0.90)
 			sb.border_width_left = 1
 			sb.border_width_right = 1
 			sb.border_width_top = 1
 			sb.border_width_bottom = 1
-			sb.border_color = Color(base_col.r, base_col.g, base_col.b, 0.28)
+			sb.border_color = Color(base_col.r, base_col.g, base_col.b, 0.30)
 			if is_instance_valid(sel_frame):
 				sel_frame.visible = false
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
 
 	# 2. Actualizar los pedestales en orden fijo (P1 -> P4) sin reordenar al elegir
 	_ensure_pedestals(active.size())
@@ -1757,7 +1640,6 @@ func _refresh_all() -> void:
 			dev_lbl = "LIBRE"
 
 		var face_left: bool = (i >= half)
-		var eff_team: String = GameConfig.get_slot_effective_team(s) if is_picked else _tile_forced_team(cur_entry)
 		_pedestals[i].update_state(
 			i,
 			String(s["tag"]),
@@ -1768,19 +1650,19 @@ func _refresh_all() -> void:
 			is_rnd_hover,
 			face_left,
 			pcol,
-			eff_team,
+			"",
 			GameConfig.is_slot_waiting_rebind(i)
 		)
 
 
-func _refresh_ready_banner_prompts(fug: int, sec: int) -> void:
+func _refresh_ready_banner_prompts(per_team: int) -> void:
 	if not is_instance_valid(_ready_banner_row):
 		return
 	for ch in _ready_banner_row.get_children():
 		ch.queue_free()
 
 	var l1 := Label.new()
-	l1.text = "⚡ ¡LISTO PARA COMBATIR! (%d vs %d) — PULSA" % [fug, sec]
+	l1.text = "⚡ ¡LISTO PARA COMBATIR! (%dv%d · BANDOS AL AZAR) — PULSA" % [per_team, per_team]
 	l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l1.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l1.add_theme_font_size_override("font_size", 15)
@@ -1814,17 +1696,36 @@ func _refresh_ready_banner_prompts(fug: int, sec: int) -> void:
 	_ready_banner_row.add_child(l2)
 
 
+func _init_format_styleboxes() -> void:
+	_sb_fmt_selected = StyleBoxTexture.new()
+	_sb_fmt_selected.texture = TEX_BTN_GOLD
+	_sb_fmt_selected.texture_margin_left = 8
+	_sb_fmt_selected.texture_margin_right = 8
+	_sb_fmt_selected.texture_margin_top = 8
+	_sb_fmt_selected.texture_margin_bottom = 8
+	_sb_fmt_selected.content_margin_left = 6
+	_sb_fmt_selected.content_margin_right = 6
+	_sb_fmt_selected.content_margin_top = 4
+	_sb_fmt_selected.content_margin_bottom = 4
+
+	_sb_fmt_normal = StyleBoxTexture.new()
+	_sb_fmt_normal.texture = TEX_BTN_STEEL
+	_sb_fmt_normal.texture_margin_left = 8
+	_sb_fmt_normal.texture_margin_right = 8
+	_sb_fmt_normal.texture_margin_top = 8
+	_sb_fmt_normal.texture_margin_bottom = 8
+	_sb_fmt_normal.content_margin_left = 6
+	_sb_fmt_normal.content_margin_right = 6
+	_sb_fmt_normal.content_margin_top = 4
+	_sb_fmt_normal.content_margin_bottom = 4
+
+
 func _style_format_btn(btn: Button, selected: bool) -> void:
-	var sb := StyleBoxTexture.new()
-	sb.texture = TEX_BTN_GOLD if selected else TEX_BTN_STEEL
-	sb.texture_margin_left = 8
-	sb.texture_margin_right = 8
-	sb.texture_margin_top = 8
-	sb.texture_margin_bottom = 8
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	var sel_i: int = 1 if selected else 0
+	if int(btn.get_meta("_fmt_sel", -1)) == sel_i:
+		return
+	btn.set_meta("_fmt_sel", sel_i)
+	var sb: StyleBoxTexture = _sb_fmt_selected if selected else _sb_fmt_normal
 	btn.add_theme_stylebox_override("normal", sb)
 	btn.add_theme_stylebox_override("hover", sb)
 	btn.add_theme_stylebox_override("pressed", sb)

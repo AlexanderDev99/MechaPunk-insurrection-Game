@@ -434,9 +434,9 @@ func act(delta: float) -> float:
 						fighter.set("ai_charge_goal", randf_range(_charge_min, _charge_max))
 						var sp := fighter.get("sprite") as AnimatedSprite3D
 						if is_instance_valid(sp):
-							sp.play("attack_heavy")
+							sp.play(&"attack_heavy")
 							sp.pause()
-							sp.frame = 2
+							sp.set_frame_and_progress(0, 0.0)
 					elif absf(pdx) >= 1.25:
 						var mid_roll := randf()
 						if fighter.is_on_floor() and mid_roll < 0.38:

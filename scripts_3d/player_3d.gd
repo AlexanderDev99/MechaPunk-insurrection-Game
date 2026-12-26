@@ -341,9 +341,8 @@ func configure_slot(slot_data: Dictionary, char_cfg: Dictionary, card_ref: Maste
 	joypad_id = int(slot_data["joypad_id"])
 	keycard_ref = card_ref
 	apply_character_config(char_cfg)
-	if String(char_cfg.get("faction", "")) == "special":
-		team = GameConfig.get_slot_effective_team(slot_data)
-		team_color = GameConfig.get_faction_color(team)
+	team = GameConfig.get_slot_effective_team(slot_data)
+	team_color = GameConfig.get_faction_color(team)
 	_update_facing(1 if team == "fugitives" else -1)
 	_update_player_identity_visuals()
 	_update_tag_label()
@@ -1054,6 +1053,12 @@ func _handle_combat_input(delta: float, input_x: float, holding_up: bool = false
 				_start_attack(AttackKind.PLASMA_ORB, not is_on_floor())
 			return
 
+		if sprite.sprite_frames and sprite.sprite_frames.has_animation(&"attack_heavy"):
+			if sprite.animation != &"attack_heavy":
+				sprite.play(&"attack_heavy")
+				sprite.pause()
+			var ratio_u: float = clampf(charge_time / max_charge_time, 0.0, 0.999)
+			sprite.set_frame_and_progress(clampi(int(ratio_u * 3.0), 0, 2), 0.0)
 		if (not GameConfig.is_holding_heavy(device_type, joypad_id)) or (not is_on_floor()) or charge_time >= max_charge_time:
 			last_charge_ratio = clampf(charge_time / max_charge_time, 0.0, 1.0)
 			is_charging_heavy = false
@@ -1102,11 +1107,12 @@ func _handle_combat_input(delta: float, input_x: float, holding_up: bool = false
 			is_charging_heavy = true
 			charge_time = 0.0
 			_charge_peak_vibrated = false
+			attack_kick_buffer = 0.0
 			is_landing = false
 			sprite.speed_scale = 1.0
-			sprite.play("attack_heavy")
+			sprite.play(&"attack_heavy")
 			sprite.pause()
-			sprite.frame = 2
+			sprite.set_frame_and_progress(0, 0.0)
 			AudioManager.play_sfx("charge_start", -6.0, 0.05)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.46, 0.32, 0.12)
 		return
@@ -1148,18 +1154,16 @@ func _handle_combat_input(delta: float, input_x: float, holding_up: bool = false
 			_start_attack(AttackKind.JAB, not is_on_floor())
 
 
-func _play_attack_anim(preferred_anim: StringName, fallback_anim: StringName, base_speed: float, fallback_start_frame: int = 0) -> void:
+func _play_attack_anim(preferred_anim: StringName, fallback_anim: StringName, base_speed: float, fallback_start_frame: int = 0, custom_start_frame: int = 0) -> void:
 	var has_custom: bool = sprite.sprite_frames != null and sprite.sprite_frames.has_animation(preferred_anim)
 	_using_custom_attack_anim = has_custom
 	sprite.speed_scale = base_speed * combo_speed_mult
-	if has_custom:
-		sprite.play(preferred_anim)
-		sprite.frame = 0
-	else:
-		sprite.play(fallback_anim)
-		if fallback_start_frame > 0 and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(fallback_anim):
-			var fc: int = sprite.sprite_frames.get_frame_count(fallback_anim)
-			sprite.frame = clampi(fallback_start_frame, 0, maxi(fc - 1, 0))
+	var target_anim: StringName = preferred_anim if has_custom else fallback_anim
+	var start_f: int = custom_start_frame if has_custom else fallback_start_frame
+	sprite.play(target_anim)
+	if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(target_anim):
+		var fc: int = sprite.sprite_frames.get_frame_count(target_anim)
+		sprite.set_frame_and_progress(clampi(start_f, 0, maxi(fc - 1, 0)), 0.0)
 
 
 func _get_attack_move_label(kind: AttackKind) -> String:
@@ -1252,7 +1256,8 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 		AttackKind.HEAVY:
 			attack_failsafe_timer = 0.55 / combo_speed_mult
 			attack_hitbox.position.x = 0.74 * facing_dir
-			_play_attack_anim(&"attack_heavy", &"attack_heavy", 1.15 if is_aerial else 1.0, 2 if is_aerial else 3)
+			var heavy_start: int = 2 if is_aerial else 3
+			_play_attack_anim(&"attack_heavy", &"attack_heavy", 1.15 if is_aerial else 1.0, heavy_start, heavy_start)
 			AudioManager.play_sfx("punch_swing", -3.5 + ai_vol_offset, 0.08)
 			velocity.x += facing_dir * (2.2 if is_aerial else (2.8 + 2.2 * last_charge_ratio))
 		AttackKind.UPPERCUT:
@@ -1299,9 +1304,7 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 				EventManager.emit_weapon_used(self, "plasma_rifle", "burst", global_position)
 		AttackKind.PLASMA_ORB:
 			attack_failsafe_timer = 0.42
-			_play_attack_anim(&"plasma_charge", &"attack_heavy", 1.25, 3)
-			if _using_custom_attack_anim and sprite.sprite_frames:
-				sprite.frame = clampi(3, 0, maxi(sprite.sprite_frames.get_frame_count(&"plasma_charge") - 1, 0))
+			_play_attack_anim(&"plasma_charge", &"attack_heavy", 1.25, 3, 3)
 			AudioManager.play_sfx("hit_heavy", -2.5 + ai_vol_offset, 0.18)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.85, 0.78, 0.20)
 			if is_instance_valid(weapon_spawner_ref):
@@ -1323,9 +1326,7 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 			attack_failsafe_timer = 0.46
 			attack_hitbox.position.x = 1.05 * facing_dir
 			attack_hitbox.scale = Vector3(1.85, 1.55, 1.0)
-			_play_attack_anim(&"hammer_charge", &"attack_heavy", 1.15, 3)
-			if _using_custom_attack_anim and sprite.sprite_frames:
-				sprite.frame = clampi(3, 0, maxi(sprite.sprite_frames.get_frame_count(&"hammer_charge") - 1, 0))
+			_play_attack_anim(&"hammer_charge", &"attack_heavy", 1.15, 3, 3)
 			AudioManager.play_sfx("hit_heavy", 0.5 + ai_vol_offset, -0.14)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 1.0, 0.95, 0.30)
 			if is_instance_valid(EventManager):
@@ -1384,7 +1385,7 @@ func _check_attack_hitbox() -> void:
 				kb_scaling = 4.4
 				kb_dir = Vector3(facing_dir, 0.44, 0.0)
 		AttackKind.HEAVY:
-			if frame >= 4 and frame <= 5:
+			if frame >= 3 and frame <= 5:
 				hit_phase = 1
 				is_heavy = true
 				damage_pct = lerpf(16.0, 28.0, last_charge_ratio)
@@ -2069,6 +2070,12 @@ func ai_step_weapon_charge(delta: float, should_cancel: bool = false, force_rele
 	if (not is_on_floor()) or should_cancel:
 		_cancel_attack()
 		return
+	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(&"attack_heavy"):
+		if sprite.animation != &"attack_heavy":
+			sprite.play(&"attack_heavy")
+			sprite.pause()
+		var ratio_ai: float = clampf(charge_time / maxf(ai_charge_goal, 0.1), 0.0, 0.999)
+		sprite.set_frame_and_progress(clampi(int(ratio_ai * 3.0), 0, 2), 0.0)
 	if charge_time >= ai_charge_goal or charge_time >= max_charge_time:
 		last_charge_ratio = clampf(charge_time / max_charge_time, 0.0, 1.0)
 		is_charging_heavy = false
