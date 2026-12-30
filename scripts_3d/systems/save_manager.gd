@@ -33,6 +33,7 @@ func _init_defaults() -> void:
 		"match_format": "1v1",
 		"selected_arena_id": "fundicion",
 		"last_character_id": "fugitivo_01",
+		"onboarding_completed": false,
 	}
 	profile = {
 		"pilot_name": "Piloto-01",

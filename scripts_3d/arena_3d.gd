@@ -157,6 +157,7 @@ var _victory_logo_tex: TextureRect = null
 var _victory_action_row: HBoxContainer = null
 var _victory_hint_bar: HBoxContainer = null
 var _last_winner_team: String = ""
+var _onboarding: OnboardingTips = null
 
 
 func _ready() -> void:
@@ -204,10 +205,53 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_onboarding):
+		_onboarding.stop()
 	if is_inside_tree() and get_tree():
 		get_tree().paused = false
 	if is_instance_valid(GameConfig) and GameConfig.fps_counter_changed.is_connected(_on_fps_counter_changed):
 		GameConfig.fps_counter_changed.disconnect(_on_fps_counter_changed)
+
+
+func _maybe_start_onboarding() -> void:
+	if is_instance_valid(_onboarding):
+		return
+	if GameConfig.game_mode != "vs_ai":
+		return
+	if bool(SaveManager.settings.get("onboarding_completed", false)):
+		return
+	var human: Node = null
+	for f in fighters:
+		if is_instance_valid(f) and GameConfig.is_human_device(String(f.device_type)):
+			human = f
+			break
+	if human == null:
+		return
+	_onboarding = OnboardingTips.new()
+	_onboarding.name = "OnboardingTips"
+	add_child(_onboarding)
+	_onboarding.setup(human, camera, keycard, _onboarding_enemy_target)
+	_onboarding.start()
+
+
+func _onboarding_enemy_target() -> Node3D:
+	var human: Node3D = null
+	for f in fighters:
+		if is_instance_valid(f) and GameConfig.is_human_device(String(f.device_type)):
+			human = f
+			break
+	if human == null:
+		return null
+	var best: Node3D = null
+	var best_d: float = INF
+	for f in fighters:
+		if not is_instance_valid(f) or f == human or not f.visible or f.is_ko_waiting:
+			continue
+		var d: float = f.global_position.distance_squared_to(human.global_position)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
 
 
 func _setup_fps_counter_hud() -> void:
@@ -964,6 +1008,9 @@ func _process(delta: float) -> void:
 
 
 func _handle_always_input(event: InputEvent) -> void:
+	if is_instance_valid(_onboarding) and _onboarding.is_blocking():
+		_onboarding.handle_always_input(event)
+		return
 	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
 		GameConfig.ensure_focus_on_joypad(get_viewport(), event, _controls_close_btn)
 		if event is InputEventJoypadButton and event.pressed and not event.is_echo():
@@ -985,6 +1032,8 @@ func _handle_always_input(event: InputEvent) -> void:
 
 
 func _handle_always_unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_onboarding) and _onboarding.is_blocking():
+		return
 	if is_instance_valid(_controls_overlay) and _controls_overlay.visible:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_H):
 			_toggle_controls_overlay(false)
@@ -1037,6 +1086,7 @@ func _update_match_flow(delta: float) -> void:
 				if is_instance_valid(_weapon_spawner):
 					_weapon_spawner.set_spawning_active(true)
 				AudioManager.play_sfx("countdown_go", -1.0, 0.0)
+				_maybe_start_onboarding()
 				_show_event_banner("¡DISPUTA ACTIVA! ¡A POR LA TARJETA!", Color(0.22, 0.95, 1.0), 1.4)
 
 		MatchPhase.PLAYING:
@@ -1097,6 +1147,8 @@ func _update_match_flow(delta: float) -> void:
 
 
 func _finish_match(winner_team: String) -> void:
+	if is_instance_valid(_onboarding):
+		_onboarding.stop()
 	phase = MatchPhase.FINISHED
 	if is_instance_valid(_weapon_spawner):
 		_weapon_spawner.set_spawning_active(false)

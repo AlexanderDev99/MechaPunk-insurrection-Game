@@ -103,6 +103,9 @@ func _run_all() -> void:
 	_test_claim_slot_for_source_keyboard()
 	_test_enter_vs_ai_mode()
 	_test_enter_local_mode()
+	_test_save_manager_onboarding_default()
+	_test_last_used_device_family()
+	_test_onboarding_accepts_event()
 
 	print("=================================================================")
 	if failed == 0:
@@ -310,10 +313,7 @@ func _test_route_live_input_vs_ai_joypad() -> void:
 
 
 func _test_route_live_input_vs_ai_keyboard_fallback() -> void:
-	print("[Suite C15] _route_live_input vs_ai tecla KEY_W sin mandos conectados")
-	if not Input.get_connected_joypads().is_empty():
-		_skip("C15 omitido: hay mandos físicos conectados")
-		return
+	print("[Suite C15] _route_live_input vs_ai tecla KEY_W recupera teclado aunque haya mandos listados")
 	_reset_game_config("vs_ai", 2)
 	GameConfig.slots[0]["device_type"] = "joypad"
 	GameConfig.slots[0]["joypad_id"] = 0
@@ -394,3 +394,56 @@ func _test_enter_local_mode() -> void:
 	GameConfig.enter_local_mode()
 	_check_eq(GameConfig.game_mode, "local", "game_mode == 'local'")
 	_check_eq(GameConfig.in_match, false, "in_match == false")
+
+
+# =============================================================================
+# D. SaveManager — flag persistente de onboarding
+# =============================================================================
+
+func _test_save_manager_onboarding_default() -> void:
+	print("[Suite D22] SaveManager onboarding_completed default")
+	SaveManager._init_defaults()
+	_check(SaveManager.settings.has("onboarding_completed"), "SaveManager.settings tiene clave onboarding_completed")
+	var val: Variant = SaveManager.settings.get("onboarding_completed")
+	_check(typeof(val) == TYPE_BOOL and val == false, "SaveManager.settings['onboarding_completed'] == false (bool)")
+
+
+# =============================================================================
+# E. Último dispositivo usado & OnboardingTips.accepts_event
+# =============================================================================
+
+func _test_last_used_device_family() -> void:
+	print("[Suite E23] GameConfig._track_last_used_family")
+	var ev_k := _make_key_event(KEY_J, true, false)
+	GameConfig._track_last_used_family(ev_k)
+	_check_eq(GameConfig.get_primary_controller_family(), "keyboard", "tras tecla -> family == 'keyboard'")
+
+	var ev_pad := _make_joy_button_event(JOY_BUTTON_A, 0, true)
+	GameConfig._track_last_used_family(ev_pad)
+	_check_eq(GameConfig.get_primary_controller_family(), GameConfig.get_joypad_family(0), "tras mando 0 -> family == get_joypad_family(0)")
+	_check_eq(GameConfig._last_used_pad_id, 0, "_last_used_pad_id == 0")
+
+	if not (0 in Input.get_connected_joypads()):
+		_check_eq(GameConfig._pick_preferred_vs_ai_pad(), -1, "mando 0 no conectado -> _pick_preferred_vs_ai_pad() == -1")
+
+	GameConfig._track_last_used_family(ev_k)
+	_check_eq(GameConfig.get_primary_controller_family(), "keyboard", "tras nueva tecla -> vuelve a 'keyboard'")
+
+
+func _test_onboarding_accepts_event() -> void:
+	print("[Suite E24] OnboardingTips.accepts_event")
+	var tip := OnboardingTips.new()
+	_check_eq(tip.accepts_event("move", _make_key_event(KEY_A, true, false), "keyboard", -1), true, "move acepta KEY_A")
+	_check_eq(tip.accepts_event("move", _make_key_event(KEY_J, true, false), "keyboard", -1), false, "move rechaza KEY_J")
+	_check_eq(tip.accepts_event("attack", _make_key_event(KEY_J, true, false), "keyboard", -1), true, "attack acepta KEY_J")
+	_check_eq(tip.accepts_event("attack", _make_key_event(KEY_K, true, false), "keyboard", -1), true, "attack acepta KEY_K")
+	_check_eq(tip.accepts_event("attack", _make_key_event(KEY_A, true, false), "keyboard", -1), false, "attack rechaza KEY_A")
+	_check_eq(tip.accepts_event("defense", _make_key_event(KEY_SHIFT, true, false), "keyboard", -1), true, "defense acepta KEY_SHIFT")
+	_check_eq(tip.accepts_event("defense", _make_key_event(KEY_C, true, false), "keyboard", -1), true, "defense acepta KEY_C")
+	_check_eq(tip.accepts_event("defense", _make_key_event(KEY_J, true, false), "keyboard", -1), false, "defense rechaza KEY_J")
+	_check_eq(tip.accepts_event("card", _make_key_event(KEY_D, true, false), "keyboard", -1), true, "card acepta KEY_D")
+	_check_eq(tip.accepts_event("weapon", _make_key_event(KEY_A, true, false), "keyboard", -1), true, "weapon acepta KEY_A")
+	_check_eq(tip.accepts_event("attack", _make_joy_button_event(JOY_BUTTON_X, 0, true), "joypad", 0), true, "attack acepta joy X dev 0")
+	_check_eq(tip.accepts_event("attack", _make_joy_button_event(JOY_BUTTON_X, 0, true), "joypad", 1), false, "attack rechaza joy X dev 0 cuando slot es dev 1")
+	_check_eq(tip.accepts_event("move", _make_key_event(KEY_A, true, true), "keyboard", -1), false, "evento key echo=true -> false")
+	tip.free()

@@ -707,6 +707,8 @@ var ai_enabled: bool = true
 var _live_sources: Dictionary = {}   # claves: "keyboard", "pad:<id>"
 var _pad_connect_order: Array[int] = []
 var _last_prompt_family: String = "keyboard"
+var _last_used_family: String = "keyboard"   # "keyboard" | family del mando que realmente envió input
+var _last_used_pad_id: int = -1              # último mando que envió input (para VS IA)
 var intro_played_this_session: bool = false
 var menu_impact_entrance: bool = false
 var pending_rebind_slot: int = -1 # Slot en espera de conectar/usar un mando libre (Teclado -> Mando)
@@ -730,6 +732,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	_track_last_used_family(event)
 	if event is InputEventKey and event.pressed and not event.is_echo():
 		var k := event as InputEventKey
 		if k.physical_keycode == KEY_F11 or ((k.physical_keycode == KEY_ENTER or k.physical_keycode == KEY_KP_ENTER) and k.alt_pressed):
@@ -798,7 +801,8 @@ func _route_live_input(event: InputEvent) -> void:
 	# VS IA: modo entrenamiento 1 jugador — cambia en caliente entre Teclado y Mando según lo conectado / usado.
 	if game_mode == "vs_ai":
 		if pad_id == -1:
-			if Input.get_connected_joypads().is_empty() and String(slots[0]["device_type"]) != "keyboard":
+			# teclado reclama el slot SIEMPRE, aunque haya mandos listados (incluye fantasma)
+			if String(slots[0]["device_type"]) != "keyboard" or int(slots[0]["joypad_id"]) != -1:
 				slots[0]["device_type"] = "keyboard"
 				slots[0]["joypad_id"] = -1
 				slots_changed.emit()
@@ -1049,20 +1053,9 @@ func leave_vs_ai_p2() -> void:
 
 
 func _pick_preferred_vs_ai_pad() -> int:
-	var pads: Array[int] = Input.get_connected_joypads()
-	if pads.is_empty():
-		return -1
-	var ordered: Array[int] = []
-	for pid in _pad_connect_order:
-		if pid in pads and not (pid in ordered):
-			ordered.append(pid)
-	for pid in pads:
-		if not (pid in ordered):
-			ordered.append(pid)
-	for pid in ordered:
-		if get_joypad_family(pid) == "xbox":
-			return pid
-	return ordered[0]
+	if _last_used_pad_id >= 0 and (_last_used_pad_id in Input.get_connected_joypads()):
+		return _last_used_pad_id
+	return -1
 
 
 func sync_vs_ai_devices(preserve_existing_picks: bool = true) -> void:
@@ -1809,6 +1802,10 @@ func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
 	else:
 		_pad_connect_order.erase(device_id)
 		_released_pads.erase(device_id)
+		if _last_used_pad_id == device_id:
+			_last_used_pad_id = -1
+		if _last_used_family != "keyboard" and Input.get_connected_joypads().is_empty():
+			_last_used_family = "keyboard"
 	_refresh_prompt_family()
 
 	if connected:
@@ -2109,25 +2106,8 @@ func get_joypad_family(device_id: int) -> String:
 
 
 func get_primary_controller_family() -> String:
-	var pads: Array[int] = Input.get_connected_joypads()
-	if pads.is_empty():
-		return "keyboard"
-	var ordered: Array[int] = []
-	for pid in _pad_connect_order:
-		if pid in pads and not (pid in ordered):
-			ordered.append(pid)
-	for pid in pads:
-		if not (pid in ordered):
-			ordered.append(pid)
-	# Regla: si hay varios controles diferentes conectados, SIEMPRE priorizar Xbox
-	var families: Array[String] = []
-	for pid in ordered:
-		var fam: String = get_joypad_family(pid)
-		if not (fam in families):
-			families.append(fam)
-	if families.size() > 1 and ("xbox" in families):
-		return "xbox"
-	return get_joypad_family(ordered[0])
+	# Manda el último dispositivo que realmente envió input; un mando listado como conectado pero nunca usado no pisa al teclado.
+	return _last_used_family
 
 
 func get_controller_status_label() -> String:
@@ -2145,6 +2125,30 @@ func get_controller_status_label() -> String:
 	if fam == "playstation":
 		return "MANDO PLAYSTATION DETECTADO (%d CONECTADO%s)" % [pads.size(), "S" if pads.size() > 1 else ""]
 	return "MANDO XBOX DETECTADO (%d CONECTADO%s)" % [pads.size(), "S" if pads.size() > 1 else ""]
+
+
+func _track_last_used_family(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.is_echo():
+		_set_last_used_family("keyboard")
+	elif event is InputEventMouseButton and event.pressed:
+		_set_last_used_family("keyboard")
+	elif event is InputEventJoypadButton and event.pressed and not event.is_echo():
+		_last_used_pad_id = event.device
+		_set_last_used_family(get_joypad_family(event.device))
+	elif event is InputEventJoypadMotion:
+		if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+			return
+		if absf(event.axis_value) <= 0.55:
+			return
+		_last_used_pad_id = event.device
+		_set_last_used_family(get_joypad_family(event.device))
+
+
+func _set_last_used_family(fam: String) -> void:
+	if fam == _last_used_family:
+		return
+	_last_used_family = fam
+	_refresh_prompt_family()
 
 
 func _refresh_prompt_family() -> void:
