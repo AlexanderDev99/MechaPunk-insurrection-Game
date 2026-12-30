@@ -10,7 +10,7 @@ class_name PerfBenchmark
 ##   - Desde el Editor de Godot: abrir res://scenes_3d/dev/perf_benchmark.tscn y presionar F6.
 ##   - Desde CLI: godot --path . res://scenes_3d/dev/perf_benchmark.tscn
 
-@export var seconds_per_arena: float = 20.0
+@export var seconds_per_arena: float = 15.0
 @export var warmup_seconds: float = 1.5
 @export var arena_ids: PackedStringArray = PackedStringArray(["fundicion", "barco", "tetris"])
 @export var exit_when_done_if_headless: bool = true
@@ -76,6 +76,11 @@ func _start_benchmark() -> void:
 	print("=================================================================")
 	print("[PerfBenchmark] Iniciando benchmark (%d arenas x %.1fs, 4 IA, armas ON)" % [arena_ids.size(), seconds_per_arena])
 	print("=================================================================")
+
+	# change_scene_to_file() libera current_scene; si el benchmark ES la escena
+	# actual (F6/CLI), desacoplarlo primero para que no se auto-libere.
+	if get_tree().current_scene == self:
+		get_tree().current_scene = null
 
 	_arena_index = 0
 	_results.clear()
