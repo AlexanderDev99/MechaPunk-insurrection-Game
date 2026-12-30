@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=71 format=3]
+[gd_resource type="SpriteFrames" load_steps=145 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/idle/frame_000.png" id="idle_0"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/idle/frame_001.png" id="idle_1"]
@@ -70,6 +70,80 @@
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/cross_punch/frame_003.png" id="cross_punch_3"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/cross_punch/frame_004.png" id="cross_punch_4"]
 [ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/cross_punch/frame_005.png" id="cross_punch_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_000.png" id="uppercut_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_001.png" id="uppercut_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_002.png" id="uppercut_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_003.png" id="uppercut_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_004.png" id="uppercut_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_uppercut/frame_005.png" id="uppercut_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_000.png" id="low_sweep_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_001.png" id="low_sweep_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_002.png" id="low_sweep_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_003.png" id="low_sweep_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_004.png" id="low_sweep_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_low_sweep/frame_005.png" id="low_sweep_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_000.png" id="air_spike_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_001.png" id="air_spike_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_002.png" id="air_spike_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_003.png" id="air_spike_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_004.png" id="air_spike_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_air_spike/frame_005.png" id="air_spike_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_000.png" id="dash_strike_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_001.png" id="dash_strike_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_002.png" id="dash_strike_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_003.png" id="dash_strike_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_004.png" id="dash_strike_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/attack_dash_strike/frame_005.png" id="dash_strike_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_000.png" id="plasma_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_001.png" id="plasma_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_002.png" id="plasma_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_003.png" id="plasma_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_004.png" id="plasma_idle_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_idle/frame_005.png" id="plasma_idle_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_000.png" id="plasma_run_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_001.png" id="plasma_run_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_002.png" id="plasma_run_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_003.png" id="plasma_run_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_004.png" id="plasma_run_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_run/frame_005.png" id="plasma_run_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_burst/frame_000.png" id="plasma_burst_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_burst/frame_001.png" id="plasma_burst_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_burst/frame_002.png" id="plasma_burst_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_burst/frame_003.png" id="plasma_burst_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_000.png" id="plasma_charge_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_001.png" id="plasma_charge_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_002.png" id="plasma_charge_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_003.png" id="plasma_charge_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_004.png" id="plasma_charge_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/plasma_charge/frame_005.png" id="plasma_charge_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_000.png" id="hammer_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_001.png" id="hammer_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_002.png" id="hammer_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_003.png" id="hammer_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_004.png" id="hammer_idle_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_idle/frame_005.png" id="hammer_idle_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_000.png" id="hammer_run_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_001.png" id="hammer_run_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_002.png" id="hammer_run_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_003.png" id="hammer_run_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_004.png" id="hammer_run_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_run/frame_005.png" id="hammer_run_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_000.png" id="hammer_quick_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_001.png" id="hammer_quick_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_002.png" id="hammer_quick_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_003.png" id="hammer_quick_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_004.png" id="hammer_quick_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_quick/frame_005.png" id="hammer_quick_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_000.png" id="hammer_charge_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_001.png" id="hammer_charge_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_002.png" id="hammer_charge_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_003.png" id="hammer_charge_3"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_004.png" id="hammer_charge_4"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/hammer_charge/frame_005.png" id="hammer_charge_5"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/grenade_plant/frame_000.png" id="grenade_plant_0"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/grenade_plant/frame_001.png" id="grenade_plant_1"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/grenade_plant/frame_002.png" id="grenade_plant_2"]
+[ext_resource type="Texture2D" path="res://assets/characters/fugitivo_03/grenade_plant/frame_003.png" id="grenade_plant_3"]
 
 [resource]
 animations = [{
@@ -347,4 +421,291 @@ animations = [{
 "loop": false,
 "name": &"attack_heavy",
 "speed": 14.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("uppercut_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("uppercut_5")
+}],
+"loop": false,
+"name": &"attack_uppercut",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("low_sweep_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_sweep_5")
+}],
+"loop": false,
+"name": &"attack_low_sweep",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("air_spike_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("air_spike_5")
+}],
+"loop": false,
+"name": &"attack_air_spike",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("dash_strike_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("dash_strike_5")
+}],
+"loop": false,
+"name": &"attack_dash_strike",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_idle_5")
+}],
+"loop": true,
+"name": &"plasma_idle",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("plasma_run_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_run_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_run_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_run_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_run_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_run_5")
+}],
+"loop": true,
+"name": &"plasma_run",
+"speed": 13.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("plasma_burst_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_burst_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_burst_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_burst_3")
+}],
+"loop": false,
+"name": &"plasma_burst",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("plasma_charge_5")
+}],
+"loop": false,
+"name": &"plasma_charge",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_idle_5")
+}],
+"loop": true,
+"name": &"hammer_idle",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("hammer_run_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_run_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_run_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_run_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_run_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_run_5")
+}],
+"loop": true,
+"name": &"hammer_run",
+"speed": 13.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_quick_5")
+}],
+"loop": false,
+"name": &"hammer_quick",
+"speed": 16.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("hammer_charge_5")
+}],
+"loop": false,
+"name": &"hammer_charge",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("grenade_plant_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("grenade_plant_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("grenade_plant_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("grenade_plant_3")
+}],
+"loop": false,
+"name": &"grenade_plant",
+"speed": 15.0
 }]

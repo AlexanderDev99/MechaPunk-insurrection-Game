@@ -35,23 +35,39 @@ var _shake_mag: float = 0.0
 var _is_carrier: bool = false
 var _pulse_time: float = 0.0
 var _pop_tween: Tween = null
+var _combo_panel: PanelContainer = null
+var _combo_label: Label = null
+var _combo_style: StyleBoxFlat = null
+var _combo_tween: Tween = null
+var _parry_badge_timer: float = 0.0
+var _weapon_panel: PanelContainer = null
+var _weapon_icon: TextureRect = null
+var _weapon_label: Label = null
+var _weapon_style: StyleBoxFlat = null
 
 
 func _ready() -> void:
 	name_label.text = fighter_name
+	name_label.modulate = player_color.lerp(Color.WHITE, 0.35)
 	faction_label.text = faction_tag
-	faction_label.modulate = team_color
-	accent_bar.color = team_color
-	slash_bg.color = Color(team_color.r * 0.14 + 0.04, team_color.g * 0.14 + 0.05, team_color.b * 0.18 + 0.07, 0.92)
+	faction_label.modulate = player_color
+	accent_bar.color = player_color
+	slash_bg.color = Color(player_color.r * 0.14 + 0.04, player_color.g * 0.14 + 0.05, player_color.b * 0.18 + 0.07, 0.92)
 	portrait.modulate = portrait_tint
-	shield_fill.color = team_color
+	shield_fill.color = player_color
 	dash_track.visible = show_dash_bar
 	carrier_glow.visible = false
+	_ensure_combo_badge()
+	_ensure_weapon_badge()
 	set_instability(0.0, false)
 
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
+	if _parry_badge_timer > 0.0:
+		_parry_badge_timer = maxf(0.0, _parry_badge_timer - delta)
+		if _parry_badge_timer <= 0.0 and is_instance_valid(_combo_panel):
+			_hide_combo_badge()
 
 	if _shake_timer > 0.0:
 		_shake_timer -= delta
@@ -66,7 +82,7 @@ func _process(delta: float) -> void:
 	if _is_carrier:
 		carrier_glow.visible = true
 		var a := 0.55 + 0.45 * sin(_pulse_time * 8.0)
-		carrier_glow.modulate = Color(team_color.r, team_color.g, team_color.b, a)
+		carrier_glow.modulate = Color(player_color.r, player_color.g, player_color.b, a)
 	else:
 		carrier_glow.visible = false
 
@@ -89,9 +105,11 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 		dev_short = "MANDO %d" % (int(slot_data["joypad_id"]) + 1)
 	elif dt == "any":
 		dev_short = "TECLADO + MANDO"
-	faction_tag = "%s · %s" % [String(cfg["faction_label"]), dev_short]
-	team_color = GameConfig.get_faction_color(String(cfg["faction"]))
-	player_color = team_color
+	var eff_team: String = GameConfig.get_slot_effective_team(slot_data)
+	var team_lbl: String = "REBELDES" if eff_team == "fugitives" else "GUARDIAS"
+	faction_tag = "%s · %s" % [team_lbl, dev_short]
+	team_color = GameConfig.get_faction_color(eff_team)
+	player_color = GameConfig.get_slot_color(slot_idx)
 	show_dash_bar = (dt != "ai")
 	portrait_tint = cfg["tint"]
 
@@ -101,16 +119,16 @@ func configure_from_slot(slot_data: Dictionary, cfg: Dictionary) -> void:
 
 	if name_label:
 		name_label.text = fighter_name
-		name_label.modulate = Color.WHITE
+		name_label.modulate = player_color.lerp(Color.WHITE, 0.35)
 		faction_label.text = faction_tag
-		faction_label.modulate = team_color
-		accent_bar.color = team_color
-		slash_bg.color = Color(team_color.r * 0.14 + 0.04, team_color.g * 0.14 + 0.05, team_color.b * 0.18 + 0.07, 0.92)
+		faction_label.modulate = player_color
+		accent_bar.color = player_color
+		slash_bg.color = Color(player_color.r * 0.14 + 0.04, player_color.g * 0.14 + 0.05, player_color.b * 0.18 + 0.07, 0.92)
 		portrait.modulate = portrait_tint
-		shield_fill.color = team_color
+		shield_fill.color = player_color
 		dash_track.visible = show_dash_bar
 		if dt == "ai":
-			set_meta_text("IA ACTIVA [B]", Color(0.8, 0.86, 0.94))
+			set_meta_text("IA ACTIVA", Color(0.8, 0.86, 0.94))
 		else:
 			set_dash_cooldown(0.0, 1.5)
 
@@ -119,6 +137,7 @@ func configure_from_dict(cfg: Dictionary, allow_dash_bar: bool) -> void:
 	fighter_name = String(cfg["name"])
 	faction_tag = String(cfg["faction_label"])
 	team_color = cfg["team_color"]
+	player_color = team_color
 	show_dash_bar = allow_dash_bar
 	portrait_tint = cfg["tint"]
 
@@ -128,12 +147,13 @@ func configure_from_dict(cfg: Dictionary, allow_dash_bar: bool) -> void:
 
 	if name_label:
 		name_label.text = fighter_name
+		name_label.modulate = player_color.lerp(Color.WHITE, 0.35)
 		faction_label.text = faction_tag
-		faction_label.modulate = team_color
-		accent_bar.color = team_color
-		slash_bg.color = Color(team_color.r * 0.14 + 0.04, team_color.g * 0.14 + 0.05, team_color.b * 0.18 + 0.07, 0.92)
+		faction_label.modulate = player_color
+		accent_bar.color = player_color
+		slash_bg.color = Color(player_color.r * 0.14 + 0.04, player_color.g * 0.14 + 0.05, player_color.b * 0.18 + 0.07, 0.92)
 		portrait.modulate = portrait_tint
-		shield_fill.color = team_color
+		shield_fill.color = player_color
 		dash_track.visible = show_dash_bar
 
 
@@ -162,7 +182,7 @@ func set_instability(val: float, animate_hit: bool = true) -> void:
 func set_shield(current: float, max_val: float) -> void:
 	var ratio := clampf(current / maxf(max_val, 1.0), 0.0, 1.0)
 	shield_fill.anchor_right = ratio
-	shield_fill.color = team_color.lerp(Color(1.0, 0.22, 0.25, 1.0), 1.0 - ratio)
+	shield_fill.color = player_color.lerp(Color(1.0, 0.22, 0.25, 1.0), 1.0 - ratio)
 
 
 func set_dash_cooldown(remaining: float, total: float) -> void:
@@ -171,9 +191,9 @@ func set_dash_cooldown(remaining: float, total: float) -> void:
 	var ratio := 1.0 - clampf(remaining / maxf(total, 0.01), 0.0, 1.0)
 	dash_fill.anchor_right = ratio
 	if remaining <= 0.01:
-		dash_fill.color = team_color
+		dash_fill.color = player_color
 		meta_label.text = "DASH LISTO"
-		meta_label.modulate = team_color.lerp(Color.WHITE, 0.25)
+		meta_label.modulate = player_color.lerp(Color.WHITE, 0.25)
 	else:
 		dash_fill.color = Color(0.55, 0.65, 0.72, 0.85)
 		meta_label.text = "DASH %.1fs" % remaining
@@ -187,6 +207,204 @@ func set_meta_text(text: String, tint: Color = Color(1.0, 0.85, 0.35, 1.0)) -> v
 
 func set_carrier(is_carrier: bool) -> void:
 	_is_carrier = is_carrier
+
+
+func _ensure_combo_badge() -> void:
+	if _combo_panel != null or not card_root:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "ComboBadge"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 25
+	panel.position = Vector2(10.0, -30.0)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	sb.border_width_left = 3
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	sb.border_color = player_color
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(2, 2)
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.text = "2 HITS!"
+	panel.add_child(lbl)
+
+	card_root.add_child(panel)
+	_combo_panel = panel
+	_combo_label = lbl
+	_combo_style = sb
+
+
+func set_combo(count: int, move_label: String = "") -> void:
+	_ensure_combo_badge()
+	if not is_instance_valid(_combo_panel):
+		return
+	if count < 2:
+		if _parry_badge_timer <= 0.0:
+			_hide_combo_badge()
+		return
+
+	_parry_badge_timer = 0.0
+	var suffix := ""
+	if count >= 7:
+		suffix = " — ¡IMPARABLE!"
+	elif count >= 5:
+		suffix = " — ¡BRUTAL!"
+	elif not move_label.is_empty():
+		suffix = " · %s" % move_label
+
+	_combo_label.text = "%d HITS!%s" % [count, suffix]
+	var accent := Color(1.0, 0.86, 0.24, 1.0) if count >= 4 else player_color
+	_combo_style.border_color = accent
+	_combo_label.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.45))
+
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_panel.visible = true
+	_combo_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_combo_panel.reset_size()
+	_combo_panel.pivot_offset = _combo_panel.size * 0.5
+	var pop_scale := clampf(1.18 + float(mini(count, 6)) * 0.04, 1.22, 1.42)
+	_combo_panel.scale = Vector2(pop_scale, pop_scale)
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func flash_parry_badge() -> void:
+	_ensure_combo_badge()
+	if not is_instance_valid(_combo_panel):
+		return
+	_parry_badge_timer = 0.95
+	_combo_label.text = "★ PARRY PERFECTO!"
+	_combo_style.border_color = Color(0.32, 0.98, 1.0, 1.0)
+	_combo_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.48, 1.0))
+
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_panel.visible = true
+	_combo_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_combo_panel.reset_size()
+	_combo_panel.pivot_offset = _combo_panel.size * 0.5
+	_combo_panel.scale = Vector2(1.36, 1.36)
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _hide_combo_badge() -> void:
+	if not is_instance_valid(_combo_panel) or not _combo_panel.visible:
+		return
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	_combo_tween = create_tween()
+	_combo_tween.tween_property(_combo_panel, "modulate:a", 0.0, 0.18)
+	_combo_tween.tween_callback(func() -> void:
+		if is_instance_valid(_combo_panel):
+			_combo_panel.visible = false
+			_combo_panel.modulate.a = 1.0
+	)
+
+
+func clear_combat_badges() -> void:
+	_parry_badge_timer = 0.0
+	if _combo_tween and _combo_tween.is_valid():
+		_combo_tween.kill()
+	if is_instance_valid(_combo_panel):
+		_combo_panel.visible = false
+		_combo_panel.modulate.a = 1.0
+		_combo_panel.scale = Vector2.ONE
+	if is_instance_valid(_weapon_panel):
+		_weapon_panel.visible = false
+
+
+func _ensure_weapon_badge() -> void:
+	if _weapon_panel != null or not card_root:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "WeaponBadge"
+	panel.visible = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 26
+	panel.position = Vector2(180.0, -28.0)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	sb.border_width_left = 2
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	sb.border_color = player_color
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 5)
+	panel.add_child(row)
+
+	var ic := TextureRect.new()
+	ic.custom_minimum_size = Vector2(18, 18)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(ic)
+
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.text = "x10"
+	row.add_child(lbl)
+
+	card_root.add_child(panel)
+	_weapon_panel = panel
+	_weapon_icon = ic
+	_weapon_label = lbl
+	_weapon_style = sb
+
+
+func set_weapon_state(weapon_id: String, ammo: int, _max_ammo: int, time_left: float, max_time: float) -> void:
+	_ensure_weapon_badge()
+	if not is_instance_valid(_weapon_panel):
+		return
+	if weapon_id == "" or ammo <= 0 or (max_time > 0.0 and time_left <= 0.0):
+		_weapon_panel.visible = false
+		return
+
+	var cfg: Dictionary = GameConfig.get_weapon(weapon_id)
+	var icon_path: String = String(cfg.get("icon", ""))
+	if not icon_path.is_empty():
+		var tex := load(icon_path) as Texture2D
+		if tex:
+			_weapon_icon.texture = tex
+	if max_time > 0.0:
+		_weapon_label.text = "x%d  %.1fs" % [ammo, maxf(time_left, 0.0)]
+	else:
+		_weapon_label.text = "x%d" % ammo
+	_weapon_style.border_color = player_color
+	_weapon_label.add_theme_color_override("font_color", player_color.lerp(Color.WHITE, 0.45))
+	_weapon_panel.visible = true
+	_weapon_panel.reset_size()
 
 
 func _get_smash_color(val: float) -> Color:

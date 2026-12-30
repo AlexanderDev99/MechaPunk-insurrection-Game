@@ -274,8 +274,7 @@ func _on_round_finished(winner_team: String, arena_id: String, _elapsed_sec: flo
 	# Racha del jugador principal (slot 0)
 	var p1_won := false
 	if is_instance_valid(GameConfig) and GameConfig.slots.size() > 0:
-		var p1_char := GameConfig.get_character(String(GameConfig.slots[0].get("character_id", "fugitivo_01")))
-		p1_won = (String(p1_char.get("faction", "fugitives")) == winner_team)
+		p1_won = (GameConfig.get_slot_effective_team(GameConfig.slots[0]) == winner_team)
 	if p1_won:
 		var streak := int(profile.get("current_win_streak", 0)) + 1
 		profile["current_win_streak"] = streak

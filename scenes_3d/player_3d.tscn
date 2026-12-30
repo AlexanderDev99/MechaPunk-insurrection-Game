@@ -10,6 +10,7 @@ size = Vector3(0.62, 1.24, 0.62)
 size = Vector3(0.95, 1.05, 1.2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shield"]
+render_priority = 2
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.18, 0.92, 1, 0.28)

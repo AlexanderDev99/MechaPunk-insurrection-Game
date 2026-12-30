@@ -1,0 +1,475 @@
+[gd_scene load_steps=29 format=3]
+
+[ext_resource type="Script" path="res://scripts_3d/arena_3d.gd" id="1_arena_script"]
+[ext_resource type="PackedScene" path="res://scenes_3d/player_3d.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes_3d/keycard_3d.tscn" id="4_keycard_scene"]
+[ext_resource type="Script" path="res://scripts_3d/foundry_lights_3d.gd" id="5_lights_script"]
+[ext_resource type="PackedScene" path="res://assets/models/cubierta_navidad_hielo.glb" id="6_glb_deck"]
+[ext_resource type="PackedScene" path="res://assets/models/bloque_hielo_extremo.glb" id="7_glb_right_ice"]
+[ext_resource type="PackedScene" path="res://assets/models/puente_rampa_hielo.glb" id="8_glb_ramp"]
+[ext_resource type="PackedScene" path="res://assets/models/plataforma_navidad_soportes.glb" id="9_glb_sup_plat"]
+[ext_resource type="PackedScene" path="res://assets/models/isla_hielo_flotante.glb" id="10_glb_left_ice"]
+[ext_resource type="PackedScene" path="res://assets/models/arbol_cyber_navidad.glb" id="11_glb_tree"]
+[ext_resource type="PackedScene" path="res://assets/models/estrella_cyber_navidad.glb" id="12_glb_star"]
+[ext_resource type="PackedScene" path="res://assets/models/lapida_hielo.glb" id="13_glb_icetomb"]
+[ext_resource type="PackedScene" path="res://assets/models/regalos_pack_navidad.glb" id="14_glb_gifts"]
+[ext_resource type="PackedScene" path="res://assets/models/baston_mini_prop.glb" id="15_glb_cane"]
+[ext_resource type="Texture2D" path="res://assets/environment/bg_navidad_far.png" id="17_bg_navidad"]
+[ext_resource type="PackedScene" path="res://scenes_3d/smash_fighter_card.tscn" id="18_smash_card"]
+
+[sub_resource type="Environment" id="Environment_christmas"]
+background_mode = 1
+background_color = Color(0.014, 0.026, 0.062, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.38, 0.58, 0.80, 1)
+ambient_light_energy = 0.86
+tonemap_mode = 3
+tonemap_exposure = 1.06
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.42
+glow_strength = 0.88
+glow_bloom = 0.06
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0068
+volumetric_fog_albedo = Color(0.28, 0.68, 0.86, 1)
+volumetric_fog_emission = Color(0.008, 0.022, 0.036, 1)
+volumetric_fog_anisotropy = 0.50
+volumetric_fog_length = 64.0
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.14
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_deck"]
+size = Vector3(11.6, 2.2, 2.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp"]
+size = Vector3(2.35, 0.24, 2.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_right_ice"]
+size = Vector3(3.4, 3.6, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sup_plat"]
+size = Vector3(3.2, 0.24, 2.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_left_ice"]
+size = Vector3(3.4, 0.30, 2.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snow"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.94, 0.98, 1.0, 0.72)
+emission_enabled = true
+emission = Color(0.75, 0.94, 1.0, 1)
+emission_energy_multiplier = 1.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_snow"]
+material = SubResource("StandardMaterial3D_snow")
+size = Vector3(0.08, 0.08, 0.08)
+
+[sub_resource type="Gradient" id="Gradient_snow"]
+offsets = PackedFloat32Array(0, 0.25, 0.78, 1)
+colors = PackedColorArray(0.85, 0.97, 1, 0, 0.95, 0.99, 1, 0.65, 0.70, 0.95, 1, 0.50, 0.5, 0.88, 1, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.04, 0.08, 0.16, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.78, 0.24, 0.95)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_victory"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+bg_color = Color(0.03, 0.07, 0.14, 0.95)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.18, 0.96, 0.82, 0.98)
+
+[node name="ArenaNavidad3D" type="Node3D"]
+script = ExtResource("1_arena_script")
+arena_theme = "christmas"
+ko_min = Vector2(-20.5, -5.8)
+ko_max = Vector2(20.5, 14.0)
+min_cam_z = 24.5
+max_cam_z = 24.5
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_christmas")
+
+[node name="ArenaGeometry" type="Node3D" parent="."]
+
+[node name="DeckMain" type="StaticBody3D" parent="ArenaGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Model" parent="ArenaGeometry/DeckMain" instance=ExtResource("6_glb_deck")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/DeckMain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.1, 0)
+shape = SubResource("BoxShape3D_deck")
+
+[node name="RightRamp" type="StaticBody3D" parent="ArenaGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.65, 0, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Model" parent="ArenaGeometry/RightRamp" instance=ExtResource("8_glb_ramp")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/RightRamp"]
+transform = Transform3D(0.98801, -0.15438, 0, 0.15438, 0.98801, 0, 0, 0, 1, 0, 0.06, 0)
+shape = SubResource("BoxShape3D_ramp")
+
+[node name="RightIceMonolith" type="StaticBody3D" parent="ArenaGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.35, 0.35, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Model" parent="ArenaGeometry/RightIceMonolith" instance=ExtResource("7_glb_right_ice")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/RightIceMonolith"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.8, 0)
+shape = SubResource("BoxShape3D_right_ice")
+
+[node name="PlatUpperLeft" type="StaticBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.65, 0)
+collision_layer = 2
+collision_mask = 0
+metadata/half_width = 1.6
+
+[node name="Model" parent="ArenaGeometry/PlatUpperLeft" instance=ExtResource("9_glb_sup_plat")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/PlatUpperLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
+shape = SubResource("BoxShape3D_sup_plat")
+
+[node name="PlatUpperRight" type="StaticBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.65, 0)
+collision_layer = 2
+collision_mask = 0
+metadata/half_width = 1.6
+
+[node name="Model" parent="ArenaGeometry/PlatUpperRight" instance=ExtResource("9_glb_sup_plat")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/PlatUpperRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
+shape = SubResource("BoxShape3D_sup_plat")
+
+[node name="LeftIceIsland" type="StaticBody3D" parent="ArenaGeometry" groups=["oneway_platforms"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 2.15, 0)
+collision_layer = 2
+collision_mask = 0
+metadata/half_width = 1.7
+
+[node name="Model" parent="ArenaGeometry/LeftIceIsland" instance=ExtResource("10_glb_left_ice")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaGeometry/LeftIceIsland"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_left_ice")
+
+[node name="PropsNavidad" type="Node3D" parent="ArenaGeometry"]
+
+[node name="ChristmasTreeRight" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("11_glb_tree")]
+transform = Transform3D(0.46, 0, 0, 0, 0.46, 0, 0, 0, 0.46, 8.75, 0.35, -0.92)
+
+[node name="ChristmasStarRight" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("12_glb_star")]
+transform = Transform3D(0.50, 0, 0, 0, 0.50, 0, 0, 0, 0.50, 8.75, 4.95, -0.92)
+
+[node name="IceTombDeckL" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("13_glb_icetomb")]
+transform = Transform3D(0.90, 0, 0.14, 0, 0.90, 0, -0.14, 0, 0.90, -6.10, 0.0, -0.92)
+
+[node name="IceTombDeckR" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("13_glb_icetomb")]
+transform = Transform3D(0.88, 0, -0.16, 0, 0.88, 0, 0.16, 0, 0.88, 3.25, 0.0, -0.92)
+
+[node name="IceTombLeftIsl" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("13_glb_icetomb")]
+transform = Transform3D(0.76, 0, 0.10, 0, 0.76, 0, -0.10, 0, 0.76, -10.55, 2.15, -0.78)
+
+[node name="GiftsDeckL" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("14_glb_gifts")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -2.55, 0.0, -0.88)
+
+[node name="GiftsDeckC" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("14_glb_gifts")]
+transform = Transform3D(0.95, 0, 0.45, 0, 0.95, 0, -0.45, 0, 0.95, 0.65, 0.0, -0.92)
+
+[node name="GiftsRightMono" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("14_glb_gifts")]
+transform = Transform3D(1.0, 0, -0.35, 0, 1.0, 0, 0.35, 0, 1.0, 7.35, 0.35, -0.82)
+
+[node name="GiftsPlatL" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("14_glb_gifts")]
+transform = Transform3D(0.78, 0, 0.25, 0, 0.78, 0, -0.25, 0, 0.78, -5.05, 2.65, -0.74)
+
+[node name="GiftsPlatR" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("14_glb_gifts")]
+transform = Transform3D(0.78, 0, -0.25, 0, 0.78, 0, 0.25, 0, 0.78, 2.40, 2.65, -0.74)
+
+[node name="CaneDeckL" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("15_glb_cane")]
+transform = Transform3D(1.05, 0, 0.22, 0, 1.05, 0, -0.22, 0, 1.05, -4.95, 0.0, -0.85)
+
+[node name="CaneDeckR" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("15_glb_cane")]
+transform = Transform3D(-1.05, 0, 0.20, 0, 1.05, 0, -0.20, 0, -1.05, 2.15, 0.0, -0.85)
+
+[node name="CanePlatL" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("15_glb_cane")]
+transform = Transform3D(0.90, 0, 0, 0, 0.90, 0, 0, 0, 0.90, -3.20, 2.65, -0.72)
+
+[node name="CanePlatR" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("15_glb_cane")]
+transform = Transform3D(-0.90, 0, 0, 0, 0.90, 0, 0, 0, -0.90, 0.65, 2.65, -0.72)
+
+[node name="CaneLeftIsl" parent="ArenaGeometry/PropsNavidad" instance=ExtResource("15_glb_cane")]
+transform = Transform3D(0.92, 0, 0.15, 0, 0.92, 0, -0.15, 0, 0.92, -8.55, 2.15, -0.74)
+
+[node name="ChristmasLights" type="Node3D" parent="ArenaGeometry"]
+
+[node name="BackgroundFactory" type="Node3D" parent="."]
+
+[node name="FarBackdropSprite" type="Sprite3D" parent="BackgroundFactory"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, -28.0)
+modulate = Color(0.84, 0.88, 0.96, 1)
+pixel_size = 0.060
+shaded = false
+texture_filter = 0
+texture = ExtResource("17_bg_navidad")
+
+[node name="Snowfall3D" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.6, -3.2)
+cast_shadow = 0
+amount = 64
+lifetime = 5.6
+preprocess = 3.0
+mesh = SubResource("BoxMesh_snow")
+emission_shape = 3
+emission_box_extents = Vector3(18.5, 2.5, 4.5)
+direction = Vector3(-0.32, -1, 0)
+spread = 24.0
+gravity = Vector3(-0.25, -0.65, 0)
+initial_velocity_min = 1.40
+initial_velocity_max = 2.65
+color_ramp = SubResource("Gradient_snow")
+
+[node name="FoundryLights3D" type="Node3D" parent="."]
+script = ExtResource("5_lights_script")
+
+[node name="KeyRimLight" type="DirectionalLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.965926, -0.183013, 0.183013, 0, 0.707107, 0.707107, -0.258819, -0.683013, 0.683013, 0, 14, 10)
+light_color = Color(0.88, 0.95, 1.0, 1)
+light_energy = 1.16
+light_volumetric_fog_energy = 0.45
+shadow_enabled = true
+
+[node name="FurnaceGlowLeft" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 3.0, 3.4)
+light_color = Color(0.24, 0.88, 1.0, 1)
+light_energy = 4.00
+light_volumetric_fog_energy = 0.75
+omni_range = 22.0
+
+[node name="FurnaceGlowCenter" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 3.8, 3.6)
+light_color = Color(1.0, 0.78, 0.34, 1)
+light_energy = 3.80
+light_volumetric_fog_energy = 0.75
+omni_range = 22.0
+
+[node name="FurnaceGlowRight" type="OmniLight3D" parent="FoundryLights3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 3.0, 3.4)
+light_color = Color(0.20, 0.96, 0.56, 1)
+light_energy = 4.00
+light_volumetric_fog_energy = 0.75
+omni_range = 22.0
+
+[node name="CyanVolumetricSpot" type="SpotLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.951057, 0.278858, -0.132506, 0, 0.42921, 0.903205, 0.309017, -0.858999, 0.408203, -7.2, 7.2, -0.8)
+light_color = Color(0.22, 0.96, 0.88, 1)
+light_energy = 7.20
+light_volumetric_fog_energy = 1.05
+shadow_enabled = true
+spot_range = 28.0
+spot_angle = 52.0
+
+[node name="SecurityVolumetricSpot" type="SpotLight3D" parent="FoundryLights3D"]
+transform = Transform3D(0.951057, -0.278858, 0.132506, 0, 0.42921, 0.903205, -0.309017, -0.858999, 0.408203, 7.2, 7.2, -0.8)
+light_color = Color(1.0, 0.28, 0.34, 1)
+light_energy = 7.20
+light_volumetric_fog_energy = 1.05
+shadow_enabled = true
+spot_range = 28.0
+spot_angle = 52.0
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="PlayerSpawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.25, 0)
+
+[node name="SentinelSpawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.25, 0)
+
+[node name="CapsuleRespawn" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 8.2, 0)
+
+[node name="KeycardDropTop" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 8.8, 0)
+
+[node name="KeycardCenter" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.85, 0)
+
+[node name="Player3D" parent="." instance=ExtResource("2_player_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.25, 0)
+
+[node name="MasterKeycard3D" parent="." instance=ExtResource("4_keycard_scene")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 8.8, 0)
+
+[node name="DynamicCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.995396, 0.0958458, 0, -0.0958458, 0.995396, 0, 3.2, 24.5)
+current = true
+fov = 38.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="TopMatchBar" type="PanelContainer" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -135.0
+offset_top = 12.0
+offset_right = 135.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/TopMatchBar"]
+layout_mode = 2
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="HUD/TopMatchBar/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 28
+text = "03:00"
+horizontal_alignment = 1
+
+[node name="HolderLabel" type="Label" parent="HUD/TopMatchBar/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 11
+text = "DESPLEGANDO TARJETA..."
+horizontal_alignment = 1
+
+[node name="OvertimeBar" type="ProgressBar" parent="HUD/TopMatchBar/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="HelpPill" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 310.0
+offset_bottom = 36.0
+theme_override_colors/font_color = Color(0.90, 0.96, 1.0, 0.88)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 12
+text = "[ESC] Pausa  |  [H] Controles"
+
+[node name="ControlsPanel" type="PanelContainer" parent="HUD"]
+visible = false
+offset_left = 16.0
+offset_top = 14.0
+offset_right = 345.0
+offset_bottom = 236.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="ControlsLabel" type="Label" parent="HUD/ControlsPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "MECHAPUNK INSURRECTION â€” TALLER CIBER-NAVIDAD"
+
+[node name="EventBanner" type="Label" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 96.0
+offset_right = 310.0
+offset_bottom = 140.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "DESPLIEGUE INICIAL â€” 3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomBar" type="HBoxContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -126.0
+offset_right = 520.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 42
+alignment = 1
+
+[node name="PlayerSmashCard" parent="HUD/BottomBar" instance=ExtResource("18_smash_card")]
+layout_mode = 2
+
+[node name="VictoryOverlay" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -130.0
+offset_right = 320.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_victory")
+
+[node name="VBox" type="VBoxContainer" parent="HUD/VictoryOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="VictoryTitle" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "Â¡VICTORIA!"
+horizontal_alignment = 1
+
+[node name="VictoryLore" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "DescripciÃ³n del desenlace."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RestartHint" type="Label" parent="HUD/VictoryOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "Pulsa [R] para nueva ronda"
+horizontal_alignment = 1

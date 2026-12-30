@@ -1,7 +1,7 @@
 extends Control
 class_name MapCarouselOverlay
 
-## Carrusel Aleatorio de Arenas — MECHA ESCAPE
+## Carrusel Aleatorio de Arenas — MECHAPUNK INSURRECTION
 ## Se despliega sobre la pantalla de selección de personajes oscurecida, gira todas las arenas
 ## con desaceleración estilo ruleta arcade, resalta la elegida aleatoriamente y lanza la partida.
 

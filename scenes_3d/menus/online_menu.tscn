@@ -336,16 +336,8 @@ text = "⚡  UNIRSE A SALA"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.24, 0.95)
 theme_override_font_sizes/font_size = 12
-text = "[Stick/D-Pad] Mover  |  [A] Aceptar  |  [B] Volver al Menú"
+text = "Crea una sala como Host o conéctate mediante IP directa."
 horizontal_alignment = 1
 
 [node name="Footer" type="HBoxContainer" parent="MainMargin/VBox"]
 layout_mode = 2
-
-[node name="BackBtn" type="Button" parent="MainMargin/VBox/Footer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxTexture_btn_normal")
-theme_override_styles/hover = SubResource("StyleBoxTexture_btn_focus")
-theme_override_styles/focus = SubResource("StyleBoxTexture_btn_focus")
-text = "← VOLVER AL MENÚ [B]"

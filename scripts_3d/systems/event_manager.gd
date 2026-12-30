@@ -7,6 +7,8 @@ extends Node
 
 # --- Eventos de Combate ---
 signal fighter_hit(attacker: Node, target: Node, damage_pct: float, is_heavy: bool, charge_ratio: float, world_pos: Vector3)
+signal fighter_parried(defender: Node, attacker: Node, world_pos: Vector3)
+signal fighter_combo_updated(attacker: Node, combo_count: int, move_label: String, world_pos: Vector3)
 signal fighter_ko(fighter: Node, world_pos: Vector3)
 signal fighter_respawned(fighter: Node, world_pos: Vector3)
 signal fighter_shield_broken(fighter: Node, world_pos: Vector3)
@@ -23,6 +25,12 @@ signal round_final_alert_triggered(seconds_left: float)
 signal round_overtime_started()
 signal round_finished(winner_team: String, arena_id: String, elapsed_sec: float)
 signal stage_phase_changed(arena_id: String, phase_name: String)
+
+# --- Eventos de Armamento Aleatorio (Fase 3) ---
+signal weapon_crate_spawned(crate: Node, weapon_id: String, world_pos: Vector3)
+signal weapon_picked_up(fighter: Node, weapon_id: String, world_pos: Vector3)
+signal weapon_used(fighter: Node, weapon_id: String, mode_id: String, world_pos: Vector3)
+signal grenade_detonated(owner_fighter: Node, world_pos: Vector3, blast_radius: float)
 
 # --- Eventos de Inteligencia Artificial y Percepción Auditiva (Semanas 7-8) ---
 signal ai_state_changed(fighter: Node, previous_state: String, new_state: String)
@@ -57,6 +65,18 @@ func emit_fighter_hit(attacker: Node, target: Node, damage_pct: float, is_heavy:
 	_record("fighter_hit", "%.1f%% (%s)" % [damage_pct, "HEAVY" if is_heavy else "LIGHT"])
 	fighter_hit.emit(attacker, target, damage_pct, is_heavy, charge_ratio, world_pos)
 	emit_sound_stimulus(attacker, world_pos, 10.5 if is_heavy else 6.5, "impact_heavy" if is_heavy else "impact_light")
+
+
+func emit_fighter_parried(defender: Node, attacker: Node, world_pos: Vector3) -> void:
+	_record("fighter_parried", defender.name if is_instance_valid(defender) else "unknown")
+	fighter_parried.emit(defender, attacker, world_pos)
+	emit_sound_stimulus(defender, world_pos, 11.0, "parry")
+
+
+func emit_fighter_combo_updated(attacker: Node, combo_count: int, move_label: String, world_pos: Vector3) -> void:
+	if combo_count >= 2:
+		_record("fighter_combo", "%dx %s" % [combo_count, move_label])
+	fighter_combo_updated.emit(attacker, combo_count, move_label, world_pos)
 
 
 func emit_fighter_ko(fighter: Node, world_pos: Vector3) -> void:
@@ -121,6 +141,26 @@ func emit_round_finished(winner_team: String, arena_id: String, elapsed_sec: flo
 func emit_stage_phase_changed(arena_id: String, phase_name: String) -> void:
 	_record("stage_phase_changed", "%s -> %s" % [arena_id, phase_name])
 	stage_phase_changed.emit(arena_id, phase_name)
+
+
+func emit_weapon_crate_spawned(crate: Node, weapon_id: String, world_pos: Vector3) -> void:
+	_record("weapon_crate_spawned", "%s@(%.1f,%.1f)" % [weapon_id, world_pos.x, world_pos.y])
+	weapon_crate_spawned.emit(crate, weapon_id, world_pos)
+
+
+func emit_weapon_picked_up(fighter: Node, weapon_id: String, world_pos: Vector3) -> void:
+	_record("weapon_picked_up", "%s -> %s" % [fighter.name if is_instance_valid(fighter) else "?", weapon_id])
+	weapon_picked_up.emit(fighter, weapon_id, world_pos)
+
+
+func emit_weapon_used(fighter: Node, weapon_id: String, mode_id: String, world_pos: Vector3) -> void:
+	_record("weapon_used", "%s:%s" % [weapon_id, mode_id])
+	weapon_used.emit(fighter, weapon_id, mode_id, world_pos)
+
+
+func emit_grenade_detonated(owner_fighter: Node, world_pos: Vector3, blast_radius: float) -> void:
+	_record("grenade_detonated", "(%.1f,%.1f) r=%.1fm" % [world_pos.x, world_pos.y, blast_radius])
+	grenade_detonated.emit(owner_fighter, world_pos, blast_radius)
 
 
 func emit_ai_state_changed(fighter: Node, previous_state: String, new_state: String) -> void:

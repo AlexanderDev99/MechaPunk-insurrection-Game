@@ -1,7 +1,7 @@
 extends Node
 class_name ArenaDynamicStage
 
-## Motor de Escenarios Dinámicos (Móviles y Transformables — v4 Ampliado) — MECHA ESCAPE
+## Motor de Escenarios Dinámicos (Móviles y Transformables — v4 Ampliado) — MECHAPUNK INSURRECTION
 ## - Tren Bala Maglev: 3 vagones bala amplios levitando sobre rieles magnéticos de alta velocidad.
 ## - Galeón en Tormenta: casco ampliado + velas y cañones solidarios + océano 3D embravecido de gran escala.
 ## - Castillo Congelado: plataformas laterales amplias subiendo/bajando + plataformas centrales que se cruzan cada 20s.

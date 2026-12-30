@@ -1,7 +1,7 @@
 extends Node
 class_name ArenaAmbientFX
 
-## Efectos Ambientales y de Pantalla Sutiles por Escenario — MECHA ESCAPE
+## Efectos Ambientales y de Pantalla Sutiles por Escenario — MECHAPUNK INSURRECTION
 ## Todos los efectos mantienen el centro de la pantalla limpio y nítido (como en el mapa del Tren),
 ## concentrando la atmósfera únicamente en los bordes exteriores con opacidad muy sutil.
 
@@ -22,6 +22,8 @@ var _searchlight_l: SpotLight3D = null
 var _searchlight_r: SpotLight3D = null
 var _fan_nodes: Array[Node3D] = []
 var _asteroid_nodes: Array[Node3D] = []
+var _xmas_bulbs: Array = []
+var _xmas_star: Node3D = null
 
 # Temporizadores de eventos aleatorios ambientales
 var _event_timer: float = 3.2
@@ -59,6 +61,11 @@ func setup(arena: Node3D, hud_layer: CanvasLayer, map_theme: String) -> void:
 			_event_timer = randf_range(3.5, 6.5)
 		"doom", "temple":
 			_event_timer = randf_range(4.2, 7.5)
+		"halloween":
+			_event_timer = randf_range(3.2, 6.0)
+		"christmas":
+			_build_christmas_lights()
+			_event_timer = 4.5
 		"zombies":
 			_event_timer = randf_range(3.5, 6.8)
 		_:
@@ -120,7 +127,7 @@ func _process(delta: float) -> void:
 		_overlay_mat.set_shader_parameter("u_time", _t)
 
 	match theme_id:
-		"rooftop", "ship":
+		"rooftop", "ship", "halloween":
 			_process_rooftop_storm(delta)
 		"servers", "quantum":
 			_process_servers_glitch(delta)
@@ -130,6 +137,8 @@ func _process(delta: float) -> void:
 			_process_assembly_welding(delta)
 		"doom", "temple":
 			_process_doom_surge(delta)
+		"christmas":
+			_tick_christmas_lights(delta)
 		"zombies":
 			_process_zombies_flicker(delta)
 
@@ -592,4 +601,119 @@ void fragment() {
 	COLOR = vec4(col, clamp(scan + edge * 0.05, 0.0, 0.07));
 }
 """
+		"christmas":
+			return """
+shader_type canvas_item;
+uniform float u_time = 0.0;
+
+void fragment() {
+	vec2 uv = UV;
+	float frost = smoothstep(0.62, 0.95, length(uv - vec2(0.5))) * 0.06;
+	float wave = 0.5 + 0.5 * sin(uv.x * 7.5 + u_time * 0.95);
+	float aurora = smoothstep(0.22, 0.0, uv.y) * (0.028 + 0.022 * wave);
+	vec3 col = mix(vec3(0.18, 0.96, 0.72), vec3(0.32, 0.88, 1.0), wave);
+	col = mix(col, vec3(0.92, 0.98, 1.0), frost * 4.0);
+	COLOR = vec4(col, clamp(frost + aurora, 0.0, 0.075));
+}
+"""
+		"halloween":
+			return """
+shader_type canvas_item;
+uniform float u_time = 0.0;
+uniform float u_flash : hint_range(0.0, 1.0) = 0.0;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float rain_streak(vec2 uv, float cols, float speed, float slant) {
+	vec2 p = uv;
+	p.x += p.y * slant;
+	vec2 grid = vec2(cols, 7.5);
+	vec2 id = floor(p * grid);
+	float rnd = hash21(id);
+	vec2 gv = fract(p * grid);
+	float y_scroll = fract(gv.y - u_time * speed - rnd * 6.0);
+	float x_center = 0.25 + 0.5 * hash21(id + 17.3);
+	float dx = abs(gv.x - x_center);
+	return smoothstep(0.045, 0.0, dx) * smoothstep(0.0, 0.22, y_scroll) * smoothstep(0.70, 0.12, y_scroll) * step(0.54, rnd);
+}
+
+void fragment() {
+	vec2 uv = UV;
+	float edge_mask = smoothstep(0.34, 0.88, length(uv - vec2(0.5)));
+	float r1 = rain_streak(uv, 52.0, 2.5, 0.20);
+	float rain_a = r1 * edge_mask * 0.075;
+	float sky_flash = smoothstep(0.45, 0.0, uv.y) * u_flash * 0.11;
+	vec3 col = mix(vec3(0.66, 0.58, 0.96), vec3(0.95, 0.88, 1.0), u_flash * 0.65);
+	float out_a = clamp(rain_a + sky_flash, 0.0, 0.12);
+	COLOR = vec4(col, out_a);
+}
+"""
 	return ""
+
+
+func _build_christmas_lights() -> void:
+	if not _arena_root:
+		return
+	_xmas_star = _arena_root.get_node_or_null("ArenaGeometry/PropsNavidad/ChristmasStarRight") as Node3D
+	var container := _arena_root.get_node_or_null("ArenaGeometry/ChristmasLights") as Node3D
+	if not container:
+		return
+	var palette: Array[Color] = [
+		Color(1.0, 0.14, 0.22, 1.0),
+		Color(0.14, 0.98, 0.42, 1.0),
+		Color(0.18, 0.72, 1.0, 1.0),
+		Color(1.0, 0.84, 0.16, 1.0),
+		Color(0.96, 0.24, 0.88, 1.0),
+	]
+	var positions: Array[Vector3] = []
+	for cx in [-4.2, 1.6]:
+		for i in range(5):
+			var t: float = float(i) / 4.0
+			var bx: float = cx - 1.25 + t * 2.50
+			var sag: float = sin(t * PI) * 0.28
+			positions.append(Vector3(bx, 2.42 - sag, 1.03))
+	for i in range(9):
+		var bx2: float = -6.2 + float(i) * 1.25
+		positions.append(Vector3(bx2, -0.22, 1.29))
+	for i in range(6):
+		var ang: float = float(i) * 1.05
+		var rad: float = 0.95 - float(i) * 0.12
+		positions.append(Vector3(8.75 + cos(ang) * rad, 1.35 + float(i) * 0.52, -0.92 + sin(ang) * rad * 0.45))
+
+	var bulb_mesh := SphereMesh.new()
+	bulb_mesh.radius = 0.085
+	bulb_mesh.height = 0.17
+	bulb_mesh.radial_segments = 8
+	bulb_mesh.rings = 4
+
+	for idx in range(positions.size()):
+		var col: Color = palette[idx % palette.size()]
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		mat.emission_enabled = true
+		mat.emission = col
+		mat.emission_energy_multiplier = 3.2
+		var mi := MeshInstance3D.new()
+		mi.mesh = bulb_mesh
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = positions[idx]
+		container.add_child(mi)
+		_xmas_bulbs.append({"mat": mat, "col": col, "phase": float(idx) * 0.75})
+
+
+func _tick_christmas_lights(delta: float) -> void:
+	if is_instance_valid(_xmas_star):
+		_xmas_star.rotate_z(delta * 0.75)
+	for item in _xmas_bulbs:
+		var mat: StandardMaterial3D = item["mat"]
+		var col: Color = item["col"]
+		var ph: float = float(item["phase"])
+		var pulse: float = sin(_t * 3.4 + ph)
+		var is_on: bool = pulse > -0.15
+		mat.emission_energy_multiplier = 4.0 if is_on else 0.15
+		mat.albedo_color = col if is_on else col * 0.25

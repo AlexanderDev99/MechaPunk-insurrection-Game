@@ -31,6 +31,8 @@ func _connect_events() -> void:
 		return
 	if not EventManager.fighter_hit.is_connected(_on_fighter_hit):
 		EventManager.fighter_hit.connect(_on_fighter_hit)
+	if not EventManager.fighter_parried.is_connected(_on_fighter_parried):
+		EventManager.fighter_parried.connect(_on_fighter_parried)
 	if not EventManager.fighter_shield_broken.is_connected(_on_shield_broken):
 		EventManager.fighter_shield_broken.connect(_on_shield_broken)
 	if not EventManager.fighter_ko.is_connected(_on_fighter_ko):
@@ -42,6 +44,8 @@ func _exit_tree() -> void:
 		return
 	if EventManager.fighter_hit.is_connected(_on_fighter_hit):
 		EventManager.fighter_hit.disconnect(_on_fighter_hit)
+	if EventManager.fighter_parried.is_connected(_on_fighter_parried):
+		EventManager.fighter_parried.disconnect(_on_fighter_parried)
 	if EventManager.fighter_shield_broken.is_connected(_on_shield_broken):
 		EventManager.fighter_shield_broken.disconnect(_on_shield_broken)
 	if EventManager.fighter_ko.is_connected(_on_fighter_ko):
@@ -193,6 +197,12 @@ func _process(delta: float) -> void:
 func _on_fighter_hit(_attacker: Node, _target: Node, _damage_pct: float, is_heavy: bool, _charge_ratio: float, world_pos: Vector3) -> void:
 	var tint := Color(1.0, 0.78, 0.16, 1.0) if is_heavy else Color(0.28, 0.95, 1.0, 1.0)
 	spawn_hit_burst(world_pos + Vector3(0.0, 0.65, 0.0), tint, 6 if is_heavy else 3, is_heavy)
+
+
+func _on_fighter_parried(_defender: Node, _attacker: Node, world_pos: Vector3) -> void:
+	# Doble estallido cian + dorado para feedback inmediato de Parry Perfecto
+	spawn_hit_burst(world_pos, Color(0.32, 0.98, 1.0, 1.0), 6, true)
+	spawn_hit_burst(world_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.92, 0.35, 1.0), 5, true)
 
 
 func _on_shield_broken(_fighter: Node, world_pos: Vector3) -> void:
