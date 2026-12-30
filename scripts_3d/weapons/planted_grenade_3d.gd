@@ -10,18 +10,31 @@ enum GrenadeState { ARMED, EXPLODING }
 
 var owner_fighter: Node = null
 var owner_team: String = ""
-var blast_radius: float = 1.0
-var fuse_duration: float = 2.4
+var blast_radius: float = float(CombatTuning.WEAPONS["grenade"]["blast_radius"])
+var fuse_duration: float = float(CombatTuning.WEAPONS["grenade"]["fuse_duration"])
 
 var _state: GrenadeState = GrenadeState.ARMED
 var _elapsed: float = 0.0
-var _arm_delay: float = 0.32
+var _arm_delay: float = float(CombatTuning.WEAPONS["grenade"]["arm_delay"])
 var _riding_platform: AnimatableBody3D = null
 var _riding_local_pos: Vector3 = Vector3.ZERO
 
 var _sprite: AnimatedSprite3D = null
 var _ring_mesh: MeshInstance3D = null
 var _light: OmniLight3D = null
+var _fighters_cache: Array = []
+
+
+func set_fighters_cache(fighters_list: Array) -> void:
+	_fighters_cache = fighters_list
+
+
+func _get_fighters() -> Array:
+	if not _fighters_cache.is_empty():
+		return _fighters_cache
+	if get_tree():
+		return get_tree().get_nodes_in_group("fighters")
+	return []
 
 
 func setup(p_owner: Node, p_team: String, p_world_pos: Vector3, p_platform: CollisionObject3D, p_radius: float = 1.0, p_fuse: float = 2.4) -> void:
@@ -128,14 +141,14 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _elapsed >= _arm_delay:
-		for body in get_tree().get_nodes_in_group("fighters"):
-			if not (body is PlayerFighter3D):
+		for body in _get_fighters():
+			if not is_instance_valid(body) or not (body is PlayerFighter3D):
 				continue
 			var f := body as PlayerFighter3D
 			if not f.visible or f.is_ko_waiting or f.team == owner_team:
 				continue
 			var dist := (f.global_position + Vector3(0.0, 0.55, 0.0)).distance_to(global_position + Vector3(0.0, 0.25, 0.0))
-			if dist <= blast_radius * 0.85:
+			if dist <= blast_radius * float(CombatTuning.WEAPONS["grenade"]["trigger_radius_mult"]):
 				_detonate()
 				return
 
@@ -162,8 +175,15 @@ func _detonate() -> void:
 	if is_instance_valid(EventManager):
 		EventManager.emit_grenade_detonated(owner_fighter, global_position, blast_radius)
 
-	for body in get_tree().get_nodes_in_group("fighters"):
-		if not (body is PlayerFighter3D):
+	var g_tun: Dictionary = CombatTuning.WEAPONS["grenade"]
+	var g_tol: float = float(g_tun["hit_capsule_tolerance"])
+	var g_dmg: float = float(g_tun["damage"])
+	var g_base_kb: float = float(g_tun["base_kb"])
+	var g_kb_scale: float = float(g_tun["kb_scaling"])
+	var g_kb_y: float = float(g_tun["kb_angle_y"])
+	var g_shield_mult: float = float(g_tun["shield_mult"])
+	for body in _get_fighters():
+		if not is_instance_valid(body) or not (body is PlayerFighter3D):
 			continue
 		var target := body as PlayerFighter3D
 		if not target.visible or target.is_ko_waiting or target.team == owner_team:
@@ -172,23 +192,23 @@ func _detonate() -> void:
 		var delta_vec := center - (global_position + Vector3(0.0, 0.25, 0.0))
 		delta_vec.z = 0.0
 		# Chequeo estricto de radio de explosión de 1.0 m (+ tolerancia de cápsula del luchador)
-		if delta_vec.length() <= blast_radius + 0.35:
+		if delta_vec.length() <= blast_radius + g_tol:
 			var push_x: float = signf(delta_vec.x)
 			if absf(delta_vec.x) < 0.12:
 				push_x = 1.0 if randf() >= 0.5 else -1.0
-			var kb_dir := Vector3(push_x, 0.72, 0.0).normalized()
+			var kb_dir := Vector3(push_x, g_kb_y, 0.0).normalized()
 			var mult: float = float(owner_fighter.power_mult) if is_instance_valid(owner_fighter) and "power_mult" in owner_fighter else 1.0
 			var connected: bool = target.apply_hit(
-				18.0 * mult,
+				g_dmg * mult,
 				kb_dir,
-				7.6 * mult,
-				5.4 * mult,
+				g_base_kb * mult,
+				g_kb_scale * mult,
 				true,
 				owner_fighter,
-				1.35
+				g_shield_mult
 			)
 			if connected and is_instance_valid(EventManager):
-				EventManager.emit_fighter_hit(owner_fighter, target, 18.0 * mult, true, 0.6, target.global_position)
+				EventManager.emit_fighter_hit(owner_fighter, target, g_dmg * mult, true, 0.6, target.global_position)
 
 
 func _on_anim_finished() -> void:

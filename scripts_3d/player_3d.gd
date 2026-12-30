@@ -42,36 +42,36 @@ enum AttackKind {
 @export var joypad_id: int = -1
 
 @export_group("Movimiento (metros / segundo)")
-@export var move_speed: float = 5.8
-@export var carrier_speed_multiplier: float = 0.90
-@export var ground_accel: float = 48.0
-@export var ground_friction: float = 42.0
-@export var air_accel: float = 38.0
-@export var air_drag: float = 7.0
+@export var move_speed: float = float(CombatTuning.MOVEMENT["move_speed"])
+@export var carrier_speed_multiplier: float = float(CombatTuning.MOVEMENT["carrier_speed_multiplier"])
+@export var ground_accel: float = float(CombatTuning.MOVEMENT["ground_accel"])
+@export var ground_friction: float = float(CombatTuning.MOVEMENT["ground_friction"])
+@export var air_accel: float = float(CombatTuning.MOVEMENT["air_accel"])
+@export var air_drag: float = float(CombatTuning.MOVEMENT["air_drag"])
 
 @export_group("Salto y Gravedad")
-@export var jump_velocity: float = 10.3
-@export var double_jump_velocity: float = 9.6
-@export var gravity: float = 25.0
-@export var fast_fall_gravity: float = 46.0
-@export var max_fall_speed: float = 13.5
-@export var max_fast_fall_speed: float = 19.0
-@export var max_jumps: int = 2
-@export var coyote_time: float = 0.10
-@export var jump_buffer_time: float = 0.14
+@export var jump_velocity: float = float(CombatTuning.MOVEMENT["jump_velocity"])
+@export var double_jump_velocity: float = float(CombatTuning.MOVEMENT["double_jump_velocity"])
+@export var gravity: float = float(CombatTuning.MOVEMENT["gravity"])
+@export var fast_fall_gravity: float = float(CombatTuning.MOVEMENT["fast_fall_gravity"])
+@export var max_fall_speed: float = float(CombatTuning.MOVEMENT["max_fall_speed"])
+@export var max_fast_fall_speed: float = float(CombatTuning.MOVEMENT["max_fast_fall_speed"])
+@export var max_jumps: int = int(CombatTuning.MOVEMENT["max_jumps"])
+@export var coyote_time: float = float(CombatTuning.MOVEMENT["coyote_time"])
+@export var jump_buffer_time: float = float(CombatTuning.MOVEMENT["jump_buffer_time"])
 
 @export_group("Dash (GDD: 1.5s enfriamiento)")
-@export var dash_speed: float = 12.2
-@export var dash_duration: float = 0.15
-@export var dash_cooldown: float = 1.5
+@export var dash_speed: float = float(CombatTuning.MOVEMENT["dash_speed"])
+@export var dash_duration: float = float(CombatTuning.MOVEMENT["dash_duration"])
+@export var dash_cooldown: float = float(CombatTuning.MOVEMENT["dash_cooldown"])
 
 @export_group("Escudo y Combate")
-@export var max_charge_time: float = 0.75
-@export var max_shield: float = 100.0
-@export var shield_drain_rate: float = 14.0
-@export var shield_regen_rate: float = 22.0
-@export var shield_regen_delay: float = 0.65
-@export var shield_break_stun: float = 1.2
+@export var max_charge_time: float = float(CombatTuning.DEFENSE["max_charge_time"])
+@export var max_shield: float = float(CombatTuning.DEFENSE["max_shield"])
+@export var shield_drain_rate: float = float(CombatTuning.DEFENSE["shield_drain_rate"])
+@export var shield_regen_rate: float = float(CombatTuning.DEFENSE["shield_regen_rate"])
+@export var shield_regen_delay: float = float(CombatTuning.DEFENSE["shield_regen_delay"])
+@export var shield_break_stun: float = float(CombatTuning.DEFENSE["shield_break_stun"])
 
 @onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 @onready var attack_hitbox: Area3D = $AttackHitbox
@@ -205,6 +205,42 @@ var _weapon_hud_sync_accum: float = 0.0
 var _pending_clear_weapon: bool = false
 var weapon_spawner_ref: Node = null
 var _weapon_fallback_sprite: Sprite3D = null
+
+# Caches de escena inyectados por Arena3D (evita get_nodes_in_group() por frame)
+var _cached_fighters: Array = []
+var _cached_oneway_platforms: Array[Node3D] = []
+var _cached_supply_crates: Array = []
+var _has_arena_caches: bool = false
+
+
+func set_arena_caches(fighters_list: Array, oneway_list: Array[Node3D], crates_list: Array) -> void:
+	_cached_fighters = fighters_list
+	_cached_oneway_platforms = oneway_list
+	_cached_supply_crates = crates_list
+	_has_arena_caches = true
+
+
+func get_cached_fighters() -> Array:
+	if _has_arena_caches:
+		return _cached_fighters
+	return get_tree().get_nodes_in_group("fighters") if get_tree() else []
+
+
+func get_cached_oneway_platforms() -> Array[Node3D]:
+	if _has_arena_caches:
+		return _cached_oneway_platforms
+	var out: Array[Node3D] = []
+	if get_tree():
+		for p in get_tree().get_nodes_in_group("oneway_platforms"):
+			if p is Node3D:
+				out.append(p as Node3D)
+	return out
+
+
+func get_cached_supply_crates() -> Array:
+	if _has_arena_caches:
+		return _cached_supply_crates
+	return get_tree().get_nodes_in_group("supply_crates") if get_tree() else []
 
 
 func _ready() -> void:
@@ -766,8 +802,8 @@ func _run_tactical_ai(delta: float) -> float:
 func _find_nearest_enemy() -> PlayerFighter3D:
 	var best: PlayerFighter3D = null
 	var best_d := 99999.0
-	for n in get_tree().get_nodes_in_group("fighters"):
-		if n is PlayerFighter3D and n != self and n.visible and not n.is_ko_waiting:
+	for n in get_cached_fighters():
+		if is_instance_valid(n) and n is PlayerFighter3D and n != self and n.visible and not n.is_ko_waiting:
 			var other := n as PlayerFighter3D
 			if other.team == team:
 				continue
@@ -799,8 +835,8 @@ func _ai_jump(dir_x: float) -> void:
 func _update_oneway_platform_mask() -> void:
 	var inside_underside := false
 	var top_tol: float = 0.32 if is_on_floor() else 0.08
-	for p in get_tree().get_nodes_in_group("oneway_platforms"):
-		if p is Node3D:
+	for p in get_cached_oneway_platforms():
+		if is_instance_valid(p):
 			var half_w: float = float(p.get_meta("half_width", 1.85))
 			if absf(global_position.x - p.global_position.x) < (half_w + 0.32):
 				if global_position.y < p.global_position.y - top_tol and global_position.y > p.global_position.y - 1.45:
@@ -1224,20 +1260,23 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 
 	match kind:
 		AttackKind.JAB:
-			attack_failsafe_timer = 0.32 / combo_speed_mult
-			attack_hitbox.position.x = 0.68 * facing_dir
+			var t_jab: Dictionary = CombatTuning.ATTACKS["jab"]
+			attack_failsafe_timer = float(t_jab["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_jab["hitbox_x"]) * facing_dir
 			_play_attack_anim(&"attack_jab", &"attack_jab", 1.24 if is_aerial else 1.08, 0)
 			AudioManager.play_sfx("punch_swing", -5.5 + ai_vol_offset, 0.12)
 			velocity.x += facing_dir * (0.95 if is_aerial else 1.55)
 		AttackKind.COMBO_2:
-			attack_failsafe_timer = 0.38 / combo_speed_mult
-			attack_hitbox.position.x = 0.76 * facing_dir
+			var t_c2: Dictionary = CombatTuning.ATTACKS["combo_2"]
+			attack_failsafe_timer = float(t_c2["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_c2["hitbox_x"]) * facing_dir
 			_play_attack_anim(&"attack_dash_strike", &"attack_heavy", 1.48 if is_aerial else 1.38, 2)
 			AudioManager.play_sfx("punch_swing", -4.2 + ai_vol_offset, 0.09)
 			velocity.x = facing_dir * maxf(absf(velocity.x), 3.4 if is_aerial else 3.9)
 		AttackKind.COMBO_FINISHER:
-			attack_failsafe_timer = 0.50 / combo_speed_mult
-			attack_hitbox.position.x = 0.84 * facing_dir
+			var t_cf: Dictionary = CombatTuning.ATTACKS["combo_finisher"]
+			attack_failsafe_timer = float(t_cf["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_cf["hitbox_x"]) * facing_dir
 			_play_attack_anim(&"attack_kick", &"attack_kick", 1.22 if is_aerial else 1.12, 0)
 			AudioManager.play_sfx("dash", -4.6 + ai_vol_offset, 0.09)
 			AudioManager.play_sfx("punch_swing", -3.2 + ai_vol_offset, 0.06)
@@ -1245,8 +1284,9 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 			if not is_aerial:
 				velocity.y = maxf(velocity.y, 2.3)
 		AttackKind.KICK:
-			attack_failsafe_timer = 0.52 / combo_speed_mult
-			attack_hitbox.position.x = 0.80 * facing_dir
+			var t_k: Dictionary = CombatTuning.ATTACKS["kick"]
+			attack_failsafe_timer = float(t_k["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_k["hitbox_x"]) * facing_dir
 			_play_attack_anim(&"attack_kick", &"attack_kick", 1.15 if is_aerial else 1.0, 0)
 			AudioManager.play_sfx("dash", -5.0 + ai_vol_offset, 0.10)
 			AudioManager.play_sfx("punch_swing", -3.8 + ai_vol_offset, 0.08)
@@ -1254,39 +1294,44 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 			if not is_aerial:
 				velocity.y = maxf(velocity.y, 2.0)
 		AttackKind.HEAVY:
-			attack_failsafe_timer = 0.55 / combo_speed_mult
-			attack_hitbox.position.x = 0.74 * facing_dir
+			var t_h: Dictionary = CombatTuning.ATTACKS["heavy"]
+			attack_failsafe_timer = float(t_h["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_h["hitbox_x"]) * facing_dir
 			var heavy_start: int = 2 if is_aerial else 3
 			_play_attack_anim(&"attack_heavy", &"attack_heavy", 1.15 if is_aerial else 1.0, heavy_start, heavy_start)
 			AudioManager.play_sfx("punch_swing", -3.5 + ai_vol_offset, 0.08)
 			velocity.x += facing_dir * (2.2 if is_aerial else (2.8 + 2.2 * last_charge_ratio))
 		AttackKind.UPPERCUT:
-			attack_failsafe_timer = 0.44 / combo_speed_mult
-			attack_hitbox.position.x = 0.62 * facing_dir
-			attack_hitbox.position.y = 1.02
+			var t_up: Dictionary = CombatTuning.ATTACKS["uppercut"]
+			attack_failsafe_timer = float(t_up["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_up["hitbox_x"]) * facing_dir
+			attack_hitbox.position.y = float(t_up["hitbox_y"])
 			_play_attack_anim(&"attack_uppercut", &"attack_heavy", 1.38, 2)
 			AudioManager.play_sfx("dash", -4.5 + ai_vol_offset, 0.14)
 			AudioManager.play_sfx("punch_swing", -3.8 + ai_vol_offset, 0.12)
 			velocity.x = facing_dir * 2.2
 			velocity.y = maxf(velocity.y, 5.2 if not is_aerial else 4.2)
 		AttackKind.LOW_SWEEP:
-			attack_failsafe_timer = 0.40 / combo_speed_mult
-			attack_hitbox.position.x = 0.82 * facing_dir
-			attack_hitbox.position.y = 0.42
+			var t_sw: Dictionary = CombatTuning.ATTACKS["low_sweep"]
+			attack_failsafe_timer = float(t_sw["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_sw["hitbox_x"]) * facing_dir
+			attack_hitbox.position.y = float(t_sw["hitbox_y"])
 			_play_attack_anim(&"attack_low_sweep", &"attack_kick", 1.32, 1)
 			AudioManager.play_sfx("dash", -4.8 + ai_vol_offset, 0.06)
 			velocity.x = facing_dir * maxf(absf(velocity.x), 5.6)
 		AttackKind.AIR_SPIKE:
-			attack_failsafe_timer = 0.46 / combo_speed_mult
-			attack_hitbox.position.x = 0.58 * facing_dir
-			attack_hitbox.position.y = 0.34
+			var t_sp: Dictionary = CombatTuning.ATTACKS["air_spike"]
+			attack_failsafe_timer = float(t_sp["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_sp["hitbox_x"]) * facing_dir
+			attack_hitbox.position.y = float(t_sp["hitbox_y"])
 			_play_attack_anim(&"attack_air_spike", &"attack_heavy", 1.30, 2)
 			AudioManager.play_sfx("punch_swing", -3.0 + ai_vol_offset, 0.04)
 			velocity.y = minf(velocity.y, 1.4)
 			velocity.x += facing_dir * 1.4
 		AttackKind.DASH_STRIKE:
-			attack_failsafe_timer = 0.38 / combo_speed_mult
-			attack_hitbox.position.x = 0.86 * facing_dir
+			var t_ds: Dictionary = CombatTuning.ATTACKS["dash_strike"]
+			attack_failsafe_timer = float(t_ds["failsafe"]) / combo_speed_mult
+			attack_hitbox.position.x = float(t_ds["hitbox_x"]) * facing_dir
 			_play_attack_anim(&"attack_dash_strike", &"attack_kick", 1.38, 1)
 			AudioManager.play_sfx("dash", -4.2 + ai_vol_offset, 0.10)
 			AudioManager.play_sfx("punch_swing", -4.0 + ai_vol_offset, 0.08)
@@ -1294,49 +1339,54 @@ func _start_attack(kind: AttackKind, is_aerial: bool = false) -> void:
 			if not is_aerial:
 				velocity.y = maxf(velocity.y, 0.8)
 		AttackKind.PLASMA_BURST:
-			attack_failsafe_timer = 0.14
+			var t_pb: Dictionary = CombatTuning.ATTACKS["plasma_burst"]
+			attack_failsafe_timer = float(t_pb["failsafe"])
 			_play_attack_anim(&"plasma_burst", &"attack_jab", 2.35, 1)
 			AudioManager.play_sfx("dash", -3.8 + ai_vol_offset, 0.24)
 			if is_instance_valid(weapon_spawner_ref):
-				var muzzle_b := global_position + Vector3(0.75 * facing_dir, 0.72, 0.0)
+				var muzzle_b := global_position + Vector3(float(t_pb["muzzle_x"]) * facing_dir, float(t_pb["muzzle_y"]), 0.0)
 				weapon_spawner_ref.call("spawn_plasma_projectile", self, team, muzzle_b, facing_dir, "burst")
 			if is_instance_valid(EventManager):
 				EventManager.emit_weapon_used(self, "plasma_rifle", "burst", global_position)
 		AttackKind.PLASMA_ORB:
-			attack_failsafe_timer = 0.42
+			var t_po: Dictionary = CombatTuning.ATTACKS["plasma_orb"]
+			attack_failsafe_timer = float(t_po["failsafe"])
 			_play_attack_anim(&"plasma_charge", &"attack_heavy", 1.25, 3, 3)
 			AudioManager.play_sfx("hit_heavy", -2.5 + ai_vol_offset, 0.18)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.85, 0.78, 0.20)
 			if is_instance_valid(weapon_spawner_ref):
-				var muzzle_o := global_position + Vector3(0.82 * facing_dir, 0.74, 0.0)
+				var muzzle_o := global_position + Vector3(float(t_po["muzzle_x"]) * facing_dir, float(t_po["muzzle_y"]), 0.0)
 				weapon_spawner_ref.call("spawn_plasma_projectile", self, team, muzzle_o, facing_dir, "orb")
-			velocity.x = -facing_dir * 2.2
+			velocity.x = -facing_dir * float(t_po["recoil_x"])
 			if is_instance_valid(EventManager):
 				EventManager.emit_weapon_used(self, "plasma_rifle", "orb", global_position)
 		AttackKind.HAMMER_QUICK:
-			attack_failsafe_timer = 0.26
-			attack_hitbox.position.x = 0.96 * facing_dir
-			attack_hitbox.scale = Vector3(1.55, 1.32, 1.0)
+			var t_hq: Dictionary = CombatTuning.ATTACKS["hammer_quick"]
+			attack_failsafe_timer = float(t_hq["failsafe"])
+			attack_hitbox.position.x = float(t_hq["hitbox_x"]) * facing_dir
+			attack_hitbox.scale = t_hq["hitbox_scale"] as Vector3
 			_play_attack_anim(&"hammer_quick", &"attack_heavy", 2.05, 2)
 			AudioManager.play_sfx("punch_swing", -2.0 + ai_vol_offset, -0.18)
 			velocity.x = facing_dir * maxf(absf(velocity.x), 4.6)
 			if is_instance_valid(EventManager):
 				EventManager.emit_weapon_used(self, "hydraulic_hammer", "quick", global_position)
 		AttackKind.HAMMER_CHARGE_SLAM:
-			attack_failsafe_timer = 0.46
-			attack_hitbox.position.x = 1.05 * facing_dir
-			attack_hitbox.scale = Vector3(1.85, 1.55, 1.0)
+			var t_hs: Dictionary = CombatTuning.ATTACKS["hammer_charge_slam"]
+			attack_failsafe_timer = float(t_hs["failsafe"])
+			attack_hitbox.position.x = float(t_hs["hitbox_x"]) * facing_dir
+			attack_hitbox.scale = t_hs["hitbox_scale"] as Vector3
 			_play_attack_anim(&"hammer_charge", &"attack_heavy", 1.15, 3, 3)
 			AudioManager.play_sfx("hit_heavy", 0.5 + ai_vol_offset, -0.14)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 1.0, 0.95, 0.30)
 			if is_instance_valid(EventManager):
 				EventManager.emit_weapon_used(self, "hydraulic_hammer", "charge", global_position)
 		AttackKind.GRENADE_PLANT:
-			attack_failsafe_timer = 0.30
+			var t_gp: Dictionary = CombatTuning.ATTACKS["grenade_plant"]
+			attack_failsafe_timer = float(t_gp["failsafe"])
 			_play_attack_anim(&"grenade_plant", &"attack_low_sweep", 1.35, 1)
 			AudioManager.play_sfx("ui_accept", -3.0 + ai_vol_offset, -0.12)
 			if is_instance_valid(weapon_spawner_ref):
-				var drop_p := global_position + Vector3(0.42 * facing_dir, 0.12, 0.0)
+				var drop_p := global_position + Vector3(float(t_gp["drop_x"]) * facing_dir, float(t_gp["drop_y"]), 0.0)
 				weapon_spawner_ref.call("spawn_planted_grenade", self, team, drop_p)
 			if is_instance_valid(EventManager):
 				EventManager.emit_weapon_used(self, "grenade", "plant", global_position)
@@ -1355,98 +1405,109 @@ func _check_attack_hitbox() -> void:
 	match current_attack:
 		AttackKind.JAB:
 			if frame >= 1 and frame <= 2:
+				var d: Dictionary = CombatTuning.ATTACKS["jab"]
 				hit_phase = 1
-				damage_pct = 6.5
-				base_kb = 2.5
-				kb_scaling = 1.4
-				kb_dir = Vector3(facing_dir, 0.16, 0.0)
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.COMBO_2:
 			var c2_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
 			if c2_active:
+				var d: Dictionary = CombatTuning.ATTACKS["combo_2"]
 				hit_phase = 1
-				damage_pct = 8.5
-				base_kb = 3.2
-				kb_scaling = 1.9
-				kb_dir = Vector3(facing_dir, 0.24, 0.0)
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.COMBO_FINISHER:
 			if frame >= 2 and frame <= 4:
+				var d: Dictionary = CombatTuning.ATTACKS["combo_finisher"]
 				hit_phase = 1
-				is_heavy = true
-				damage_pct = 14.5
-				base_kb = 7.4
-				kb_scaling = 5.4
-				kb_dir = Vector3(facing_dir, 0.48, 0.0)
-				extra_shield_mult = 1.15
+				is_heavy = bool(d["is_heavy"])
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
+				extra_shield_mult = float(d["extra_shield_mult"])
 		AttackKind.KICK:
 			if frame >= 2 and frame <= 4:
+				var d: Dictionary = CombatTuning.ATTACKS["kick"]
 				hit_phase = 1
-				damage_pct = 12.0
-				base_kb = 6.0
-				kb_scaling = 4.4
-				kb_dir = Vector3(facing_dir, 0.44, 0.0)
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.HEAVY:
 			if frame >= 3 and frame <= 5:
+				var d: Dictionary = CombatTuning.ATTACKS["heavy"]
 				hit_phase = 1
-				is_heavy = true
-				damage_pct = lerpf(16.0, 28.0, last_charge_ratio)
-				base_kb = lerpf(7.4, 11.0, last_charge_ratio)
-				kb_scaling = lerpf(6.2, 9.8, last_charge_ratio)
-				kb_dir = Vector3(facing_dir, 0.58, 0.0)
-				extra_shield_mult = 1.25
+				is_heavy = bool(d["is_heavy"])
+				damage_pct = lerpf(float(d["damage_min"]), float(d["damage_max"]), last_charge_ratio)
+				base_kb = lerpf(float(d["base_kb_min"]), float(d["base_kb_max"]), last_charge_ratio)
+				kb_scaling = lerpf(float(d["kb_scaling_min"]), float(d["kb_scaling_max"]), last_charge_ratio)
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
+				extra_shield_mult = float(d["extra_shield_mult"])
 		AttackKind.UPPERCUT:
 			var up_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
 			if up_active:
+				var d: Dictionary = CombatTuning.ATTACKS["uppercut"]
 				hit_phase = 1
-				damage_pct = 10.5
-				base_kb = 7.5
-				kb_scaling = 3.2
-				kb_dir = Vector3(facing_dir * 0.24, 1.0, 0.0)
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.LOW_SWEEP:
 			var sw_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 2 and frame <= 4)
 			if sw_active:
+				var d: Dictionary = CombatTuning.ATTACKS["low_sweep"]
 				hit_phase = 1
-				damage_pct = 9.0
-				base_kb = 4.8
-				kb_scaling = 2.6
-				kb_dir = Vector3(facing_dir * 0.55, 0.68, 0.0)
-				extra_shield_mult = 1.15
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
+				extra_shield_mult = float(d["extra_shield_mult"])
 		AttackKind.AIR_SPIKE:
 			var sp_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
 			if sp_active:
+				var d: Dictionary = CombatTuning.ATTACKS["air_spike"]
 				hit_phase = 1
-				is_heavy = true
-				damage_pct = 13.5
-				base_kb = 8.2
-				kb_scaling = 5.4
-				kb_dir = Vector3(facing_dir * 0.24, -1.0, 0.0)
+				is_heavy = bool(d["is_heavy"])
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.DASH_STRIKE:
 			var ds_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 2 and frame <= 4)
 			if ds_active:
+				var d: Dictionary = CombatTuning.ATTACKS["dash_strike"]
 				hit_phase = 1
-				damage_pct = 9.5
-				base_kb = 3.6
-				kb_scaling = 2.1
-				kb_dir = Vector3(facing_dir, 0.24, 0.0)
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
 		AttackKind.HAMMER_QUICK:
 			var hq_active: bool = (frame >= 1 and frame <= 3) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
 			if hq_active:
+				var d: Dictionary = CombatTuning.ATTACKS["hammer_quick"]
 				hit_phase = 1
-				is_heavy = true
-				damage_pct = 14.0
-				base_kb = 9.6
-				kb_scaling = 7.2
-				kb_dir = Vector3(facing_dir, 0.34, 0.0)
-				extra_shield_mult = 1.35
+				is_heavy = bool(d["is_heavy"])
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
+				extra_shield_mult = float(d["extra_shield_mult"])
 		AttackKind.HAMMER_CHARGE_SLAM:
 			var hs_active: bool = (frame >= 3 and frame <= 5) if _using_custom_attack_anim else (frame >= 3 and frame <= 5)
 			if hs_active:
+				var d: Dictionary = CombatTuning.ATTACKS["hammer_charge_slam"]
 				hit_phase = 1
-				is_heavy = true
-				damage_pct = 28.0
-				base_kb = 14.8
-				kb_scaling = 11.4
-				kb_dir = Vector3(facing_dir, 0.45, 0.0)
-				extra_shield_mult = 2.0
+				is_heavy = bool(d["is_heavy"])
+				damage_pct = float(d["damage"])
+				base_kb = float(d["base_kb"])
+				kb_scaling = float(d["kb_scaling"])
+				kb_dir = Vector3(facing_dir * float(d["kb_dir_x"]), float(d["kb_dir_y"]), 0.0)
+				extra_shield_mult = float(d["extra_shield_mult"])
 
 	if hit_phase == 0:
 		return
@@ -1469,7 +1530,7 @@ func _check_attack_hitbox() -> void:
 			if device_type == "ai":
 				atk_mult *= ai_power_mult
 			# Escalado suave de daño en combos largos (evita bucles infinitos 0-a-KO)
-			var combo_dmg_scale := clampf(1.0 - float(maxi(combo_count - 1, 0)) * 0.08, 0.55, 1.0)
+			var combo_dmg_scale := clampf(1.0 - float(maxi(combo_count - 1, 0)) * float(CombatTuning.DEFENSE["combo_decay_step"]), float(CombatTuning.DEFENSE["combo_decay_min"]), 1.0)
 			var final_dmg := damage_pct * atk_mult * combo_dmg_scale
 			var total_shield_mult := shield_damage_mult * extra_shield_mult
 			var connected: bool = false
@@ -1649,7 +1710,7 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 		if parry_window_timer > 0.0:
 			parry_window_timer = 0.0
 			last_hit_was_blocked = true
-			shield_hp = minf(max_shield, shield_hp + 15.0)
+			shield_hp = minf(max_shield, shield_hp + float(CombatTuning.DEFENSE["parry_shield_heal"]))
 			shield_changed.emit(shield_hp, max_shield)
 			is_blocking = false
 			_was_blocking = false
@@ -1659,18 +1720,19 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 			AudioManager.play_sfx("shield_block", -1.2, 0.04)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.92, 0.82, 0.18)
 			if is_instance_valid(attacker) and attacker.has_method("apply_parry_recoil"):
-				attacker.apply_parry_recoil(self, 0.55)
+				attacker.apply_parry_recoil(self, float(CombatTuning.DEFENSE["parry_attacker_recoil"]))
 			parried_hit.emit(attacker)
 			if is_instance_valid(EventManager):
 				EventManager.emit_fighter_parried(self, attacker, global_position + Vector3(0.0, 0.78, 0.0))
 			return false
 
 		last_hit_was_blocked = true
-		var shield_damage := damage_pct * (2.6 if force_drop_keycard else 1.8) * shield_dmg_mult
+		var block_mult: float = float(CombatTuning.DEFENSE["shield_block_mult_heavy"]) if force_drop_keycard else float(CombatTuning.DEFENSE["shield_block_mult_normal"])
+		var shield_damage := damage_pct * block_mult * shield_dmg_mult
 		shield_hp = maxf(0.0, shield_hp - shield_damage)
 		shield_regen_wait = shield_regen_delay
 		shield_changed.emit(shield_hp, max_shield)
-		velocity.x = signf(direction.x) * 2.6
+		velocity.x = signf(direction.x) * float(CombatTuning.DEFENSE["shield_block_pushback"])
 		if shield_hp <= 0.0:
 			_trigger_shield_break(direction)
 		else:
@@ -1681,7 +1743,8 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 	last_hit_was_blocked = false
 	if combo_count > 0:
 		_reset_combo()
-	instability = clampf(instability + damage_pct, 0.0, 300.0)
+	var max_inst: float = float(CombatTuning.DEFENSE["max_instability"])
+	instability = clampf(instability + damage_pct, 0.0, max_inst)
 	instability_changed.emit(instability)
 
 	var has_weapon_charge_armor: bool = is_charging_heavy and (_charge_weapon_mode == "hammer" or _charge_weapon_mode == "plasma")
@@ -1701,7 +1764,10 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 	var total_force := (base_force + (instability / 100.0) * kb_scaling) * force_mult
 	var dir_2d := Vector3(direction.x, direction.y, 0.0).normalized()
 	velocity = dir_2d * total_force
-	hitstun_timer = clampf(0.16 + (instability / 300.0) * 0.36, 0.16, 0.52)
+	var hs_min: float = float(CombatTuning.DEFENSE["hitstun_min"])
+	var hs_max: float = float(CombatTuning.DEFENSE["hitstun_max"])
+	var hs_scale: float = float(CombatTuning.DEFENSE["hitstun_scale"])
+	hitstun_timer = clampf(hs_min + (instability / max_inst) * hs_scale, hs_min, hs_max)
 	flash_timer = 0.14
 	sprite.modulate = Color(2.3, 2.3, 2.3, 1.0)
 	_cancel_attack()

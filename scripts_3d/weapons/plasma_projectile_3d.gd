@@ -47,26 +47,18 @@ func _build_projectile() -> void:
 		return
 	_built = true
 
-	if mode_id == "orb":
-		_speed = 7.4
-		_max_distance = 13.5
-		_damage_pct = 16.0
-		_base_kb = 12.2
-		_kb_scaling = 9.2
-		_is_heavy = true
-		_kb_angle_y = 0.40
-	else:
-		_speed = 22.0
-		_max_distance = 7.8
-		_damage_pct = 8.0
-		_base_kb = 4.6
-		_kb_scaling = 3.4
-		_is_heavy = false
-		_kb_angle_y = 0.16
+	var cfg: Dictionary = CombatTuning.WEAPONS["plasma_orb" if mode_id == "orb" else "plasma_burst"]
+	_speed = float(cfg["speed"])
+	_max_distance = float(cfg["max_distance"])
+	_damage_pct = float(cfg["damage"])
+	_base_kb = float(cfg["base_kb"])
+	_kb_scaling = float(cfg["kb_scaling"])
+	_is_heavy = bool(cfg["is_heavy"])
+	_kb_angle_y = float(cfg["kb_angle_y"])
 
 	var col := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = 0.44 if mode_id == "orb" else 0.24
+	sph.radius = float(cfg["hitbox_radius"])
 	col.shape = sph
 	add_child(col)
 
@@ -120,6 +112,7 @@ func _on_body_entered(body: Node) -> void:
 		_hit_done = true
 		var mult: float = float(owner_fighter.power_mult) if is_instance_valid(owner_fighter) and "power_mult" in owner_fighter else 1.0
 		var kb_dir := Vector3(dir_x, _kb_angle_y, 0.0).normalized()
+		var cfg_hit: Dictionary = CombatTuning.WEAPONS["plasma_orb" if _is_heavy else "plasma_burst"]
 		var connected: bool = target.apply_hit(
 			_damage_pct * mult,
 			kb_dir,
@@ -127,7 +120,7 @@ func _on_body_entered(body: Node) -> void:
 			_kb_scaling * mult,
 			_is_heavy,
 			owner_fighter,
-			1.25 if _is_heavy else 0.9
+			float(cfg_hit["shield_mult"])
 		)
 		if connected and is_instance_valid(EventManager):
 			EventManager.emit_fighter_hit(owner_fighter, target, _damage_pct * mult, _is_heavy, 1.0 if _is_heavy else 0.0, target.global_position)

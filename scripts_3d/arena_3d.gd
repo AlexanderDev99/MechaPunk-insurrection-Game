@@ -143,6 +143,7 @@ var _dynamic_stage: Node = null
 # Sistemas de arquitectura Alfa (Object Pooling y Paralaje 2.5D)
 var _vfx_pool_manager: VFXPoolManager3D = null
 var _weapon_spawner: WeaponSpawner3D = null
+var cached_oneway_platforms: Array[Node3D] = []
 var _backdrop_base_pos: Vector3 = Vector3.ZERO
 var _backdrop_has_base_pos: bool = false
 var _round_elapsed_sec: float = 0.0
@@ -292,11 +293,21 @@ func _setup_alpha_systems() -> void:
 	_weapon_spawner = WeaponSpawner3D.new()
 	add_child(_weapon_spawner)
 	_weapon_spawner.configure_bounds(ko_min, ko_max, keycard_drop_top.global_position.y)
+	_weapon_spawner.set_fighters_cache(fighters)
+
+	cached_oneway_platforms.clear()
+	for p in get_tree().get_nodes_in_group("oneway_platforms"):
+		if p is Node3D:
+			cached_oneway_platforms.append(p as Node3D)
+
+	if is_instance_valid(_dynamic_stage) and _dynamic_stage.has_method("set_fighters_cache"):
+		_dynamic_stage.call("set_fighters_cache", fighters)
 
 	for f in fighters:
 		if is_instance_valid(f):
 			f.set_vfx_pool(_vfx_pool_manager)
 			f.weapon_spawner_ref = _weapon_spawner
+			f.set_arena_caches(fighters, cached_oneway_platforms, _weapon_spawner.active_crates)
 
 
 func _spawn_match_fighters() -> void:

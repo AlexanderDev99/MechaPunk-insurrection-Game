@@ -6,12 +6,12 @@ class_name WeaponSpawner3D
 ## - Garantiza caída sobre plataforma real (incluidas plataformas móviles AnimatableBody3D).
 ## - Administra cajas activas (máx. 2), proyectiles de plasma y granadas plantadas.
 
-const INITIAL_DELAY: float = 6.0
-const SPAWN_INTERVAL: float = 10.0
-const MAX_ACTIVE_CRATES: int = 2
+var _initial_delay: float = float(CombatTuning.WEAPONS["spawner"]["initial_delay"])
+var _spawn_interval: float = float(CombatTuning.WEAPONS["spawner"]["spawn_interval"])
+var _max_active_crates: int = int(CombatTuning.WEAPONS["spawner"]["max_active_crates"])
 
 var spawning_enabled: bool = false
-var _spawn_timer: float = INITIAL_DELAY
+var _spawn_timer: float = float(CombatTuning.WEAPONS["spawner"]["initial_delay"])
 var _ko_min: Vector2 = Vector2(-16.0, -4.0)
 var _ko_max: Vector2 = Vector2(16.0, 14.0)
 var _drop_top_y: float = 9.5
@@ -19,6 +19,8 @@ var _drop_top_y: float = 9.5
 var _crates_root: Node3D = null
 var _projectiles_root: Node3D = null
 var _grenades_root: Node3D = null
+var active_crates: Array[Node] = []
+var _fighters_cache: Array = []
 
 
 func _ready() -> void:
@@ -45,8 +47,13 @@ func set_spawning_active(active: bool) -> void:
 	spawning_enabled = active
 
 
+func set_fighters_cache(fighters_list: Array) -> void:
+	_fighters_cache = fighters_list
+
+
 func clear_all() -> void:
-	_spawn_timer = INITIAL_DELAY
+	_spawn_timer = _initial_delay
+	active_crates.clear()
 	for root in [_crates_root, _projectiles_root, _grenades_root]:
 		if not is_instance_valid(root):
 			continue
@@ -57,18 +64,20 @@ func clear_all() -> void:
 func _physics_process(delta: float) -> void:
 	if not spawning_enabled or not GameConfig.weapons_enabled:
 		return
-	var active_crates: int = 0
-	if is_instance_valid(_crates_root):
-		for ch in _crates_root.get_children():
-			if is_instance_valid(ch) and not ch.is_queued_for_deletion():
-				active_crates += 1
-	if active_crates >= MAX_ACTIVE_CRATES:
+	var active_count: int = 0
+	for i in range(active_crates.size() - 1, -1, -1):
+		var c: Node = active_crates[i]
+		if not is_instance_valid(c) or c.is_queued_for_deletion():
+			active_crates.remove_at(i)
+		else:
+			active_count += 1
+	if active_count >= _max_active_crates:
 		return
 
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		if _try_spawn_random_crate():
-			_spawn_timer = SPAWN_INTERVAL
+			_spawn_timer = _spawn_interval
 		else:
 			_spawn_timer = 1.5
 
@@ -81,6 +90,8 @@ func _try_spawn_random_crate() -> bool:
 	var wid: String = GameConfig.pick_random_weapon_id()
 	var crate := SupplyCrate3D.new()
 	_crates_root.add_child(crate)
+	active_crates.append(crate)
+	crate.tree_exiting.connect(func() -> void: active_crates.erase(crate))
 	var surf: Vector3 = target["surface_pos"]
 	var start_pos := Vector3(surf.x, _drop_top_y, 0.0)
 	var body: CollisionObject3D = target.get("body", null) as CollisionObject3D
@@ -184,6 +195,7 @@ func spawn_planted_grenade(owner_fighter: Node, owner_team: String, drop_origin:
 	var g_cfg: Dictionary = GameConfig.get_weapon("grenade")
 	var gren := PlantedGrenade3D.new()
 	_grenades_root.add_child(gren)
+	gren.set_fighters_cache(_fighters_cache)
 	gren.setup(
 		owner_fighter,
 		owner_team,

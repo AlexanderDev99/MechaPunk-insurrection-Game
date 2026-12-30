@@ -219,6 +219,11 @@ var _tetris_hold_timer: float = 0.0
 var _tetris_holding_complete: bool = false
 var _tetris_clearing: bool = false
 var _tetris_clear_timer: float = 0.0
+var _fighters_cache: Array = []
+
+
+func set_fighters_cache(fighters_list: Array) -> void:
+	_fighters_cache = fighters_list
 
 
 static func is_dynamic_theme(tid: String) -> bool:
@@ -1317,8 +1322,9 @@ func _push_fighters_clear_of_falling_piece(piece_cells: Array, delta: float) -> 
 	if min_x > max_x:
 		return
 
-	for fn in get_tree().get_nodes_in_group("fighters"):
-		if not (fn is CharacterBody3D) or not is_instance_valid(fn) or not fn.visible:
+	var fighters_list: Array = _fighters_cache if not _fighters_cache.is_empty() else get_tree().get_nodes_in_group("fighters")
+	for fn in fighters_list:
+		if not is_instance_valid(fn) or not (fn is CharacterBody3D) or not fn.visible:
 			continue
 		var f := fn as CharacterBody3D
 		var fx: float = f.global_position.x

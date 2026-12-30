@@ -195,8 +195,8 @@ func step(delta: float) -> float:
 # 1. FASE SENSAR: actualización de sensores visuales, auditivos y espaciales
 func sense(delta: float) -> void:
 	perception.decay_memory(delta)
-	var all_fighters := fighter.get_tree().get_nodes_in_group("fighters")
-	var all_crates := fighter.get_tree().get_nodes_in_group("supply_crates")
+	var all_fighters: Array = fighter.call("get_cached_fighters") if fighter.has_method("get_cached_fighters") else []
+	var all_crates: Array = fighter.call("get_cached_supply_crates") if fighter.has_method("get_cached_supply_crates") else []
 	var kc_node := fighter.get("keycard_ref") as Node
 	perception.update_sensors(
 		fighter,
@@ -570,8 +570,9 @@ func _navigate_toward(target_pos: Vector3) -> float:
 		var fy: float = fighter.global_position.y
 		var best_edge_x: float = 0.0
 		var found_plat: bool = false
-		for p in fighter.get_tree().get_nodes_in_group("oneway_platforms"):
-			if p is Node3D:
+		var platforms: Array = fighter.call("get_cached_oneway_platforms") if fighter.has_method("get_cached_oneway_platforms") else []
+		for p in platforms:
+			if is_instance_valid(p) and p is Node3D:
 				var pn := p as Node3D
 				var half_w: float = float(pn.get_meta("half_width", 1.85))
 				if absf(fx - pn.global_position.x) < (half_w + 0.35) and absf(fy - pn.global_position.y) < 0.70:
