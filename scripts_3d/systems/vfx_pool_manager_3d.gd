@@ -200,9 +200,10 @@ func _on_fighter_hit(_attacker: Node, _target: Node, _damage_pct: float, is_heav
 
 
 func _on_fighter_parried(_defender: Node, _attacker: Node, world_pos: Vector3) -> void:
-	# Doble estallido cian + dorado para feedback inmediato de Parry Perfecto
-	spawn_hit_burst(world_pos, Color(0.32, 0.98, 1.0, 1.0), 6, true)
-	spawn_hit_burst(world_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.92, 0.35, 1.0), 5, true)
+	# Triple estallido cian + dorado + núcleo blanco para feedback impactante de Parry Perfecto
+	spawn_hit_burst(world_pos, Color(0.32, 0.98, 1.0, 1.0), 12, true)
+	spawn_hit_burst(world_pos + Vector3(0.0, 0.06, 0.0), Color(1.0, 0.92, 0.35, 1.0), 9, true)
+	spawn_hit_burst(world_pos + Vector3(0.0, 0.35, 0.0), Color(1.0, 1.0, 1.0, 1.0), 5, true)
 
 
 func _on_shield_broken(_fighter: Node, world_pos: Vector3) -> void:

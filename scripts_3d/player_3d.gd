@@ -1728,8 +1728,8 @@ func apply_hit(damage_pct: float, direction: Vector3, base_force: float, kb_scal
 			shield_changed.emit(shield_hp, max_shield)
 			is_blocking = false
 			_was_blocking = false
-			flash_timer = 0.14
-			sprite.modulate = Color(1.5, 2.3, 2.6, 1.0)
+			flash_timer = 0.30
+			sprite.modulate = Color(2.2, 3.0, 3.4, 1.0)
 			AudioManager.play_sfx("keycard_pickup", 0.6, 0.04)
 			AudioManager.play_sfx("shield_block", -1.2, 0.04)
 			GameConfig.vibrate_joypad(device_type, joypad_id, 0.92, 0.82, 0.18)

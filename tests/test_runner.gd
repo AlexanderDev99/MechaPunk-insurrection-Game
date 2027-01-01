@@ -109,6 +109,9 @@ func _run_all() -> void:
 	_test_ai_reaction_time()
 	_test_ai_whiff_punish()
 	_test_ai_difficulty_extras()
+	_test_ai_parry_lead()
+	_test_ai_dodge_threat_range()
+	_test_ai_rush_charge()
 
 	print("=================================================================")
 	if failed == 0:
@@ -152,7 +155,7 @@ func _test_combat_tuning_defense_keys() -> void:
 	var req_keys: Array[String] = [
 		"max_charge_time", "max_shield", "shield_drain_rate", "shield_regen_rate",
 		"shield_regen_delay", "shield_break_stun", "parry_window", "parry_cooldown",
-		"parry_shield_heal", "parry_attacker_recoil", "shield_block_mult_normal",
+		"parry_shield_heal", "parry_attacker_recoil", "parry_freeze_duration", "shield_block_mult_normal",
 		"shield_block_mult_heavy", "shield_block_pushback", "combo_reset_time",
 		"combo_chain_window", "combo_decay_step", "combo_decay_min",
 		"max_instability", "hitstun_min", "hitstun_max", "hitstun_scale",
@@ -190,6 +193,7 @@ func _test_combat_tuning_baseline_values() -> void:
 	_check_eq(CombatTuning.MOVEMENT["max_jumps"], 2, "MOVEMENT.max_jumps == 2")
 	_check_eq(CombatTuning.DEFENSE["max_shield"], 100.0, "DEFENSE.max_shield == 100.0")
 	_check_eq(CombatTuning.DEFENSE["parry_window"], 0.16, "DEFENSE.parry_window == 0.16")
+	_check_eq(CombatTuning.DEFENSE["parry_freeze_duration"], 1.0, "DEFENSE.parry_freeze_duration == 1.0")
 	_check_eq(CombatTuning.ATTACKS["jab"]["damage"], 6.5, "ATTACKS.jab.damage == 6.5")
 	_check_eq(CombatTuning.ATTACKS["kick"]["damage"], 12.0, "ATTACKS.kick.damage == 12.0")
 	_check_eq(CombatTuning.ATTACKS["combo_finisher"]["damage"], 14.5, "ATTACKS.combo_finisher.damage == 14.5")
@@ -468,9 +472,10 @@ func _test_ai_reaction_time() -> void:
 func _test_ai_whiff_punish() -> void:
 	print("[Suite F26] FighterAIController whiff punish helpers")
 	_check_eq(FighterAIController.is_whiff_punishable(0.10, 2.0), true, "is_whiff_punishable(0.10, 2.0) == true")
-	_check_eq(FighterAIController.is_whiff_punishable(0.34, 2.6), true, "is_whiff_punishable(0.34, 2.6) == true (borde)")
-	_check_eq(FighterAIController.is_whiff_punishable(0.35, 2.0), false, "is_whiff_punishable(0.35, 2.0) == false")
-	_check_eq(FighterAIController.is_whiff_punishable(0.10, 2.7), false, "is_whiff_punishable(0.10, 2.7) == false")
+	_check_eq(FighterAIController.is_whiff_punishable(0.50, 3.2), true, "is_whiff_punishable(0.50, 3.2) == true (borde)")
+	_check_eq(FighterAIController.is_whiff_punishable(0.35, 2.7), true, "is_whiff_punishable(0.35, 2.7) == true (valores ampliados)")
+	_check_eq(FighterAIController.is_whiff_punishable(0.51, 2.0), false, "is_whiff_punishable(0.51, 2.0) == false")
+	_check_eq(FighterAIController.is_whiff_punishable(0.10, 3.3), false, "is_whiff_punishable(0.10, 3.3) == false")
 	_check_eq(FighterAIController.punish_attack_for_distance(2.2), 9, "punish_attack_for_distance(2.2) == 9")
 	_check_eq(FighterAIController.punish_attack_for_distance(1.35), 1, "punish_attack_for_distance(1.35) == 1")
 	_check_eq(FighterAIController.punish_attack_for_distance(0.8), 1, "punish_attack_for_distance(0.8) == 1")
@@ -501,3 +506,51 @@ func _test_ai_difficulty_extras() -> void:
 		_check(float(nxt_d["reaction_time"]) < float(cur_d["reaction_time"]), "reaction_time decrece de %s a %s" % [cur_k, nxt_k])
 		_check(float(nxt_d["parry_chance"]) >= float(cur_d["parry_chance"]), "parry_chance no decrece de %s a %s" % [cur_k, nxt_k])
 		_check(float(nxt_d["punish_chance"]) >= float(cur_d["punish_chance"]), "punish_chance no decrece de %s a %s" % [cur_k, nxt_k])
+
+	_check_eq(GameConfig.AI_DIFFICULTIES["normal"]["punish_chance"], 0.80, "normal.punish_chance == 0.80")
+	_check_eq(GameConfig.AI_DIFFICULTIES["dificil"]["punish_chance"], 1.0, "dificil.punish_chance == 1.0")
+	_check_eq(GameConfig.AI_DIFFICULTIES["invencible"]["punish_chance"], 1.0, "invencible.punish_chance == 1.0")
+	_check_eq(GameConfig.AI_DIFFICULTIES["normal"]["parry_chance"], 0.35, "normal.parry_chance == 0.35")
+	_check_eq(GameConfig.AI_DIFFICULTIES["dificil"]["parry_chance"], 0.60, "dificil.parry_chance == 0.60")
+	_check_eq(GameConfig.AI_DIFFICULTIES["invencible"]["parry_chance"], 0.85, "invencible.parry_chance == 0.85")
+
+
+func _test_ai_parry_lead() -> void:
+	print("[Suite F28] FighterAIController.is_parry_lead")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.60, 0.75), false, "is_parry_lead(0.60, 0.75) == false")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.63, 0.75), true, "is_parry_lead(0.63, 0.75) == true (borde)")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.70, 0.75), true, "is_parry_lead(0.70, 0.75) == true")
+	_check_eq(FighterAIController.is_parry_lead(false, 0.70, 0.75), false, "is_parry_lead(false, 0.70, 0.75) == false")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.70, 0.0), false, "is_parry_lead(expected_release 0.0) == false")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.28, 0.40), true, "is_parry_lead(0.28, 0.40) == true (meta IA)")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.27, 0.40), false, "is_parry_lead(0.27, 0.40) == false")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.30, 0.50, 0.10), false, "is_parry_lead lead personalizado 0.10 / 0.30 == false")
+	_check_eq(FighterAIController.is_parry_lead(true, 0.40, 0.50, 0.10), true, "is_parry_lead lead personalizado 0.10 / 0.40 == true")
+
+
+func _test_ai_dodge_threat_range() -> void:
+	print("[Suite F29] FighterAIController.should_dodge (rango de amenaza)")
+	_check_eq(FighterAIController.THREAT_RANGE, 3.0, "THREAT_RANGE == 3.0")
+	_check_eq(FighterAIController.should_dodge(true, true, 6.0, false, true, true, 0.0, 0.9), false, "lejos (6.0) no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 3.01, false, true, true, 0.0, 0.9), false, "3.01 fuera de rango no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 3.0, false, true, true, 0.0, 0.9), true, "3.0 (borde) esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, true, true, true, 0.0, 0.9), false, "esperando parry no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, false, false, true, 0.0, 0.9), false, "sin reaccion lista no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, false, true, false, 0.0, 0.9), false, "dash en cooldown no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, false, 2.0, false, true, true, 0.0, 0.9), false, "enemigo no ataca no esquiva")
+	_check_eq(FighterAIController.should_dodge(false, true, 2.0, false, true, true, 0.0, 0.9), false, "sin vision no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, false, true, true, 0.95, 0.9), false, "tirada fallida no esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, false, true, true, 0.5, 0.9), true, "tirada exitosa esquiva")
+	_check_eq(FighterAIController.should_dodge(true, true, 2.0, false, true, true, 0.0, 0.0), false, "chance 0 nunca esquiva")
+
+
+func _test_ai_rush_charge() -> void:
+	print("[Suite F30] FighterAIController.should_rush_charge (castigo de cargas lejanas)")
+	_check_eq(FighterAIController.CHARGE_RUSH_RANGE, 5.5, "CHARGE_RUSH_RANGE == 5.5")
+	_check_eq(FighterAIController.should_rush_charge(true, true, 5.5), true, "5.5 (borde) cierra a castigar")
+	_check_eq(FighterAIController.should_rush_charge(true, true, 5.6), false, "5.6 no persigue carga")
+	_check_eq(FighterAIController.should_rush_charge(true, true, 1.0), true, "1.0 cierra a castigar")
+	_check_eq(FighterAIController.should_rush_charge(true, false, 1.0), false, "sin carga no cierra")
+	_check_eq(FighterAIController.should_rush_charge(false, true, 1.0), false, "sin vision no cierra")
+	_check_eq(FighterAIController.should_rush_charge(true, true, 5.0, 4.0), false, "rango personalizado 4.0 / 5.0 == false")
+	_check_eq(FighterAIController.should_rush_charge(true, true, 4.0, 4.0), true, "rango personalizado 4.0 / 4.0 == true")

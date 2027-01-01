@@ -37,6 +37,7 @@ const DEFENSE: Dictionary = {
 	"parry_cooldown": 0.38,
 	"parry_shield_heal": 15.0,
 	"parry_attacker_recoil": 0.55,
+	"parry_freeze_duration": 1.0,
 	"shield_block_mult_normal": 1.8,
 	"shield_block_mult_heavy": 2.6,
 	"shield_block_pushback": 2.6,

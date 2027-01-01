@@ -86,6 +86,9 @@ var overtime_holder_team: String = ""
 
 var shake_strength: float = 0.0
 var hitstop_active: bool = false
+var _hitstop_token: int = 0
+var _parry_flash_rect: ColorRect = null
+var _parry_flash_tween: Tween = null
 var _round_id: int = 0
 var _banner_tween: Tween = null
 var _pause_overlay: PanelContainer = null
@@ -514,6 +517,16 @@ func _build_pause_and_victory_buttons() -> void:
 		_victory_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hud.add_child(_victory_flash_rect)
 
+		_parry_flash_rect = ColorRect.new()
+		_parry_flash_rect.name = "ParryFlash"
+		_parry_flash_rect.visible = false
+		_parry_flash_rect.z_index = 61
+		_parry_flash_rect.process_mode = Node.PROCESS_MODE_ALWAYS
+		_parry_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_parry_flash_rect.color = Color(0.45, 0.98, 1.0, 0.0)
+		_parry_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_parry_flash_rect)
+
 	victory_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	victory_overlay.z_index = 60
 	victory_overlay.offset_left = -380.0
@@ -896,8 +909,11 @@ func _start_new_round() -> void:
 	_reset_final_alert_state()
 	if is_instance_valid(_dynamic_stage) and _dynamic_stage.has_method("reset_round"):
 		_dynamic_stage.call("reset_round")
+	_hitstop_token += 1
 	Engine.time_scale = 1.0
 	hitstop_active = false
+	if is_instance_valid(_parry_flash_rect):
+		_parry_flash_rect.visible = false
 	AudioManager.set_pause_ducking(false)
 	AudioManager.play_music(_get_arena_music_id(), 0.55)
 	phase = MatchPhase.DEPLOY
@@ -1183,6 +1199,7 @@ func _finish_match(winner_team: String) -> void:
 
 	# 1. Ralentización dramática (Slow-Motion) justo al finalizar la partida
 	hitstop_active = false
+	_hitstop_token += 1
 	Engine.time_scale = 0.16
 	shake_strength = 0.24
 	AudioManager.duck_music_briefly(2.0)
@@ -1532,8 +1549,9 @@ func _on_shield_broken(fighter: Node) -> void:
 
 
 func _on_fighter_parried(defender: PlayerFighter3D, _attacker: Node) -> void:
-	shake_strength = maxf(shake_strength, 0.14)
-	_trigger_hitstop(0.075)
+	shake_strength = maxf(shake_strength, 0.30)
+	_flash_parry_screen()
+	_trigger_parry_freeze(float(CombatTuning.DEFENSE.get("parry_freeze_duration", 1.0)))
 	if is_instance_valid(defender):
 		if fighter_cards.has(defender.slot_index):
 			var card: SmashFighterCard = fighter_cards[defender.slot_index]
@@ -1551,11 +1569,40 @@ func _on_fighter_landed_hit(_target: Node, is_heavy: bool, charge_ratio: float) 
 func _trigger_hitstop(duration: float) -> void:
 	if hitstop_active:
 		return
+	_run_hitstop(duration, 0.08)
+
+
+func _trigger_parry_freeze(duration: float) -> void:
+	_run_hitstop(duration, 0.0)
+
+
+func _run_hitstop(duration: float, scale: float) -> void:
+	_hitstop_token += 1
+	var my_token: int = _hitstop_token
 	hitstop_active = true
-	Engine.time_scale = 0.08
+	Engine.time_scale = scale
 	await get_tree().create_timer(duration, true, false, true).timeout
+	if my_token != _hitstop_token:
+		return
 	Engine.time_scale = 1.0
 	hitstop_active = false
+
+
+func _flash_parry_screen() -> void:
+	if not is_instance_valid(_parry_flash_rect):
+		return
+	if _parry_flash_tween and _parry_flash_tween.is_valid():
+		_parry_flash_tween.kill()
+	_parry_flash_rect.visible = true
+	_parry_flash_rect.color = Color(0.45, 0.98, 1.0, 0.60)
+	_parry_flash_tween = create_tween()
+	_parry_flash_tween.set_ignore_time_scale(true)
+	_parry_flash_tween.tween_interval(0.10)
+	_parry_flash_tween.tween_property(_parry_flash_rect, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_parry_flash_tween.tween_callback(func() -> void:
+		if is_instance_valid(_parry_flash_rect):
+			_parry_flash_rect.visible = false
+	)
 
 
 func _show_event_banner(text: String, tint: Color, duration: float = 1.3) -> void:
