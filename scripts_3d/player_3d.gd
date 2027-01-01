@@ -741,7 +741,10 @@ func _process_ai_control(delta: float) -> void:
 		return
 
 	if ai_block_timer <= 0.0:
-		is_blocking = false
+		if is_blocking:
+			is_blocking = false
+			_was_blocking = false
+			parry_window_timer = 0.0
 		if shield_regen_wait <= 0.0 and shield_hp < max_shield:
 			shield_hp = minf(max_shield, shield_hp + shield_regen_rate * delta)
 			shield_changed.emit(shield_hp, max_shield)
@@ -812,6 +815,17 @@ func _find_nearest_enemy() -> PlayerFighter3D:
 				best_d = d
 				best = other
 	return best
+
+
+func ai_start_block(duration: float = 0.28) -> void:
+	if not is_on_floor() or current_attack != AttackKind.NONE or is_charging_heavy or shield_hp <= 0.0:
+		return
+	if not _was_blocking and parry_cooldown_timer <= 0.0:
+		parry_window_timer = PARRY_WINDOW
+		parry_cooldown_timer = PARRY_COOLDOWN
+	is_blocking = true
+	_was_blocking = true
+	ai_block_timer = maxf(ai_block_timer, duration)
 
 
 func _ai_jump(dir_x: float) -> void:
@@ -1806,6 +1820,8 @@ func apply_parry_recoil(defender: Node, duration: float = 0.55) -> void:
 
 func _trigger_shield_break(direction: Vector3) -> void:
 	is_blocking = false
+	_was_blocking = false
+	parry_window_timer = 0.0
 	ai_block_timer = 0.0
 	_cancel_attack()
 	stun_timer = shield_break_stun

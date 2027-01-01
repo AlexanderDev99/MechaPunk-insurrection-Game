@@ -657,6 +657,7 @@ const AI_DIFFICULTIES: Dictionary = {
 		"defend_cd": 6.0, "heavy_chance": 0.0, "charge_min": 0.14, "charge_max": 0.24,
 		"dash_cd": 3.0, "power_mult": 0.78, "kb_resist_mult": 1.15, "speed_mult": 0.95,
 		"behavior": "cautious", "combo_chance": 0.15, "dash_dodge_chance": 0.0, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": false,
+		"reaction_time": 0.45, "parry_chance": 0.0, "punish_chance": 0.0, "block_time": 0.24,
 	},
 	"normal": {
 		"label": "NORMAL", "vision_range": 24.0, "hearing_range": 16.0, "attack_range": 2.45,
@@ -664,6 +665,7 @@ const AI_DIFFICULTIES: Dictionary = {
 		"defend_cd": 2.6, "heavy_chance": 0.35, "charge_min": 0.28, "charge_max": 0.44,
 		"dash_cd": 1.5, "power_mult": 1.0, "kb_resist_mult": 1.0, "speed_mult": 1.0,
 		"behavior": "balanced", "combo_chance": 0.55, "dash_dodge_chance": 0.12, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+		"reaction_time": 0.28, "parry_chance": 0.15, "punish_chance": 0.40, "block_time": 0.28,
 	},
 	"dificil": {
 		"label": "DIFÍCIL", "vision_range": 40.0, "hearing_range": 28.0, "attack_range": 2.85,
@@ -671,6 +673,7 @@ const AI_DIFFICULTIES: Dictionary = {
 		"defend_cd": 0.80, "heavy_chance": 0.95, "charge_min": 0.40, "charge_max": 0.55,
 		"dash_cd": 0.60, "power_mult": 1.40, "kb_resist_mult": 0.65, "speed_mult": 1.25,
 		"behavior": "aggressive", "combo_chance": 0.96, "dash_dodge_chance": 0.55, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+		"reaction_time": 0.16, "parry_chance": 0.35, "punish_chance": 0.75, "block_time": 0.34,
 	},
 	"invencible": {
 		"label": "INVENCIBLE", "vision_range": 60.0, "hearing_range": 45.0, "attack_range": 3.0,
@@ -678,6 +681,7 @@ const AI_DIFFICULTIES: Dictionary = {
 		"defend_cd": 0.30, "heavy_chance": 1.0, "charge_min": 0.42, "charge_max": 0.55,
 		"dash_cd": 0.20, "power_mult": 1.80, "kb_resist_mult": 0.45, "speed_mult": 1.55,
 		"behavior": "apex", "combo_chance": 1.0, "dash_dodge_chance": 0.90, "flee_hp": 0.0, "flee_range": 0.0, "chase_with_card": true,
+		"reaction_time": 0.08, "parry_chance": 0.60, "punish_chance": 0.95, "block_time": 0.40,
 	},
 }
 var ai_difficulty: String = "normal"

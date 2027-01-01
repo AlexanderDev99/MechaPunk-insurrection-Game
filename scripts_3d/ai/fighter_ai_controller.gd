@@ -39,6 +39,10 @@ const PATROL_WAYPOINTS: Array[Vector3] = [
 	Vector3(4.2, 0.5, 0.0),
 ]
 
+const WHIFF_PUNISH_WINDOW: float = 0.34
+const PUNISH_RANGE: float = 2.6
+const PUNISH_DASH_MIN_DISTANCE: float = 1.35
+
 var fighter: CharacterBody3D = null
 var perception: AIPerception = AIPerception.new()
 var current_state: AIState = AIState.PATROL
@@ -66,6 +70,16 @@ var _flee_range: float = 0.0
 var _chase_with_card: bool = false
 var _ai_combo_remaining: int = 0
 var _ai_want_air_followup: bool = false
+var _reaction_time: float = 0.28
+var _parry_chance: float = 0.15
+var _punish_chance: float = 0.40
+var _block_time: float = 0.28
+var _enemy_pressure_age: float = 0.0
+var _enemy_attack_ended_age: float = 999.0
+var _enemy_was_attacking: bool = false
+var _enemy_was_charging: bool = false
+var _punish_armed: bool = false
+var _parry_armed: bool = false
 
 
 func setup(owner_fighter: CharacterBody3D) -> void:
@@ -94,6 +108,10 @@ func setup(owner_fighter: CharacterBody3D) -> void:
 	_flee_hp = float(p.get("flee_hp", 0.0))
 	_flee_range = float(p.get("flee_range", 0.0))
 	_chase_with_card = bool(p.get("chase_with_card", false))
+	_reaction_time = float(p.get("reaction_time", 0.28))
+	_parry_chance = float(p.get("parry_chance", 0.15))
+	_punish_chance = float(p.get("punish_chance", 0.40))
+	_block_time = float(p.get("block_time", 0.28))
 	_patrol_index = 0 if (owner_fighter.global_position.x < 0.0) else 2
 	if is_instance_valid(EventManager) and not EventManager.sound_stimulus_emitted.is_connected(_on_sound_stimulus):
 		EventManager.sound_stimulus_emitted.connect(_on_sound_stimulus)
@@ -106,6 +124,61 @@ func _exit_tree() -> void:
 
 func get_state_name() -> String:
 	return String(STATE_NAMES.get(current_state, "PATROL"))
+
+
+static func can_react(pressure_age: float, reaction_time: float) -> bool:
+	return pressure_age >= reaction_time
+
+
+static func is_whiff_punishable(ended_age: float, enemy_distance: float, window: float = WHIFF_PUNISH_WINDOW, max_range: float = PUNISH_RANGE) -> bool:
+	return ended_age <= window and enemy_distance <= max_range
+
+
+static func punish_attack_for_distance(enemy_distance: float) -> int:
+	return 9 if enemy_distance > PUNISH_DASH_MIN_DISTANCE else 1
+
+
+func _update_reactivity(delta: float) -> void:
+	if not perception.enemy_in_vision:
+		_enemy_pressure_age = 0.0
+		_enemy_attack_ended_age = 999.0
+		_enemy_was_attacking = false
+		_enemy_was_charging = false
+		_punish_armed = false
+		_parry_armed = false
+		return
+	if perception.enemy_is_charging and not _enemy_was_charging:
+		_parry_armed = randf() < _parry_chance
+	_enemy_was_charging = perception.enemy_is_charging
+	if perception.enemy_is_attacking:
+		_enemy_pressure_age += delta
+		_enemy_was_attacking = true
+		_enemy_attack_ended_age = 0.0
+		_punish_armed = false
+	else:
+		_enemy_pressure_age = 0.0
+		if _enemy_was_attacking:
+			_enemy_was_attacking = false
+			_enemy_attack_ended_age = 0.0
+			_punish_armed = randf() < _punish_chance
+		elif _enemy_attack_ended_age < 99.0:
+			_enemy_attack_ended_age += delta
+		if _enemy_attack_ended_age > WHIFF_PUNISH_WINDOW:
+			_punish_armed = false
+	if not perception.enemy_is_charging and not perception.enemy_is_attacking:
+		_parry_armed = false
+
+
+func _should_punish() -> bool:
+	if not _punish_armed:
+		return false
+	if bool(fighter.get("is_charging_heavy")) or int(fighter.get("current_attack")) != 0:
+		return false
+	if float(fighter.get("ai_attack_cd")) > 0.0:
+		return false
+	if not fighter.is_on_floor():
+		return false
+	return is_whiff_punishable(_enemy_attack_ended_age, perception.enemy_distance)
 
 
 func _on_sound_stimulus(source: Node, world_pos: Vector3, loudness_radius: float, stimulus_type: String) -> void:
@@ -123,6 +196,7 @@ func _on_sound_stimulus(source: Node, world_pos: Vector3, loudness_radius: float
 func step(delta: float) -> float:
 	if not is_instance_valid(fighter):
 		return 0.0
+	_update_reactivity(delta)
 	state_elapsed += delta
 	if _defend_cd > 0.0:
 		_defend_cd -= delta
@@ -229,8 +303,11 @@ func think(_delta: float) -> void:
 	# Prioridad 2: Capturar Tarjeta Maestra suelta de inmediato (siempre por encima de las armas)
 	elif perception.keycard_loose and perception.keycard_visible:
 		next_state = AIState.SEEK_KEYCARD
+	# Prioridad 2.5: Castigo de whiff armado (footsies) — solo cuerpo a cuerpo
+	elif not weapon_ready and perception.enemy_in_vision and _should_punish():
+		next_state = AIState.ATTACK
 	# Prioridad 3: Esquiva con dash ante ataque enemigo
-	elif perception.enemy_in_vision and perception.enemy_is_attacking and fighter.is_on_floor() and _dash_dodge_chance > 0.0 and _ai_dash_decision_cd <= 0.0 and randf() < _dash_dodge_chance:
+	elif perception.enemy_in_vision and perception.enemy_is_attacking and fighter.is_on_floor() and _dash_dodge_chance > 0.0 and _ai_dash_decision_cd <= 0.0 and can_react(_enemy_pressure_age, _reaction_time) and randf() < _dash_dodge_chance:
 		next_state = AIState.DODGE
 	# Prioridad 4: Huir solo si está mal de vida
 	elif _flee_hp > 0.0 and cur_shield <= _flee_hp and perception.enemy_in_vision and perception.enemy_distance < _flee_range:
@@ -241,7 +318,7 @@ func think(_delta: float) -> void:
 			if weapon_ready and weapon_cd <= 0.0 and cur_attack_cd <= 0.0 and _can_fire_weapon_now(active_weapon, enemy_dx, enemy_dy, true):
 				next_state = AIState.ATTACK
 			elif perception.enemy_distance < 1.35 and fighter.is_on_floor():
-				if cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < _defend_chance:
+				if cur_shield > 45.0 and _defend_cd <= 0.0 and can_react(_enemy_pressure_age, _reaction_time) and randf() < _defend_chance:
 					next_state = AIState.DEFEND
 				elif cur_attack_cd <= 0.0:
 					next_state = AIState.ATTACK
@@ -258,8 +335,11 @@ func think(_delta: float) -> void:
 				next_state = AIState.SEEK_WEAPON
 			else:
 				next_state = AIState.EVADE_CARRIER
+	# Prioridad 5.5: Parry tentativo — la IA espera a que el rival suelte el cargado y bloquea al liberar
+	elif perception.enemy_in_vision and perception.enemy_distance < 1.8 and _parry_armed and (not perception.enemy_is_charging) and perception.enemy_is_attacking and fighter.is_on_floor() and cur_shield > 45.0 and _defend_cd <= 0.0:
+		next_state = AIState.DEFEND
 	# Prioridad 6: Defensa ocasional (nunca bloqueo perfecto contra ataques cargados del jugador)
-	elif perception.enemy_in_vision and perception.enemy_distance < 1.8 and perception.enemy_is_charging and fighter.is_on_floor() and cur_shield > 45.0 and _defend_cd <= 0.0 and randf() < _defend_chance:
+	elif perception.enemy_in_vision and perception.enemy_distance < 1.8 and perception.enemy_is_charging and fighter.is_on_floor() and cur_shield > 45.0 and _defend_cd <= 0.0 and can_react(_enemy_pressure_age, _reaction_time) and not _parry_armed and randf() < _defend_chance:
 		next_state = AIState.DEFEND
 	# Prioridad 7: Combate con arma equipada o cuerpo a cuerpo
 	elif weapon_ready and perception.enemy_in_vision and weapon_cd <= 0.0 and cur_attack_cd <= 0.0 and _can_fire_weapon_now(active_weapon, enemy_dx, enemy_dy, false):
@@ -333,9 +413,9 @@ func act(delta: float) -> float:
 			return center_dir
 
 		AIState.DEFEND:
-			fighter.set("is_blocking", true)
-			fighter.set("ai_block_timer", 0.28)
+			fighter.call("ai_start_block", _block_time)
 			_defend_cd = _defend_cd_time
+			_parry_armed = false
 			return 0.0
 
 		AIState.FLEE:
@@ -403,6 +483,15 @@ func act(delta: float) -> float:
 				return _act_weapon_attack(active_weapon, pdx, pdy)
 
 			if float(fighter.get("ai_attack_cd")) <= 0.0:
+				# 0. Castigo de whiff armado (footsies): ataque inmediato sin tirada aleatoria
+				if _punish_armed and is_whiff_punishable(_enemy_attack_ended_age, perception.enemy_distance) and fighter.is_on_floor() and absf(pdy) < 1.15:
+					_punish_armed = false
+					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))
+					var punish_atk: int = punish_attack_for_distance(absf(pdx))
+					_ai_combo_remaining = 1 if randf() < _combo_chance else 0
+					fighter.call("_start_attack", punish_atk, false)
+					return 0.0
+
 				# 1. Air Spike (Meteoro) si la IA está en el aire justo encima del rival
 				if (not fighter.is_on_floor()) and pdy < -0.45 and pdy > -2.1 and absf(pdx) < 1.35:
 					fighter.set("ai_attack_cd", randf_range(_attack_cd_min, _attack_cd_max))

@@ -106,6 +106,9 @@ func _run_all() -> void:
 	_test_save_manager_onboarding_default()
 	_test_last_used_device_family()
 	_test_onboarding_accepts_event()
+	_test_ai_reaction_time()
+	_test_ai_whiff_punish()
+	_test_ai_difficulty_extras()
 
 	print("=================================================================")
 	if failed == 0:
@@ -447,3 +450,54 @@ func _test_onboarding_accepts_event() -> void:
 	_check_eq(tip.accepts_event("attack", _make_joy_button_event(JOY_BUTTON_X, 0, true), "joypad", 1), false, "attack rechaza joy X dev 0 cuando slot es dev 1")
 	_check_eq(tip.accepts_event("move", _make_key_event(KEY_A, true, true), "keyboard", -1), false, "evento key echo=true -> false")
 	tip.free()
+
+
+# =============================================================================
+# F. FighterAIController & GameConfig — tiempo de reacción, whiff punish y dificultades
+# =============================================================================
+
+func _test_ai_reaction_time() -> void:
+	print("[Suite F25] FighterAIController.can_react")
+	_check_eq(FighterAIController.can_react(0.10, 0.28), false, "can_react(0.10, 0.28) == false")
+	_check_eq(FighterAIController.can_react(0.28, 0.28), true, "can_react(0.28, 0.28) == true")
+	_check_eq(FighterAIController.can_react(0.29, 0.28), true, "can_react(0.29, 0.28) == true")
+	_check_eq(FighterAIController.can_react(0.15, 0.16), false, "can_react(0.15, 0.16) == false")
+	_check_eq(FighterAIController.can_react(0.16, 0.08), true, "can_react(0.16, 0.08) == true")
+
+
+func _test_ai_whiff_punish() -> void:
+	print("[Suite F26] FighterAIController whiff punish helpers")
+	_check_eq(FighterAIController.is_whiff_punishable(0.10, 2.0), true, "is_whiff_punishable(0.10, 2.0) == true")
+	_check_eq(FighterAIController.is_whiff_punishable(0.34, 2.6), true, "is_whiff_punishable(0.34, 2.6) == true (borde)")
+	_check_eq(FighterAIController.is_whiff_punishable(0.35, 2.0), false, "is_whiff_punishable(0.35, 2.0) == false")
+	_check_eq(FighterAIController.is_whiff_punishable(0.10, 2.7), false, "is_whiff_punishable(0.10, 2.7) == false")
+	_check_eq(FighterAIController.punish_attack_for_distance(2.2), 9, "punish_attack_for_distance(2.2) == 9")
+	_check_eq(FighterAIController.punish_attack_for_distance(1.35), 1, "punish_attack_for_distance(1.35) == 1")
+	_check_eq(FighterAIController.punish_attack_for_distance(0.8), 1, "punish_attack_for_distance(0.8) == 1")
+
+
+func _test_ai_difficulty_extras() -> void:
+	print("[Suite F27] GameConfig.AI_DIFFICULTIES claves nuevas")
+	var req_keys: Array[String] = ["reaction_time", "parry_chance", "punish_chance", "block_time"]
+	for diff_key in GameConfig.AI_DIFFICULTY_ORDER:
+		var entry: Dictionary = GameConfig.AI_DIFFICULTIES[diff_key]
+		for k in req_keys:
+			var has_k: bool = entry.has(k)
+			var v: Variant = entry.get(k)
+			var is_num: bool = has_k and (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT)
+			_check(is_num, "AI_DIFFICULTIES[%s].%s existe y es numérica" % [diff_key, k])
+
+	_check_eq(GameConfig.AI_DIFFICULTIES["facil"]["parry_chance"], 0.0, "facil.parry_chance == 0.0")
+	_check_eq(GameConfig.AI_DIFFICULTIES["facil"]["punish_chance"], 0.0, "facil.punish_chance == 0.0")
+	_check_eq(GameConfig.AI_DIFFICULTIES["facil"]["reaction_time"], 0.45, "facil.reaction_time == 0.45")
+	_check_eq(GameConfig.AI_DIFFICULTIES["invencible"]["reaction_time"], 0.08, "invencible.reaction_time == 0.08")
+	_check_eq(GameConfig.AI_DIFFICULTIES["invencible"]["block_time"], 0.40, "invencible.block_time == 0.40")
+
+	for i in range(GameConfig.AI_DIFFICULTY_ORDER.size() - 1):
+		var cur_k: String = GameConfig.AI_DIFFICULTY_ORDER[i]
+		var nxt_k: String = GameConfig.AI_DIFFICULTY_ORDER[i + 1]
+		var cur_d: Dictionary = GameConfig.AI_DIFFICULTIES[cur_k]
+		var nxt_d: Dictionary = GameConfig.AI_DIFFICULTIES[nxt_k]
+		_check(float(nxt_d["reaction_time"]) < float(cur_d["reaction_time"]), "reaction_time decrece de %s a %s" % [cur_k, nxt_k])
+		_check(float(nxt_d["parry_chance"]) >= float(cur_d["parry_chance"]), "parry_chance no decrece de %s a %s" % [cur_k, nxt_k])
+		_check(float(nxt_d["punish_chance"]) >= float(cur_d["punish_chance"]), "punish_chance no decrece de %s a %s" % [cur_k, nxt_k])
